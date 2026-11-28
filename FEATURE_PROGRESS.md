@@ -241,3 +241,9 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 - [x] Built: theme tokens, bundled fonts (OFL licences copied to output), 3 px focus ring, Bento row (`LiveStatsViewModel`, gated by `LiveReadout.ShouldPoll`), profile switch (`PerformanceProfiles`), Low-impact mode. Build 0 errors, 655 Core tests pass (Linux cross-compile); not run on Windows.
 - [ ] Device test (Windows): fonts actually load (Inter/Outfit Medium and SemiBold faces carry typographic family names; check WPF picks them), Bento readings pause on Play and on Alt+Tab, profile chips match the Cooling / Auto TDP chips below, 980×600 layout of the four tiles, Low-impact mode stops reads (check CPU in Task Manager).
 
+## 14. Gold Standard kernel/GPU/audio upgrade (2026-11-28; spec `SPEC.md` §19; **vote pending**)
+- [x] Audit: freezer, 0.5 ms timer, HAGS, ADLX and Equalizer APO already built; gaps are the Windows 11 timer opt-out, ReBAR status (unverified), per-game audio, Peace/spatial (unverified). Details in `SPEC.md` §19.
+- [x] `.claude/rules/win32-kernel.md` written; `VOTING_CARD.html` and `.claude/VOTING_CARD.md` written (Cyber Glass cards archived as `VOTING_CARD.cyberglass.*`)
+- [ ] Vote: A or B (`SPEC.md` §19.1)
+- [ ] Phase 2 (after vote): failing xUnit tests first, then the delta. Not marked done until `dotnet test` passes (no .NET SDK in the Phase 1 session, so nothing was built or run).
+

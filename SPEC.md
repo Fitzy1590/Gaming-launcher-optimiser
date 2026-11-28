@@ -374,3 +374,33 @@ The first brief named Android / Compose TV; the user corrected it on 2026-11-27:
 - Live readings: same sensor path as the Hardware page (`TemperatureMonitor.Read`, a few ms per read). Gated off during play. A game started outside Fitz in a window *beside* the launcher, while the launcher has focus, would see the 2 s reads; Low-impact mode removes this.
 - Battery saver / Turbo change real power settings for the next session, by design; they reuse the existing, revertible appliers.
 - Not done: live blur (rejected), scale-on-focus (rejected).
+
+## 19. Gold Standard kernel/GPU/audio upgrade: audit and vote (requested 2026-11-28; **vote pending**)
+Card: `VOTING_CARD.html` (root) and `.claude/VOTING_CARD.md`; the Cyber Glass card is archived as `VOTING_CARD.cyberglass.*`. Rules: `.claude/rules/win32-kernel.md`. No application code until the vote is recorded.
+
+**Audit (read-only, from source and Microsoft Learn):**
+
+| Request | Status | Where / finding |
+|---|---|---|
+| `NtSuspendProcess` freezer + resume | **Built** | `GameModeController.SuspendProcesses`, `ResourceGuard`, `SleepSupport`; restore record persists `SuspendedPids`. Default list is only `OneDrive.exe`. |
+| 0.5 ms timer | **Built** (Windows 11 on by default, §14) | `NtSetTimerResolution(5000)` in `GameModeController`. |
+| Timer "inside the game process" | **Rejected** | Injection (CLAUDE.md). `timeBeginPeriod` is per process since Win10 2004 [V], so Fitz's request cannot help the game. |
+| Timer, real gap | Missing | Opt the game out of Windows 11 timer-ignoring via `ProcessPowerThrottling` (see rules §3) [V]. |
+| HAGS | **Built** (read + advisor toggle) | `HardwareScanner`, `SystemAdvisor`. |
+| ADLX | **Built** for Anti-Lag/Chill/Boost/Sharpening/RSR/FMF | `AmdFeatures`. Smart Access Memory interface: UNKNOWN. |
+| NVAPI / Resizable BAR per game | Missing, **[U]** | Driver-profile keys unverified; ReBAR is a firmware setting. Read-only status first. |
+| Equalizer APO profile + restore | **Built** | `Core/Audio/EqualizerApo`, `EqualizerApoApplier`, `GameModeOptions.AudioProfile` (default Off, global, not per game). |
+| Peace / spatial audio | Missing, **[U]** | No file or API verified. |
+| Real-time PresentMon graphs | **Conflicts** | Voted "No PresentMon" (§13); ETW (`EtwFpsTracker`) already feeds the Telemetry page. |
+| HUD palette, 0 ms transitions | **Built** | §18 (`#0B0E14`, `#00F2FE`, `#10B981`, `#F59E0B`). |
+| `Services/*.cs` file names | **No fit** | `Windows/Services` does not exist; CLAUDE.md says reuse the owner. |
+
+### 19.1 Scope vote
+- [ ] **A. Gold Standard delta:** per-game freeze list (default empty beyond OneDrive; user picks browsers/Discord/RGB), session-exit and crash resume check, Windows 11 timer opt-out for the game, read-only ReBAR/HAGS status card (writes only once keys are verified), per-game audio profile, Stop hook that runs `dotnet test`, subagent model env.
+- [ ] **B. Standard priority shift only:** no new code beyond the existing High-priority path.
+
+### 19.2 Acceptance criteria (Given-When-Then, if A)
+- **Freezer.** Given a user-listed process is running and a game session starts, when the session starts, then the process is suspended, its PID and image name are in the restore record first, and it shows as paused in the report. Given the game exits or crashes, then every recorded process is resumed; a PID whose image name changed is skipped. Given Fitz crashes mid-game, when it next starts, then recovery resumes them.
+- **Timer.** Given Windows 11 and `TimerOnWindows11` on, when the game starts, then Fitz sets the game's `IGNORE_TIMER_RESOLUTION` state to "honour" and records the previous state; on exit the previous state is restored. Given Windows 10 or the setting off, then nothing is written. The 0.5 ms request is never made inside the game.
+- **GPU.** Given a supported GPU, when the card loads, then HAGS and (where readable) Resizable BAR show as On/Off/Unknown with the reason. Given the keys are unverified, then nothing is written.
+- **Audio.** Given Equalizer APO is installed and a game has a profile, when it starts, then only `fitz-profile.txt` and the `Include:` line change; when it exits or Fitz restarts after a crash, then they are removed. Not installed means off with a hint.
