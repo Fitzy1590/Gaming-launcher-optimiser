@@ -15,6 +15,8 @@ public sealed class GameModeRestoreState
     public List<string> StoppedServices { get; set; } = [];
     public List<string> SuspendedProcessNames { get; set; } = [];
     public List<int> SuspendedPids { get; set; } = [];
+    /// <summary>Image name of each paused PID, so a reused PID is never resumed by mistake (SPEC §19).</summary>
+    public Dictionary<int, string> SuspendedPidNames { get; set; } = [];
     public Dictionary<int, ProcessPriorityClass> LoweredPriorities { get; set; } = [];
     public bool TimerResolutionSet { get; set; }
     /// <summary>Core parking minimum (AC index, percent) before we set it to 100; null if untouched.</summary>
@@ -43,7 +45,7 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
     public bool IsActive => _state is not null;
 
     /// <summary>Runs before the game starts: quick steps that help the game's first load.</summary>
-    public List<string> ActivatePreLaunch(GameModeOptions o, GameModeTuning tuning, bool coreParkingOff = false)
+    public List<string> ActivatePreLaunch(GameModeOptions o, GameModeTuning tuning, bool coreParkingOff = false, Core.Audio.AudioProfile? audioOverride = null)
     {
         var report = new List<string>();
         _state = new GameModeRestoreState();
@@ -105,13 +107,21 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
                 {
                     using (p)
                     {
+                        if (!FreezeSafety.MayFreeze(p.ProcessName)) continue; // never system, launcher or anti-cheat, even if listed
                         var h = Native.OpenProcess(Native.PROCESS_SUSPEND_RESUME, false, p.Id);
                         if (h == 0) continue;
+                        _state.SuspendedPids.Add(p.Id);
+                        _state.SuspendedPidNames[p.Id] = p.ProcessName;
+                        Persist(); // record first, so a crash mid-change still resumes it
                         if (Native.NtSuspendProcess(h) == 0)
                         {
-                            _state.SuspendedPids.Add(p.Id);
                             if (!_state.SuspendedProcessNames.Contains(name)) _state.SuspendedProcessNames.Add(name);
                             suspended++;
+                        }
+                        else
+                        {
+                            _state.SuspendedPids.Remove(p.Id);
+                            _state.SuspendedPidNames.Remove(p.Id);
                         }
                         Native.CloseHandle(h);
                     }
@@ -139,7 +149,8 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
             }
         }
 
-        if (o.AudioProfile != Core.Audio.AudioProfile.Off && _audio.Apply(o.AudioProfile) is { } audio) report.Add(audio);
+        var audioProfile = Core.Audio.AudioProfiles.Resolve(audioOverride, o.AudioProfile);
+        if (audioProfile != Core.Audio.AudioProfile.Off && _audio.Apply(audioProfile) is { } audio) report.Add(audio);
 
         Persist();
         return report;
@@ -276,6 +287,51 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
     /// <summary>Call at launcher start: undoes a Game Mode left active by a crash or power loss.</summary>
     public List<string> RecoverIfNeeded() => File.Exists(paths.GameModeState) || _audio.HasRecord ? Restore() : [];
 
+    private static bool StillSamePaused(GameModeRestoreState s, int pid)
+    {
+        try
+        {
+            using var p = Process.GetProcessById(pid);
+            // Older state files have no per-PID name: fall back to the names list.
+            return s.SuspendedPidNames.TryGetValue(pid, out var rec)
+                ? FreezeSafety.SameProcess(rec, p.ProcessName)
+                : s.SuspendedProcessNames.Any(n => FreezeSafety.SameProcess(n, p.ProcessName));
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return false; } // already gone
+    }
+
+    // SetProcessInformation(ProcessPowerThrottling): processthreadsapi.h. On Windows 11 the system may ignore the timer request of a
+    // hidden or minimised process; ControlMask bit set + StateMask bit clear tells it to honour the game's own request (Microsoft Learn,
+    // SetProcessInformation remarks). The flag value 0x4 (PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION, winnt.h) is not in the
+    // pages checked: VERIFY on device. Only the game's own state changes, and it ends with the process, so no restore record.
+    private const int ProcessPowerThrottling = 4;
+    private const uint IgnoreTimerResolution = 0x4;
+    private const uint ProcessSetInformation = 0x0200;
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct PowerThrottlingState { public uint Version; public uint ControlMask; public uint StateMask; }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetProcessInformation(nint process, int infoClass, ref PowerThrottlingState info, uint size);
+
+    /// <returns>How many game processes were told to honour their timer request.</returns>
+    public static int HonourTimerRequests(IEnumerable<int> pids)
+    {
+        var done = 0;
+        foreach (var pid in pids)
+        {
+            var h = Native.OpenProcess(ProcessSetInformation | Native.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+            if (h == 0) continue;
+            try
+            {
+                var st = new PowerThrottlingState { Version = 1, ControlMask = IgnoreTimerResolution, StateMask = 0 };
+                if (SetProcessInformation(h, ProcessPowerThrottling, ref st, (uint)System.Runtime.InteropServices.Marshal.SizeOf<PowerThrottlingState>())) done++;
+            }
+            finally { Native.CloseHandle(h); }
+        }
+        return done;
+    }
+
     private List<string> RestoreState(GameModeRestoreState s, out GameModeRestoreState? pendingHolds)
     {
         var report = new List<string>();
@@ -285,6 +341,7 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
 
         foreach (var pid in s.SuspendedPids)
         {
+            if (!StillSamePaused(s, pid)) continue; // PID reused by another program: leave it alone
             var h = Native.OpenProcess(Native.PROCESS_SUSPEND_RESUME, false, pid);
             if (h == 0) continue;
             Native.NtResumeProcess(h);

@@ -375,7 +375,7 @@ The first brief named Android / Compose TV; the user corrected it on 2026-11-27:
 - Battery saver / Turbo change real power settings for the next session, by design; they reuse the existing, revertible appliers.
 - Not done: live blur (rejected), scale-on-focus (rejected).
 
-## 19. Gold Standard kernel/GPU/audio upgrade: audit and vote (requested 2026-11-28; **vote pending**)
+## 19. Gold Standard kernel/GPU/audio upgrade: audit and vote (requested 2026-11-28; **vote recorded: A**)
 Card: `VOTING_CARD.html` (root) and `.claude/VOTING_CARD.md`; the Cyber Glass card is archived as `VOTING_CARD.cyberglass.*`. Rules: `.claude/rules/win32-kernel.md`. No application code until the vote is recorded.
 
 **Audit (read-only, from source and Microsoft Learn):**
@@ -396,7 +396,7 @@ Card: `VOTING_CARD.html` (root) and `.claude/VOTING_CARD.md`; the Cyber Glass ca
 | `Services/*.cs` file names | **No fit** | `Windows/Services` does not exist; CLAUDE.md says reuse the owner. |
 
 ### 19.1 Scope vote
-- [ ] **A. Gold Standard delta:** per-game freeze list (default empty beyond OneDrive; user picks browsers/Discord/RGB), session-exit and crash resume check, Windows 11 timer opt-out for the game, read-only ReBAR/HAGS status card (writes only once keys are verified), per-game audio profile, Stop hook that runs `dotnet test`, subagent model env.
+- [x] **A. Gold Standard delta:** per-game freeze list (default empty beyond OneDrive; user picks browsers/Discord/RGB), session-exit and crash resume check, Windows 11 timer opt-out for the game, read-only ReBAR/HAGS status card (writes only once keys are verified), per-game audio profile, Stop hook that runs `dotnet test`, subagent model env.
 - [ ] **B. Standard priority shift only:** no new code beyond the existing High-priority path.
 
 ### 19.2 Acceptance criteria (Given-When-Then, if A)
@@ -404,3 +404,11 @@ Card: `VOTING_CARD.html` (root) and `.claude/VOTING_CARD.md`; the Cyber Glass ca
 - **Timer.** Given Windows 11 and `TimerOnWindows11` on, when the game starts, then Fitz sets the game's `IGNORE_TIMER_RESOLUTION` state to "honour" and records the previous state; on exit the previous state is restored. Given Windows 10 or the setting off, then nothing is written. The 0.5 ms request is never made inside the game.
 - **GPU.** Given a supported GPU, when the card loads, then HAGS and (where readable) Resizable BAR show as On/Off/Unknown with the reason. Given the keys are unverified, then nothing is written.
 - **Audio.** Given Equalizer APO is installed and a game has a profile, when it starts, then only `fitz-profile.txt` and the `Include:` line change; when it exits or Fitz restarts after a crash, then they are removed. Not installed means off with a hint.
+
+### 19.3 Built (2026-11-28, vote A)
+- `Core/Optimization/FreezeSafety` (`MayFreeze`, `SameProcess`), `TimerOptOut.ShouldApply`, `Core/Audio/AudioProfiles.Resolve`, `Game.AudioProfile` (null = Settings default). Tests first in `GoldStandardTests` (676 pass).
+- Freezer: `GameModeController` skips system/launcher/anti-cheat names even if listed, records PID and image name **before** suspending, and resumes a PID only if its image name still matches (also from older state files via the names list).
+- Timer: `GameModeController.HonourTimerRequests` sets the game's `IGNORE_TIMER_RESOLUTION` bit to "honour" from `GameSession` (Windows 11, `HighResolutionTimer` and `TimerOnWindows11` on). No restore record: the state ends with the game process. The flag value `0x4` is not in the Microsoft pages checked: **VERIFY on device**.
+- Audio: per-game "Sound" selector in the game page; `ActivatePreLaunch` takes the game's profile over the global one.
+- Config: Stop hook now also runs `dotnet test tests/FitzLauncher.Core.Tests` (exit 2 on failure, skipped without dotnet); `CLAUDE_CODE_SUBAGENT_MODEL=haiku` in `.claude/settings.json`.
+- Not built: ReBAR status card (no verified read path; HAGS is already shown), NVAPI writes, Peace/spatial audio, `ARCHITECTURE.md`, `audio-eq.md`, `ui-hud.md`, PresentMon, any code inside the game process.

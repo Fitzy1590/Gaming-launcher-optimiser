@@ -47,3 +47,9 @@ public static class EqualizerApo
     private static bool IsOurs(string line) => line.Trim().Equals(IncludeLine, StringComparison.OrdinalIgnoreCase);
     private static string[] Lines(string s) => s.Split('\n').Select(l => l.TrimEnd('\r')).ToArray();
 }
+
+public static class AudioProfiles
+{
+    /// <summary>The game's own profile if it has one (even Off), otherwise the global one.</summary>
+    public static AudioProfile Resolve(AudioProfile? game, AudioProfile global) => game ?? global;
+}

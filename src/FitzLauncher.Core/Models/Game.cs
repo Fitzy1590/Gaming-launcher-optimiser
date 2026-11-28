@@ -138,6 +138,8 @@ public sealed class Game
     public Dictionary<string, FitzLauncher.Core.Optimization.DeviceCap> DeviceCaps { get; set; } = [];
     /// <summary>Cooling mode for this game; null = the default in Settings.</summary>
     public FitzLauncher.Core.Optimization.CoolingMode? Cooling { get; set; }
+    /// <summary>Equalizer APO profile for this game; null = the default in Settings (SPEC §19).</summary>
+    public FitzLauncher.Core.Audio.AudioProfile? AudioProfile { get; set; }
 
     /// <summary>A/B benchmark in progress or finished (null = none).</summary>
     public FitzLauncher.Core.Optimization.AbTest? AbTest { get; set; }

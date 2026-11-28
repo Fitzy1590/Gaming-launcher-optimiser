@@ -456,7 +456,7 @@ public sealed class GameSession(
         if (useGameMode)
         {
             Status?.Invoke("Game Mode: preparing…");
-            foreach (var line in await Task.Run(() => gameMode.ActivatePreLaunch(settings.GameMode, tuning, settings.CoreParkingOff), ct)) Status?.Invoke(line);
+            foreach (var line in await Task.Run(() => gameMode.ActivatePreLaunch(settings.GameMode, tuning, settings.CoreParkingOff, game.AudioProfile), ct)) Status?.Invoke(line);
         }
 
         // Resource guard: free GPU, CPU and memory before the game loads. Everything is recorded first and undone at the end.
@@ -706,6 +706,7 @@ public sealed class GameSession(
         int cpuSamples = 0, gpuSamples = 0, alerts = 0, emptyPolls = 0, tick = 0;
         DateTime? cpuHotSince = null, gpuHotSince = null, lastCpuAlert = null, lastGpuAlert = null;
         var priorityRaised = new HashSet<int>(tracker.Pids);
+        var timerHonoured = new HashSet<int>();
         using var crashWatch = new CrashDetector.Watch();
         crashWatch.Track(tracker.Pids);
         // The live resource resGuard watches GPU, CPU and memory together and takes over from the CPU-only limiter.
@@ -771,6 +772,11 @@ public sealed class GameSession(
                         }
                         // Apps that are held back stay held back when they start new processes (browser tabs).
                         foreach (var a in apps.Where(a => resGuard.Restrained.Contains(a.Name))) applier.Apply(a, FreeAction.Restrain);
+                    }
+                    if (useGameMode && TimerOptOut.ShouldApply(hardware?.OsBuild ?? 0, settings.GameMode.HighResolutionTimer && settings.GameMode.TimerOnWindows11))
+                    {
+                        var freshTimer = tracker.Pids.Where(timerHonoured.Add).ToList();
+                        if (freshTimer.Count > 0 && GameModeController.HonourTimerRequests(freshTimer) > 0) Trace?.Invoke("Timer: game set to honour its own timer request");
                     }
                     if (useGameMode && settings.GameMode.RaiseGamePriority)
                     {

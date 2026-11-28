@@ -801,6 +801,20 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Sound -->
+                <TextBlock Text="Sound" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <ComboBox SelectedIndex="{Binding GameAudioIndex}" HorizontalAlignment="Left" MinWidth="220" MinHeight="32" AutomationProperties.Name="Sound profile for this game">
+                            <ComboBoxItem Content="Default (from Settings)" />
+                            <ComboBoxItem Content="Off" />
+                            <ComboBoxItem Content="Clarity (voices and detail)" />
+                            <ComboBoxItem Content="Footsteps (steps and reloads)" />
+                        </ComboBox>
+                        <TextBlock Text="Needs Equalizer APO. Applied while this game runs, then removed." Style="{StaticResource Wrap}" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+
                 <!-- Upscaling -->
                 <DockPanel Margin="0,24,0,8">
                     <Button DockPanel.Dock="Right" Content="Update DLLs" Style="{StaticResource GhostButton}" Command="{Binding UpdateGameDllsCommand}" Visibility="{Binding HasUpscalerDlls, Converter={StaticResource Vis}}" />
