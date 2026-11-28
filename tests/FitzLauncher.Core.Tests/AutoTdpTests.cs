@@ -517,6 +517,32 @@ public class AutoTdpTests
     }
 
     [Fact]
+    public void HardCutsForACollapseStayWithinTwelveWattsOfWhereTheHeatStarted()
+    {
+        // From a real session log (The Witcher 3, 100 FPS target, trigger 85 °C, 27 Nov 2026): the CPU spiked to 91-94 °C with the 16 s average
+        // at 81-86; two 8 W cuts 6 s apart took 41 W to the 25 W floor. Cooled to 77-80 °C at 25-27 W it still ran 31 FPS, and FPS came back
+        // only once power climbed to 47 W, 40 s after the first cut. Twice more in that session (47 → 25 W, 41 → 25 W).
+        (int t, double fps, double low, double drawn, double temp)[] rows =
+        [
+            (4535, 98.0, 72.9, 41.0, 79), (4537, 96.7, 73.4, 41.0, 79), (4539, 96.9, 77.2, 41.0, 79), (4541, 96.5, 77.1, 41.0, 79),
+            (4543, 95.9, 75.4, 40.8, 79), (4545, 95.2, 71.5, 40.4, 85), (4547, 80.7, 28.2, 40.9, 81), (4549, 80.1, 28.2, 41.1, 79),
+            (4551, 83.1, 28.5, 40.2, 91), (4553, 75.2, 26.2, 33.4, 92), (4555, 55.6, 23.1, 32.9, 94), (4557, 30.8, 10.2, 32.9, 93),
+            (4559, 31.1, 27.5, 25.3, 87), (4561, 30.9, 27.3, 24.9, 83), (4563, 30.9, 27.3, 24.9, 82), (4565, 31.0, 27.3, 24.9, 81),
+            (4567, 31.4, 27.4, 25.0, 80), (4570, 31.4, 24.1, 24.9, 79), (4571, 31.4, 24.6, 35.2, 89), (4573, 31.2, 24.1, 34.2, 91),
+            (4575, 31.3, 27.5, 35.5, 92), (4577, 31.2, 27.5, 27.2, 86), (4579, 31.4, 27.3, 27.0, 83), (4581, 31.3, 27.3, 27.0, 82),
+        ];
+        var g = new AutoTdpGovernor(100, 25, 60, startWatts: 41, thermalTriggerC: 85);
+        var lowest = g.Current;
+        foreach (var (t, fps, low, drawn, temp) in rows)
+        {
+            g.Update(new AutoTdpSample(600, fps, low, Math.Min(drawn, g.Current), TempC: temp), T0.AddSeconds(t));
+            lowest = Math.Min(lowest, g.Current);
+        }
+        Assert.True(lowest < 41, "the collapse at heat should still cut");
+        Assert.True(lowest >= 29, $"cut to {lowest} W: more than 12 W under the 41 W where the heat started, with the average under 91 °C");
+    }
+
+    [Fact]
     public void AHitchWithACoolChipIsNotTreatedAsHeat()
     {
         // From a real session log: a loading hitch (1% low 23, average 100) at 68 °C is a probe raise, not a hard cut.

@@ -74,6 +74,8 @@ public sealed class AutoTdpGovernor
     // must show in the 16 s average) and hard cuts wait as long as ordinary heat cuts. From a real log: a 91 °C reading after 76-77 °C cut 58 → 50 W
     // for a hitch at 100 FPS, then 42 → 34 W 10 s after the last cut; FPS really did fall to 29 at 34 W and the climb back took about a minute.
     private const int LowOnlyCutSpacingSeconds = 12;
+    /// <summary>Heat cuts (ordinary and hard) stay within this many watts of where the heat episode began, unless it is very hot (16 s average 6 °C+ over the trigger).</summary>
+    private const int HotCutSpanW = 12;
     // The 16 s average lags a cool-down: a scene change dropped the CPU from 95 to 75 °C in 4 s, the average still read 88, and the 1% low collapsing
     // (the limit was now too low for the new scene) was cut as "heat", 8 W more, to 25-29 W. From a real log: three times in 22 minutes.
     // A reading this far under the trigger is not hot whatever the average says; heat that is still real shows in the next reading.
@@ -230,7 +232,11 @@ public sealed class AutoTdpGovernor
                 // FPS has collapsed (about 34) while the chip is 2 °C+ over the trigger. In the logs this state ends only when the chip
                 // cools below about 80 °C, and cutting is what cools it: 5 W every 12 s took 20 s+; cut harder and sooner, then let it climb back.
                 if ((now - _lastChange).TotalSeconds < (lowOnlyCollapse ? LowOnlyCutSpacingSeconds : 5)) return null;
-                return Change(Math.Max(_min, Current - 8), now, raised: false, $"{(severe ? "FPS" : "1% low")} collapsed to {(severe ? s.Fps : s.LowFps):0} at {smooth:0} °C: cutting hard to cool it, power comes back as soon as it is cooler");
+                // Same span as ordinary heat cuts: from a real log, two 8 W cuts 6 s apart took 41 W to the 25 W floor at an 81-86 °C average;
+                // cooled to 77-80 °C it still ran 31 FPS there, and FPS came back only once power climbed to 47 W.
+                var hardFloor = smooth >= _trigger + 6 ? _min : Math.Max(_min, _hotStart - HotCutSpanW);
+                if (Current <= hardFloor) return Note($"{smooth:0} °C: already {_hotStart - Current} W below where the heat started, waiting for it to cool");
+                return Change(Math.Max(hardFloor, Current - 8), now, raised: false, $"{(severe ? "FPS" : "1% low")} collapsed to {(severe ? s.Fps : s.LowFps):0} at {smooth:0} °C: cutting hard to cool it, power comes back as soon as it is cooler");
             }
             if (Current > _min)
             {
@@ -238,7 +244,7 @@ public sealed class AutoTdpGovernor
                 // already turned; so cuts are 20 s apart (12 s when very hot) and stay within 12 W of where the heat started unless it is very hot.
                 var veryHot = smooth >= _trigger + 6;
                 if ((now - _lastChange).TotalSeconds < (veryHot ? 12 : 20)) return null;
-                var floor = veryHot ? _min : Math.Max(_min, _hotStart - 12);
+                var floor = veryHot ? _min : Math.Max(_min, _hotStart - HotCutSpanW);
                 if (Current <= floor) return Note($"{smooth:0} °C: already {_hotStart - Current} W below where the heat started, waiting for it to cool");
                 var next = Math.Max(floor, Current - (smooth >= _trigger + 4 ? 5 : 3));
                 var cut = Change(next, now, raised: false, $"{smooth:0} °C: lowering power to cool it, keeping the FPS target");
