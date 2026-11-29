@@ -600,7 +600,7 @@ public sealed class GameSession(
             if (Cap is not > 0) Status?.Invoke($"Auto TDP: this game has no FPS target, so it holds your default ({autoTarget} FPS) or better");
             _autoSimulated = AutoTdp == AutoTdpMode.Observe;
             var startWatts = _autoSimulated ? (int)Math.Round(RyzenAdj?.Read()?.StapmW ?? 45) : PowerWatts!.Value;
-            _auto = new AutoTdpGovernor(autoTarget, AutoTdpMinWatts, AutoTdpMaxWatts, startWatts, simulated: _autoSimulated, thermalTriggerC: GuardTriggerC, learnedTypical: AutoTdpLearnedTypical);
+            _auto = new AutoTdpGovernor(autoTarget, AutoTdpMinWatts, AutoTdpMaxWatts, startWatts, simulated: _autoSimulated, thermalTriggerC: Cooling?.AutoTdpTriggerC(settings.ThermalGuard.TriggerC) ?? settings.ThermalGuard.TriggerC, learnedTypical: AutoTdpLearnedTypical);
             AutoTdpTarget = autoTarget;
             AutoTdpStartNote = _autoSimulated
                 ? $"Auto TDP is watching (not changing anything): it logs the power it would use to hold {autoTarget} FPS"

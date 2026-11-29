@@ -34,6 +34,12 @@ public sealed record CoolingPlan(
         _ => new(CoolingMode.Off, null, 1.0, 0, 0, false, "Full performance. The thermal guard still eases the cap a step if the chip reaches 90°C (Settings → Thermal guard)."),
     };
 
+    /// <summary>
+    /// The temperature Auto TDP starts cutting power at: the base trigger, lowered only by modes that trim power. Balanced only eases the FPS cap
+    /// earlier; lowering Auto TDP's trigger with it cut power at 87-89 °C (22 of 48 heat cuts in a real log) and held it at 45-49 W.
+    /// </summary>
+    public double AutoTdpTriggerC(double baseTriggerC) => baseTriggerC - (GuardLowersPower ? GuardExtraMarginC : 0);
+
     /// <summary>The cap <paramref name="steps"/> targets lower on the 60/90/100/110/117 ladder.</summary>
     public static int StepDown(int cap, int steps)
     {

@@ -535,6 +535,18 @@ public class ErrorExplainerTests
 
 public class CoolingAndCapTests
 {
+    [Theory]
+    [InlineData(FitzLauncher.Core.Optimization.CoolingMode.Off, 90)]
+    [InlineData(FitzLauncher.Core.Optimization.CoolingMode.Balanced, 90)] // Balanced only eases the FPS cap earlier; it does not trim power
+    [InlineData(FitzLauncher.Core.Optimization.CoolingMode.Cool, 85)]
+    [InlineData(FitzLauncher.Core.Optimization.CoolingMode.Coolest, 80)]
+    public void Auto_TDP_heat_trigger_is_lowered_only_by_modes_that_trim_power(FitzLauncher.Core.Optimization.CoolingMode mode, double expected)
+    {
+        // From real Witcher 3 logs (28-29 Nov 2026, Balanced): 22 of 48 heat cuts came at 87-89 °C, the band Balanced added, and the chip
+        // sat at 84-86 °C at 49 W, so power was held at 45-49 W (86-94 FPS) where 51 W gave 98.6.
+        Assert.Equal(expected, FitzLauncher.Core.Optimization.CoolingPlan.For(mode).AutoTdpTriggerC(90));
+    }
+
     [Fact]
     public void Cooling_modes_get_progressively_cooler()
     {
