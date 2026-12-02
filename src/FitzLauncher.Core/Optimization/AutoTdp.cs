@@ -119,6 +119,8 @@ public sealed class AutoTdpGovernor
     private bool _drawUntrusted;
     private readonly int? _knownTypical;
     private readonly Queue<(DateTime at, double c)> _temps = [];
+    private DateTime? _warmAt;
+    private const double SensorLostWarmSeconds = 300;
     private int _needLevel;
     private DateTime _needAt;
     private int _floor, _ceiling;
@@ -219,6 +221,11 @@ public sealed class AutoTdpGovernor
         var cooledNow = temp > 0 && temp < _trigger - CooledNowMarginC;
         var hot = temp > 0 && !cooledNow && (smooth >= _trigger || temp >= _trigger + 8 || (collapsing && (lowOnlyCollapse ? smooth : temp) >= _trigger - CollapseWarmMarginC));
         var warm = temp > 0 && smooth >= _trigger - 5;
+        // From a real log: the readings went blank at 92-96 °C and a missing temperature counted as "cool", so power was raised 42 → 60 W.
+        // No reading after heat is treated as still warm for a few minutes; a real cool reading clears it.
+        if (warm) _warmAt = now;
+        else if (temp > 0) _warmAt = null;
+        else if (_warmAt is { } wa && (now - wa).TotalSeconds < SensorLostWarmSeconds) warm = true;
         var deepCool = smooth > 0 && smooth < _trigger - 10; // clearly cool: the chip has room, so heat-related holds no longer apply
         if (hot)
         {

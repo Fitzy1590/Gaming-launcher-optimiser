@@ -747,6 +747,20 @@ public class AutoTdpTests
         for (var t = 20; t < 140; t += 2) g.Update(new AutoTdpSample(500, 80, 78, 0.1), T0.AddSeconds(t));
         Assert.True(g.Current >= 43, $"limit fell to {g.Current} W on a 0.1 W reading");
     }
+
+    [Fact]
+    public void ALostTemperatureSensorAfterHeatDoesNotRaisePower()
+    {
+        // From a real session log (The Witcher 3, 100 FPS target): the chip was at 92-96 °C and the limit had been cut to 42 W when the
+        // system stalled and the temperature and power readings went blank. With no reading the governor read "no heat" and raised
+        // 42 → 50 → 58 → 60 W into a chip last seen at 92 °C. A missing reading after heat must hold power, not add it.
+        var g = new AutoTdpGovernor(100, 25, 60, startWatts: 42);
+        for (var t = 0; t < 20; t += 2) g.Update(new AutoTdpSample(500, 100, 90, 42, TempC: 92), T0.AddSeconds(t));
+        var held = g.Current;
+        for (var t = 20; t < 200; t += 2)
+            Assert.Null(g.Update(new AutoTdpSample(500, 100, 58, null, TempC: null), T0.AddSeconds(t))?.Watts);
+        Assert.Equal(held, g.Current);
+    }
 }
 
 public class FrozenReadingDetectorTests
