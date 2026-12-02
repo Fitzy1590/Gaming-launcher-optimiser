@@ -357,7 +357,7 @@ public sealed class GameSession(
             var safe = string.Concat(game.Name.Where(c => char.IsLetterOrDigit(c) || c == ' ')).Trim().Replace(' ', '-');
             _autoCsv = new StreamWriter(Path.Combine(dir, $"{safe}-{DateTime.Now:yyyyMMdd-HHmm}.csv")) { AutoFlush = true };
             _autoCsvLastRow = null;
-            _autoCsv.WriteLine($"# {game.Name}, target {AutoTdpTarget} FPS, {(_autoSimulated ? "observe" : "on")}, range {AutoTdpMinWatts}-{AutoTdpMaxWatts} W");
+            _autoCsv.WriteLine($"# {game.Name}, target {AutoTdpTarget} FPS, {(_autoSimulated ? "observe" : "on")}, range {AutoTdpMinWatts}-{AutoTdpMaxWatts} W, build {System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "unknown"}");
             _autoCsv.WriteLine("seconds,limit_w,frames,fps,low1_fps,drawn_w,temp_c,thermal_hold,new_limit_w,note,target_fps,cap_fps,cpu_c,gpu_c,cpu_w,cpu_load,gpu_load,gpu_hotspot_c,gpu_w,cpu_mhz,gpu_mhz,fan_rpm,gap_s");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _autoCsv = null; }
