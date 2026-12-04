@@ -824,8 +824,7 @@ public sealed class GameSession(
                 ThermalGovernor? currentGuard;
                 lock (_capLock) currentGuard = _guard;
                 // While Auto TDP can still cool the chip by lowering power, the FPS-cap guard waits (unless it's very hot).
-                var hotNow = Math.Max(r.CpuTempC ?? 0, r.GpuTempC ?? 0);
-                var guardMayStepDown = _auto is not { CanCoolByPower: true } || hotNow >= GuardTriggerC + 6;
+                var guardMayStepDown = _auto is not { CanCoolByPower: true };
                 if (currentGuard?.Update(r.CpuTempC, r.GpuTempC, DateTime.Now, guardMayStepDown) is { } newCap && rtss!.SetFramerateLimit(renderExe, newCap))
                 {
                     Status?.Invoke(currentGuard.IsThrottling ? $"Thermal guard: running hot, cap lowered to {newCap} FPS" : $"Thermal guard: cooled down, cap back to {newCap} FPS");

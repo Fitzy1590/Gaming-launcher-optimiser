@@ -651,6 +651,20 @@ public class ThermalGuardFutilityTests
         for (var i = 0; i < 120; i += 2) Assert.Null(g.Update(60, 95, t.AddSeconds(i), allowStepDown: false));
         Assert.False(g.IsThrottling);
     }
+
+    [Fact]
+    public void OneVeryHotReadingDoesNotOverrideAWaitButSustainedHeatDoes()
+    {
+        // From real Cyberpunk logs: the CPU sensor sat at 94-95 °C with the occasional 96+ spike, and a single spike overrode the wait
+        // so the cap fell 100 → 72 while power was still coming down. Only heat that stays 6 °C over the trigger overrides it.
+        var g = new ThermalGovernor(100, O, 90);
+        var t = new DateTime(2026, 1, 1);
+        for (var sec = 0; sec < 60; sec++) Assert.Null(g.Update(sec == 20 || sec == 40 ? 97 : 94, 60, t.AddSeconds(sec), allowStepDown: false));
+        Assert.False(g.IsThrottling);
+        var stepped = false;
+        for (var sec = 60; sec < 90; sec++) stepped |= g.Update(97, 60, t.AddSeconds(sec), allowStepDown: false) is not null;
+        Assert.True(stepped);
+    }
 }
 
 public class OverlayDuplicateTests
