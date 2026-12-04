@@ -16,7 +16,9 @@ public sealed class ThermalGovernor
     private readonly double _trigger;
     private readonly int[] _steps;
     private int _index;
-    private DateTime? _hotSince, _coolSince;
+    /// <summary>A wait (<c>allowStepDown: false</c>) is overridden only by heat this far over the trigger for a full step interval: one spiking reading is noise.</summary>
+    public const double VeryHotMarginC = 6;
+    private DateTime? _hotSince, _coolSince, _veryHotSince;
     private DateTime _episodeStart;
     private double _episodeTemp;
     private bool _futile;
@@ -48,6 +50,7 @@ public sealed class ThermalGovernor
         if (temp <= 0) return null; // no reading
         var hot = temp >= _trigger;
         var cool = temp <= _trigger - _o.ReleaseBelowC;
+        if (temp >= _trigger + VeryHotMarginC) _veryHotSince ??= now; else _veryHotSince = null;
 
         if (hot)
         {
@@ -64,7 +67,8 @@ public sealed class ThermalGovernor
                 _index = 0;
                 return CurrentCap;
             }
-            if (allowStepDown && !_futile && (now - _hotSince.Value).TotalSeconds >= _o.StepDownAfterSeconds && _index < _steps.Length - 1)
+            var sustainedVeryHot = _veryHotSince is { } vh && (now - vh).TotalSeconds >= _o.StepDownAfterSeconds;
+            if ((allowStepDown || sustainedVeryHot) && !_futile && (now - _hotSince.Value).TotalSeconds >= _o.StepDownAfterSeconds && _index < _steps.Length - 1)
             {
                 if (_index == 0) { _episodeStart = now; _episodeTemp = temp; }
                 _index++;
