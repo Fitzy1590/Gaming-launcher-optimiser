@@ -625,8 +625,20 @@ public class AutoTdpTests
         Assert.Equal(40, g.Current);
         var warm = new AutoTdpGovernor(Target, 25, 60, 40);
         for (var t = 0; t < 60; t += 2)
-            Assert.Null(warm.Update(new AutoTdpSample(500, 90, 80, 40, TempC: 87), T0.AddSeconds(t))?.Watts); // a normal dip at 85-90 °C: no more power
+            Assert.Null(warm.Update(new AutoTdpSample(500, 90, 80, 40, TempC: 89), T0.AddSeconds(t))?.Watts); // a normal dip within 2 °C of the 90 °C trigger: no more power
         Assert.Equal(40, warm.Current);
+    }
+
+    [Fact]
+    public void AWarmButSteadyChipStillGetsPowerWhenFpsStaysUnderTheTarget()
+    {
+        // From real Witcher 3 logs (5-6 Dec 2026, 100 FPS target, trigger 90 °C): 52 W held 62-74 FPS at 86-90 °C for 10 minutes, GPU load ~90 %,
+        // because "warm" (85 °C+) refused every raise; at 88 °C+ the same game ran 82 FPS at 52 W, 89 at 56 W, 95 at 60 W.
+        var g = new AutoTdpGovernor(100, 25, 60, 52, thermalTriggerC: 90);
+        AutoTdpDecision? d = null;
+        for (var t = 0; t < 30 && d?.Watts is null; t += 2)
+            d = g.Update(new AutoTdpSample(500, 68, 55, 52, TempC: 87), T0.AddSeconds(t));
+        Assert.Equal(57, d?.Watts);
     }
 
     [Fact]

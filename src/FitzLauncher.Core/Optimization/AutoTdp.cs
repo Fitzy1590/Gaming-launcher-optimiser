@@ -80,6 +80,10 @@ public sealed class AutoTdpGovernor
     // (the limit was now too low for the new scene) was cut as "heat", 8 W more, to 25-29 W. From a real log: three times in 22 minutes.
     // A reading this far under the trigger is not hot whatever the average says; heat that is still real shows in the next reading.
     private const double CooledNowMarginC = 7;
+    // "Warm" (trigger − 5 °C) used to refuse every raise, so a steady 86-90 °C sat at the same limit under the target. From real Witcher 3 logs
+    // (5-6 Dec 2026): 52 W held 62-74 FPS for 10 minutes; at 88 °C+ the game ran 82 FPS at 52 W, 89 at 56 W, 95 at 60 W, and 16 raises made at
+    // 84 °C+ were never followed by a collapse. So a real reading more than this far under the trigger, with FPS not collapsing, may still climb 5 W when the average (not just the 1% low) is short and no heat cut is under way or within the last 5 minutes.
+    private const double WarmRaiseMarginC = 2;
     // A draw that fell under this share of the last minute's peak while the average still holds the target is a load or a transition, not an
     // under-reporting sensor: no test raise. From a real log: 57 → 23 W during a load, "tested" +5 W, taken back 8 s later as hitching.
     private const double DrawCollapseFraction = 0.60;
@@ -308,7 +312,7 @@ public sealed class AutoTdpGovernor
         if (distress)
         {
             _healthySince = null;
-            if ((s.ThermalHold && !deepCool) || (warm && !severe)) return Note("dipping, but it's warm: not adding power");
+            if ((s.ThermalHold && !deepCool) || (warm && !severe && !(temp > 0 && !collapsing && s.Fps < _target * AvgFloor && !_hotEpisode && now >= _coolCeilingUntil && smooth < _trigger - WarmRaiseMarginC))) return Note("dipping, but it's warm: not adding power");
             if (warm && temp >= _trigger - CollapseWarmMarginC && collapsing) return Note($"FPS fell to {s.Fps:0} with the chip at {temp:0} °C: that's heat, not a power shortage, so no extra power");
             if (!binding)
             {
