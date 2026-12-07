@@ -271,7 +271,7 @@ public sealed class ClosedLoopApplier(AppPaths paths, ClosedLoopHooks hooks, Res
         if (state is not null)
         {
             state.HeldBack = [];
-            if (RestoreEntries(state, _ => { }, null, null)) report.Add("Recovered what the telemetry tuner had changed");
+            if (RestoreEntries(state, _ => { }, null, report.Add)) report.Add("Recovered what the telemetry tuner had changed");
             // The frame cap needs RTSS, which only start-up recovery knows the folder of.
             foreach (var cap in state.Caps.Where(c => c.RtssPath.Length > 0 && c.RenderExe.Length > 0))
             {
@@ -282,7 +282,7 @@ public sealed class ClosedLoopApplier(AppPaths paths, ClosedLoopHooks hooks, Res
                     rtss.SetFramerateLimit(cap.RenderExe, cap.PreviousFps);
                     report.Add("Frame cap put back");
                 }
-                catch (Exception e) when (e is IOException or Win32Exception or InvalidOperationException or UnauthorizedAccessException) { }
+                catch (Exception e) when (e is IOException or Win32Exception or InvalidOperationException or UnauthorizedAccessException) { report.Add("The frame cap could not be put back; RTSS may need a restart."); }
             }
         }
         try { File.Delete(paths.ClosedLoopState); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
@@ -301,7 +301,8 @@ public sealed class ClosedLoopApplier(AppPaths paths, ClosedLoopHooks hooks, Res
                 if (!string.Equals(p.ProcessName, e.Name, StringComparison.OrdinalIgnoreCase)) continue;
                 if (p.PriorityClass == ProcessPriorityClass.High) { p.PriorityClass = e.Previous; any = true; }
             }
-            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception) { }
+            catch (Win32Exception) { log?.Invoke($"Could not put {e.Name}'s priority back (Windows refused)."); }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { }
         }
         foreach (var e in s.Affinities)
         {
@@ -312,7 +313,8 @@ public sealed class ClosedLoopApplier(AppPaths paths, ClosedLoopHooks hooks, Res
                 p.ProcessorAffinity = (nint)e.PreviousMask;
                 any = true;
             }
-            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception) { }
+            catch (Win32Exception) { log?.Invoke($"Could not put {e.Name}'s CPU cores back (Windows refused)."); }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { }
         }
         // Newest first, so two rules that both changed the power profile unwind in the right order.
         foreach (var e in Enumerable.Reverse(s.Power))

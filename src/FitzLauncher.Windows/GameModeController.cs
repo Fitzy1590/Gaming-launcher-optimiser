@@ -339,16 +339,19 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
         if (s.PreviousPowerScheme is { } plan && PowerPlans.SetActive(plan)) report.Add("Power plan restored");
         if (s.PreviousOverlay is { } overlay && PowerPlans.SetOverlay(overlay)) report.Add("Power mode restored");
 
+        var notResumed = 0;
         foreach (var pid in s.SuspendedPids)
         {
             if (!StillSamePaused(s, pid)) continue; // PID reused by another program: leave it alone
             var h = Native.OpenProcess(Native.PROCESS_SUSPEND_RESUME, false, pid);
-            if (h == 0) continue;
-            Native.NtResumeProcess(h);
+            if (h == 0) { notResumed++; continue; }
+            if (Native.NtResumeProcess(h) != 0) notResumed++; // NTSTATUS: 0 = success
             Native.CloseHandle(h);
         }
-        if (s.SuspendedPids.Count > 0) report.Add("Resumed paused apps");
+        if (s.SuspendedPids.Count > notResumed) report.Add("Resumed paused apps");
+        if (notResumed > 0) report.Add($"{notResumed} paused app(s) could not be resumed. Close and reopen them, or restart the device, if they look frozen");
 
+        var priorityRefused = 0;
         foreach (var (pid, priority) in s.LoweredPriorities)
         {
             try
@@ -356,8 +359,10 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
                 using var p = Process.GetProcessById(pid);
                 if (p.PriorityClass == ProcessPriorityClass.BelowNormal) p.PriorityClass = priority;
             }
-            catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            catch (System.ComponentModel.Win32Exception) { priorityRefused++; } // Windows refused; a gone process (the other two) needs nothing
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException) { }
         }
+        if (priorityRefused > 0) report.Add($"{priorityRefused} background app(s) could not be put back to normal priority (Windows refused)");
 
         if (s.TimerResolutionSet) Native.NtSetTimerResolution(5000, false, out _);
         if (s.PreviousCoreParkingMin is { } park && PowerPlans.SetCoreParkingMin(park, s.PreviousCoreParkingMinDc)) report.Add("Core parking restored");

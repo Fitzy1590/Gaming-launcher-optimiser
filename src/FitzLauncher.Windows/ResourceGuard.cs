@@ -323,11 +323,14 @@ public sealed class ResourceApplier(AppPaths paths, Action<string>? log = null)
     private static List<string> Restore(List<ResourceGuardRestoreState.Entry> entries)
     {
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var e in entries) if (RestoreEntry(e)) names.Add(e.Name);
-        return names.Count == 0 ? [] : [$"Background apps back to normal: {string.Join(", ", names)}"];
+        var refused = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in entries) if (RestoreEntry(e, refused)) names.Add(e.Name);
+        List<string> report = names.Count == 0 ? [] : [$"Background apps back to normal: {string.Join(", ", names)}"];
+        if (refused.Count > 0) report.Add($"Could not put these background apps back (Windows refused): {string.Join(", ", refused)}");
+        return report;
     }
 
-    private static bool RestoreEntry(ResourceGuardRestoreState.Entry e)
+    private static bool RestoreEntry(ResourceGuardRestoreState.Entry e, HashSet<string>? refused = null)
     {
         try
         {
@@ -336,7 +339,8 @@ public sealed class ResourceApplier(AppPaths paths, Action<string>? log = null)
             if (e.Suspended)
             {
                 var hs = Native.OpenProcess(Native.PROCESS_SUSPEND_RESUME, false, e.Pid);
-                if (hs != 0) { Native.NtResumeProcess(hs); Native.CloseHandle(hs); }
+                if (hs != 0) { if (Native.NtResumeProcess(hs) != 0) refused?.Add(e.Name); Native.CloseHandle(hs); } // NTSTATUS: 0 = success
+                else refused?.Add(e.Name);
             }
             if (e.Priority is { } priority && p.PriorityClass == ProcessPriorityClass.Idle && priority != ProcessPriorityClass.Idle) p.PriorityClass = priority;
             if (e.Efficiency || e.GpuPriority is not null)
@@ -359,7 +363,8 @@ public sealed class ResourceApplier(AppPaths paths, Action<string>? log = null)
             }
             return true;
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception or NotSupportedException) { return false; }
+        catch (Win32Exception) { refused?.Add(e.Name); return false; }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or NotSupportedException) { return false; }
     }
 
     private void Persist()

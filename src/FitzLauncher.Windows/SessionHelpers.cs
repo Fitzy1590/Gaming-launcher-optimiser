@@ -68,7 +68,8 @@ public sealed class BackgroundLimiter
             using var p = Process.GetProcessById(pid);
             if (p.PriorityClass == ProcessPriorityClass.Idle) p.PriorityClass = priority;
         }
-        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        catch (System.ComponentModel.Win32Exception) { Throttled?.Invoke($"Could not put process {pid} back to its normal priority (Windows refused)"); }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException) { }
     }
 
     public void RestoreAll()
