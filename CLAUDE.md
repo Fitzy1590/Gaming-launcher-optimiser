@@ -6,7 +6,7 @@ WPF game launcher and optimiser for Windows handhelds and PCs (.NET 10). Progres
 
 ```bash
 dotnet build FitzLauncher.slnx                 # all projects; Windows targets compile on Linux (EnableWindowsTargeting)
-dotnet test tests/FitzLauncher.Core.Tests      # xUnit, Core only (~200 tests, ~2 s)
+dotnet test tests/FitzLauncher.Core.Tests      # xUnit, Core only (~690 tests, ~3 s)
 dotnet test tests/FitzLauncher.Core.Tests --filter <ClassName>
 dotnet run --project src/FitzLauncher.App      # Windows only; WPF does not run on Linux
 dotnet format whitespace FitzLauncher.slnx --include <file.cs>   # format one file (the hook does this)

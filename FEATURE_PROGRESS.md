@@ -7,7 +7,7 @@ Checkpoint across sessions. Base checks `B` apply to every item:
 
 UI is WPF only (no WinUI). The app manifest is `requireAdministrator`.
 
-## 0. Checkpoint (2026-11-11, resume here after `/clear`)
+## 0. Checkpoint (2026-11-11; the newest work is in §15 at the end, resume there after `/clear`)
 
 **State:** code = `425cdcf` (release v0.3.67, CI green); later commits are docs/config only, 403 Core tests pass. Working tree clean. Nothing below is confirmed on device unless it says so.
 
@@ -248,3 +248,13 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 - [x] Phase 2 built (`SPEC.md` §19.3): freezer guards, Windows 11 timer opt-out, per-game audio, hooks. Build 0 errors, 676 Core tests pass (Linux cross-compile, SDK 10.0.404); not run on Windows.
 - [ ] Device test (Windows, admin): pause/resume of a listed app and a reused PID, `IGNORE_TIMER_RESOLUTION` value 0x4 and its effect (`pwrtest /timer`), per-game Sound selector and Equalizer APO restore
 - [ ] Not built: ReBAR status, NVAPI writes, Peace/spatial, `ARCHITECTURE.md`, `audio-eq.md`, `ui-hud.md`
+
+## 15. App review fixes (2026-12-07; votes: safe updates, restore reporting, atomic saves, log, warnings, labels, docs = do; tests, shared HttpClient = later; Core async tidy = skip)
+- [x] Updater (`UpdateService`, `ReleaseInfo.ParseSha256`): refuses a release with no published SHA-256, checks the zip against it, keeps the current install in `%TEMP%\FitzLauncherUpdate\<ver>\previous` and restores it if robocopy fails (exit 8+). On `main` since `34101e9`. Device test: the first update after this ran on the old updater; the second exercises the new path.
+- [x] `IniDocument.Save` / `KeyValueFile.Save` write a `.fitz-tmp` file and swap it in. Untested: config files that are symlinks or hardlinks.
+- [x] Restore steps that Windows refuses are now reported (game mode, resource guard, closed-loop tuner, background limiter), including paused apps that failed to resume. Exit-time paths that discard the report (`App.xaml.cs:164`, `GameSession.cs:530`) are unchanged.
+- [x] `launcher.log` rolls to `launcher.log.old` at 2 MB; the null warning at `GameSession.cs:594` and the xUnit2029 warning are fixed; `.github/dependabot.yml` added (NuGet weekly, Actions monthly).
+- [x] "Experimental" wording on resource guard, PS actions wheel, controller profiles, Find mods and the Emulation page. Auto TDP is deliberately unlabelled (user vote).
+- [ ] Later: tests for Windows/App logic (move decisions out of `GameSession` and `MainViewModel` into Core), share one `HttpClient`. Skipped: `ConfigureAwait(false)` in Core.
+- Build 0 errors, 0 warnings, 690 Core tests pass (Linux cross-compile); not run on Windows.
+- Open: Witcher 3 log 2026-12-06 20:10 (build 0.3.113) drops to ~30 FPS for ~40 s at 89 °C with "not cutting power further"; the ~34 FPS plateau in §0 is still unexplained.
