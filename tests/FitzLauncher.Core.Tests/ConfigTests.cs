@@ -78,3 +78,33 @@ public class KeyValueFileTests
         Assert.Equal("gfx-enable-gfx-jobs=1\nwait-for-native-debugger=0\ngfx-enable-native-gfx-jobs=1\n", kv.ToString());
     }
 }
+
+public class AtomicSaveTests
+{
+    [Fact]
+    public void Ini_save_replaces_the_file_and_leaves_no_temp_file()
+    {
+        using var dir = new TestDir();
+        var path = dir.File("game/Engine.ini", "[A]\nk=1\n");
+        var doc = IniDocument.Load(path);
+        doc.Set("A", "k", "2");
+        doc.Save(path);
+
+        Assert.Equal("[A]\nk=2\n", System.IO.File.ReadAllText(path));
+        Assert.Empty(Directory.GetFiles(dir.Path_("game"), "*.fitz-tmp"));
+    }
+
+    [Fact]
+    public void Save_creates_a_missing_file_for_both_formats()
+    {
+        using var dir = new TestDir();
+        var ini = dir.Path_("a.ini");
+        var kvp = dir.Path_("b.cfg");
+        IniDocument.Parse("[S]\nx=1\n").Save(ini);
+        KeyValueFile.Parse("y=2\n").Save(kvp);
+
+        Assert.Equal("[S]\nx=1\n", System.IO.File.ReadAllText(ini));
+        Assert.Equal("y=2\n", System.IO.File.ReadAllText(kvp));
+        Assert.Empty(Directory.GetFiles(dir.Root, "*.fitz-tmp"));
+    }
+}

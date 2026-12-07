@@ -590,6 +590,23 @@ public class ReleaseInfoTests
     [InlineData("0.3.7-beta", true)]
     [InlineData("latest", false)]
     public void Parses_tags(string tag, bool ok) => Assert.Equal(ok, FitzLauncher.Core.Updates.ReleaseInfo.TryParseVersion(tag, out _));
+
+    [Theory]
+    [InlineData("sha256:4073E8563635853e2176b135332fe113667c203e3c5e4d023f3ea704efce81a1", "4073e8563635853e2176b135332fe113667c203e3c5e4d023f3ea704efce81a1")]
+    [InlineData("sha256:abc", null)]
+    [InlineData("md5:4073e8563635853e2176b135332fe113667c203e3c5e4d023f3ea704efce81a1", null)]
+    [InlineData(null, null)]
+    public void Reads_the_asset_checksum_GitHub_publishes(string? digest, string? expected) =>
+        Assert.Equal(expected, FitzLauncher.Core.Updates.ReleaseInfo.ParseSha256(digest));
+
+    [Fact]
+    public void Release_carries_the_zip_checksum_and_none_when_absent()
+    {
+        const string hex = "4073e8563635853e2176b135332fe113667c203e3c5e4d023f3ea704efce81a1";
+        string Json(string extra) => "{\"tag_name\":\"v0.3.5\",\"assets\":[{\"name\":\"FitzLauncher-win-x64.zip\",\"url\":\"u\",\"browser_download_url\":\"d\"" + extra + "}]}";
+        Assert.Equal(hex, FitzLauncher.Core.Updates.ReleaseInfo.Parse(Json($",\"digest\":\"sha256:{hex}\""))!.AssetSha256);
+        Assert.Null(FitzLauncher.Core.Updates.ReleaseInfo.Parse(Json(""))!.AssetSha256);
+    }
 }
 
 public class ThermalGuardFutilityTests

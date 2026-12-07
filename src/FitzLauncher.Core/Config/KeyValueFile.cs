@@ -22,7 +22,18 @@ public sealed class KeyValueFile
 
     public static KeyValueFile Load(string path) => Parse(File.Exists(path) ? File.ReadAllText(path) : "");
 
-    public void Save(string path) => File.WriteAllText(path, ToString());
+    /// <summary>Writes to a temp file, then swaps it in, so a crash or flat battery mid-save never leaves a half-written file.</summary>
+    public void Save(string path)
+    {
+        var tmp = path + ".fitz-tmp";
+        try
+        {
+            File.WriteAllText(tmp, ToString());
+            if (File.Exists(path)) File.Replace(tmp, path, null);
+            else File.Move(tmp, path);
+        }
+        finally { if (File.Exists(tmp)) File.Delete(tmp); }
+    }
 
     public override string ToString() => _lines.Count == 0 ? "" : string.Join(_newline, _lines) + _newline;
 

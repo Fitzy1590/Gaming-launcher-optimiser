@@ -80,8 +80,10 @@ public sealed class UpdateService(HttpClient http, AppServices services)
     public async Task<string> InstallAsync(ReleaseInfo release, IProgress<string> progress, CancellationToken ct = default)
     {
         if (release.AssetApiUrl is null && release.AssetDownloadUrl is null) return "That release has no download attached.";
-        var work = Path.Combine(Path.GetTempPath(), "FitzLauncherUpdate", release.Version.ToString());
-        if (Directory.Exists(work)) Directory.Delete(work, recursive: true);
+        if (release.AssetSha256 is not { } want) return "GitHub didn't publish a checksum for this update, so it can't be checked. Nothing was installed.";
+        var updateRoot = Path.Combine(Path.GetTempPath(), "FitzLauncherUpdate");
+        if (Directory.Exists(updateRoot)) Directory.Delete(updateRoot, recursive: true); // also drops the last update's rollback copy
+        var work = Path.Combine(updateRoot, release.Version.ToString());
         Directory.CreateDirectory(work);
         var zip = Path.Combine(work, ReleaseInfo.AssetName);
 
@@ -107,20 +109,33 @@ public sealed class UpdateService(HttpClient http, AppServices services)
             }
         }
 
+        progress.Report("Checking the download…");
+        await using (var fs = File.OpenRead(zip))
+        {
+            var got = Convert.ToHexString(await SHA256.HashDataAsync(fs, ct)).ToLowerInvariant();
+            if (got != want) return "The download's checksum doesn't match what GitHub published. Nothing was installed.";
+        }
+
         progress.Report("Unpacking…");
         var staged = Path.Combine(work, "files");
         await Task.Run(() => ZipFile.ExtractToDirectory(zip, staged), ct);
         if (!File.Exists(Path.Combine(staged, "FitzLauncher.exe"))) return "The download doesn't contain FitzLauncher.exe; update cancelled.";
 
         var installDir = AppContext.BaseDirectory.TrimEnd('\\');
+        var backup = Path.Combine(work, "previous");
         var script = Path.Combine(work, "apply-update.cmd");
         var pid = Environment.ProcessId;
         await File.WriteAllTextAsync(script, $"""
             @echo off
-            rem Fitz Launcher updater: wait for the launcher to close, copy the new files, start it again.
+            rem Fitz Launcher updater: wait for the launcher to close, keep a copy of the current version, copy the
+            rem new files over it, and put the old version back if the copy fails (robocopy: 8 or more = failed).
             :wait
             tasklist /FI "PID eq {pid}" | find "{pid}" >nul && (timeout /t 1 /nobreak >nul & goto wait)
+            robocopy "{installDir}" "{backup}" /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP >nul
+            if errorlevel 8 goto launch
             robocopy "{staged}" "{installDir}" /E /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul
+            if errorlevel 8 robocopy "{backup}" "{installDir}" /E /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul
+            :launch
             start "" "{Path.Combine(installDir, "FitzLauncher.exe")}"
             """, ct);
 
