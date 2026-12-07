@@ -35,7 +35,7 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path publish/FitzLauncher/* -DestinationPath FitzLauncher-win-x64.zip
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: FitzLauncher-win-x64
           path: FitzLauncher-win-x64.zip
