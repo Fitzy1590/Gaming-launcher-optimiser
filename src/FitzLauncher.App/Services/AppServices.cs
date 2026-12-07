@@ -261,7 +261,7 @@ public sealed class Log(string path)
             try
             {
                 var info = new FileInfo(path);
-                if (info.Exists && info.Length > 2_000_000) File.Delete(path); // keep it small
+                if (info.Exists && info.Length > 2_000_000) File.Move(path, path + ".old", overwrite: true); // keep it small, but keep the lead-up to the last problem
                 File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {message}{Environment.NewLine}");
             }
             catch (IOException) { }

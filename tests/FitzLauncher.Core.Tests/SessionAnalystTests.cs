@@ -86,7 +86,7 @@ public class SessionAnalystTests
     public void Warm_up_period_is_left_out()
     {
         var early = Session((t, s) => t < 60 ? s with { Fps = 10 } : s).Select(s => s with { At = s.At.AddSeconds(-20) }).ToList();
-        Assert.Empty(Run(G(), early).Findings.Where(f => f.Kind == AnalysisKind.FrameDrop && f.Seconds > 20));
+        Assert.DoesNotContain(Run(G(), early).Findings, f => f.Kind == AnalysisKind.FrameDrop && f.Seconds > 20);
     }
 
     [Fact]

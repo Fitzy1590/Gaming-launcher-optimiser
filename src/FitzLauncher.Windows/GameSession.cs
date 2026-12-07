@@ -591,7 +591,7 @@ public sealed class GameSession(
         }
         else if (AutoTdp == AutoTdpMode.On && !powerSet)
         {
-            AutoTdpStartNote = "Auto TDP isn't running: RyzenAdj couldn't set the power limit on this device (Settings → Power limit → Test). If OneXConsole locks the limit, turn off its TDP control." + (RyzenAdj.LastError.Length > 0 ? $" RyzenAdj said: {RyzenAdj.LastError}" : "");
+            AutoTdpStartNote = "Auto TDP isn't running: RyzenAdj couldn't set the power limit on this device (Settings → Power limit → Test). If OneXConsole locks the limit, turn off its TDP control." + (RyzenAdj?.LastError is { Length: > 0 } adjError ? $" RyzenAdj said: {adjError}" : "");
             Status?.Invoke(AutoTdpStartNote);
             Note("Auto TDP isn't running: couldn't set the power limit", 12);
         }
