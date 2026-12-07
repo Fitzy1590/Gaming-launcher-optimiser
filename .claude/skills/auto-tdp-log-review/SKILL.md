@@ -23,6 +23,7 @@ The governor is pure logic in `src/FitzLauncher.Core/Optimization/AutoTdp.cs` (`
 | `target_fps`, `cap_fps` | Target and the FPS cap being held |
 | `cpu_c`, `gpu_c`, `cpu_w` | Separate sensors |
 | `fan_rpm`, `gap_s` | Fastest fan on the Super I/O chip (blank if none is exposed; unverified on handhelds). Seconds since the previous row: well over the 2 s tick means the whole system stalled |
+| `thermal_limit_pct`, `throttle_reason` | Windows' own thermal-zone counters (added 2026-12-07): 100 = Windows is not throttling; below 100 = it is. Reason 1 = heat, 2 = electrical current. Blank if the device exposes no thermal zone (unverified on handhelds) |
 
 ## Method
 

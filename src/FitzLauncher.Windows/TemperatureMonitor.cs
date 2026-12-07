@@ -3,7 +3,7 @@ using LibreHardwareMonitor.Hardware;
 namespace FitzLauncher.Windows;
 
 public readonly record struct SensorReading(
-    double? CpuTempC, double? GpuTempC, double? GpuHotspotC, double? CpuLoad, double? GpuLoad, double? GpuPowerW, string? CpuName, string? GpuName, double? CpuPowerW = null, double? CpuClockMhz = null, double? GpuClockMhz = null, double? FanRpm = null)
+    double? CpuTempC, double? GpuTempC, double? GpuHotspotC, double? CpuLoad, double? GpuLoad, double? GpuPowerW, string? CpuName, string? GpuName, double? CpuPowerW = null, double? CpuClockMhz = null, double? GpuClockMhz = null, double? FanRpm = null, double? ThermalLimitPct = null, double? ThrottleReason = null)
 {
     /// <summary>Best "how much power is the chip drawing" figure: CPU package (the whole APU on handhelds), else GPU.</summary>
     public double? Watts => CpuPowerW ?? GpuPowerW;
@@ -62,7 +62,8 @@ public sealed class TemperatureMonitor : IDisposable
             Source = ab is null ? "LibreHardwareMonitor"
                    : ab.Value.CpuTempC is null ? "MSI Afterburner (GPU) + LibreHardwareMonitor (CPU)"
                    : "MSI Afterburner";
-            return new SensorReading(cpuT is > 0 ? cpuT : null, gpuT, hot, cpuL, gpuL, power, cpuName, gpuName, cpuPower, cpuClock, gpuClock, fan);
+            var (zoneLimit, zoneReason) = ThermalZoneReader.Read();
+            return new SensorReading(cpuT is > 0 ? cpuT : null, gpuT, hot, cpuL, gpuL, power, cpuName, gpuName, cpuPower, cpuClock, gpuClock, fan, zoneLimit, zoneReason);
         }
     }
 
