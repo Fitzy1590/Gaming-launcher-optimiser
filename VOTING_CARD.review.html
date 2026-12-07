@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fitz Launcher: App Review Vote</title>
+<style>
+:root{--bg:#0F172A;--card:#162036;--line:#26334d;--fg:#e6edf6;--mute:#9aa8bf;--teal:#00F2FE;--ok:#10B981;--warn:#F59E0B;--bad:#F87171;
+--ui:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--head:Outfit,Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--ui);padding:24px 16px 120px}
+main{max-width:960px;margin:0 auto}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.2}
+h1{font-size:clamp(26px,4.5vw,36px)}
+.lead{color:var(--mute);max-width:68ch;margin:8px 0 20px}
+.how{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.how span{font:600 12px var(--mono);border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:var(--mute)}
+.how b{color:var(--teal)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
+button{font:600 14px var(--ui);min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--teal);background:transparent;color:var(--teal);cursor:pointer}
+button:hover{background:rgba(0,242,254,.1)}
+button.alt{border-color:var(--line);color:var(--mute)}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
+.item.done-do{border-color:var(--ok)}.item.done-later{border-color:var(--warn)}.item.done-skip{border-color:var(--line);opacity:.8}
+.head{display:flex;gap:14px;align-items:flex-start}
+.num{font:700 15px var(--mono);color:var(--bg);background:var(--teal);border-radius:8px;min-width:36px;height:36px;display:grid;place-items:center}
+.head h2{font-size:21px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font:600 11px var(--mono);letter-spacing:.04em;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--mute)}
+.chip.hi{color:var(--bad);border-color:var(--bad)}.chip.md{color:var(--warn);border-color:var(--warn)}.chip.lo{color:var(--ok);border-color:var(--ok)}
+.what{margin:14px 0 4px;font-size:16px}
+.why{margin:0 0 14px;color:var(--mute);font-size:14.5px}
+.cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.col{background:rgba(0,0,0,.18);border-radius:8px;padding:12px 14px}
+.col h3{font:700 12px var(--mono);letter-spacing:.06em;margin-bottom:6px}
+.pros h3{color:var(--ok)}.cons h3{color:var(--warn)}
+.col ul{margin:0;padding-left:18px;font-size:14.5px}.col li{margin:3px 0}
+.rec{margin-top:14px;border-left:3px solid var(--teal);padding:8px 14px;background:rgba(0,242,254,.06);border-radius:0 8px 8px 0;font-size:14.5px}
+.rec b{color:var(--teal)}
+.vote{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.vote label{flex:1 1 150px;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:600;font-size:15px}
+.vote input{accent-color:var(--teal);width:18px;height:18px}
+.vote label:has(input:checked){border-color:var(--teal);background:rgba(0,242,254,.08)}
+.vote .star::after{content:"recommended";margin-left:auto;font:600 10px var(--mono);color:var(--teal)}
+#out{position:fixed;left:0;right:0;bottom:0;background:#0b1222;border-top:1px solid var(--teal);padding:12px 16px;z-index:5}
+#out div{max-width:960px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#txt{font:13px var(--mono);flex:1 1 300px;color:var(--fg)}
+.note{color:var(--mute);font-size:13.5px;margin-top:28px;max-width:70ch}
+code{font-family:var(--mono);font-size:.9em;color:var(--teal)}
+</style></head><body><main>
+<h1>Fitz Launcher: what should we fix?</h1>
+<p class="lead">Ten improvements came out of the app review. For each one, pick <b>Do it</b>, <b>Later</b> or <b>Skip</b>. Once you've voted, we'll decide the order together. Nothing has been changed yet.</p>
+<div class="how"><span><b>Do it</b> = we fix this in the next batch</span><span><b>Later</b> = worth doing, not now</span><span><b>Skip</b> = leave it as it is</span></div>
+<div class="bar"><button id="useRec">Fill in my recommendations</button><button id="clear" class="alt">Clear all</button></div>
+<div id="list"></div>
+<p class="note">Counts and file names come from the review of this repository (build: 0 errors, 683 Core tests passing). Anything that can only be judged on a real Windows device (how it feels, how it performs) was not checked and is not part of this vote. Details: <code>SPEC.md</code>, <code>FEATURE_PROGRESS.md</code>.</p>
+</main>
+<div id="out"><div><span id="txt">Votes: 0 of 10 cast</span><button id="copy">Copy my votes</button></div></div>
+<script>
+const R=(l,t)=>({l,t});
+const items=[
+{t:"Make self-updates safe",imp:"HIGH IMPACT",impc:"hi",eff:"Medium effort",risk:"Low risk",rec:"do",
+ what:"When the launcher updates itself, it never checks that the download is genuine, and it can't undo a failed update.",
+ why:"The launcher runs as administrator, so a bad or corrupted download would run with full powers. If the file copy stops halfway, you could be left with a launcher that won't start.",
+ pros:["Blocks tampered or corrupted updates","Keeps the old version, so a failed update rolls back","Matches how the emulator and upscaler downloads already work"],
+ cons:["Needs a decision if GitHub doesn't publish a checksum for a release","Keeps one extra copy of the old version on disk","Touches the update path, so it needs careful testing on Windows"],
+ recText:"Do it. It is the only item that is a security risk, and every user receives each release automatically."},
+{t:"Stop hiding failed 'put it back' steps",imp:"HIGH IMPACT",impc:"hi",eff:"Medium effort",risk:"Low risk",rec:"do",
+ what:"In about 135 places the app ignores an error silently. Some of them are the steps that restore power limits, priorities and overlays after a game.",
+ why:"If a restore step fails, you'd never know. Your handheld could stay on a changed power limit or a lowered app priority, and the log would say nothing.",
+ pros:["Failed restores show up in the log and the app","Makes odd handheld behaviour much easier to diagnose","Fits your own 'revertible by default' rule"],
+ cons:["Lots of places to touch, so we'd do the restore paths only first","May show more messages to the user at first","I haven't read each one yet, so the real number that matter is unknown"],
+ recText:"Do it, but only for the restore paths (about 25 places). Leave the rest."},
+{t:"Save game config files safely",imp:"MEDIUM IMPACT",impc:"md",eff:"Tiny effort",risk:"Very low risk",rec:"do",
+ what:"When Optimise edits a game's settings file, it overwrites the file directly. A crash or flat battery mid-save can leave it half-written.",
+ why:"Handhelds die mid-session often. A backup exists, so it's recoverable, but it's still a broken game config until you notice.",
+ pros:["About 4 lines changed","Game configs can never be left half-written","Follows the rule you already set (write to a temp file, then swap)"],
+ cons:["Replacing a file behaves slightly differently inside cloud-synced folders (unconfirmed)","Won't be visible to you day to day"],
+ recText:"Do it. Smallest change on the list for a real safety gain."},
+{t:"Keep the most recent log lines",imp:"MEDIUM IMPACT",impc:"md",eff:"Tiny effort",risk:"Very low risk",rec:"do",
+ what:"When the log reaches 2 MB, the whole file is deleted and starts again.",
+ why:"That wipes exactly the lines leading up to a problem, so a bug report can arrive with an empty log.",
+ pros:["Always have the lead-up to a bug","A few lines of change","Helps every future diagnosis"],
+ cons:["Uses up to 4 MB instead of 2 MB of disk"],
+ recText:"Do it. Keep the last file as an '.old' copy."},
+{t:"Fix build warnings and auto-check libraries",imp:"MEDIUM IMPACT",impc:"md",eff:"Small effort",risk:"Low risk",rec:"do",
+ what:"The build has 2 warnings (one is a real possible crash when RyzenAdj gives no error text). Nothing watches for outdated or unsafe libraries.",
+ why:"Warnings left alone pile up and hide new ones. Libraries such as the hardware sensors and archive reader do get security fixes.",
+ pros:["Removes a possible crash","GitHub proposes library updates automatically","Easy to add and easy to switch off"],
+ cons:["Library update suggestions arrive as pull requests, and this project normally doesn't use them","Treating warnings as errors can block a build over something trivial (we'd skip that for now)"],
+ recText:"Do it: fix the 2 warnings and add the library checker. Leave 'warnings as errors' for later."},
+{t:"Label unproven features as Experimental",imp:"MEDIUM IMPACT",impc:"md",eff:"Small effort + your time",risk:"Low risk",rec:"do",
+ what:"Many features are marked 'not yet confirmed on device': Auto TDP, resource guard, PlayStation wheel, controller profiles, mods and the Emulation Hub.",
+ why:"Real problems (like the Auto TDP power stalls) only show up on the handheld. Users should know which features are still being proven.",
+ pros:["Honest about what's proven","Gives us a clear checklist to work through on your handheld","Cuts surprise if one misbehaves"],
+ cons:["Needs you with the handheld to confirm each one","Labels may make good features look unfinished","No new functionality"],
+ recText:"Do it. Add the labels now; you test and we remove each label as it passes."},
+{t:"Add tests for app and Windows code",imp:"HIGH IMPACT, SLOW PAYOFF",impc:"hi",eff:"Large effort",risk:"Medium risk",rec:"later",
+ what:"All 683 tests cover the 'brain' code only. The 21,000 lines that talk to Windows and draw the screens have none.",
+ why:"The two biggest files (the game session and the main screen's logic, about 1,100 lines each) hold decisions that should live in the tested part.",
+ pros:["Catches bugs like power stalls before a release","Makes the biggest files easier to change safely","Follows your own rule (logic belongs in the tested part)"],
+ cons:["Biggest job on the list","Moving code can introduce new bugs","You won't see any difference straight away"],
+ recText:"Later, bit by bit. Whenever we touch one of those two files, move the decision logic out with a test."},
+{t:"Share web connections",imp:"LOW IMPACT",impc:"lo",eff:"Small effort",risk:"Low risk",rec:"later",
+ what:"Five places create their own web client, and the DXVK download makes a new one every time.",
+ why:"It wastes a little time and connections. It's untidy rather than broken.",
+ pros:["Slightly faster, cleaner downloads","One place to set timeouts and headers"],
+ cons:["You'd barely notice","Touches download code, which needs on-device testing"],
+ recText:"Later. Do it when we next work on downloads."},
+{t:"Tidy async settings in the core code",imp:"LOW IMPACT",impc:"lo",eff:"Small effort",risk:"Low risk",rec:"skip",
+ what:"Only 3 of 21 waiting calls in the core code follow the 'don't resume on the screen thread' rule.",
+ why:"The core code is pure logic and rarely runs on the screen thread, so nothing is actually going wrong.",
+ pros:["Fully follows the written rule"],
+ cons:["No visible benefit","Small chance of subtle timing changes"],
+ recText:"Skip, unless a freeze points to it."},
+{t:"Refresh the docs",imp:"LOW IMPACT",impc:"lo",eff:"Tiny effort",risk:"No risk",rec:"do",
+ what:"CLAUDE.md says '~200 tests' (there are 683). The progress notes stop at version 0.3.67 and miss the latest Auto TDP fixes.",
+ why:"Each new session reads these first. Out-of-date notes lead to out-of-date assumptions.",
+ pros:["Free accuracy","Takes minutes"],
+ cons:["None worth noting"],
+ recText:"Do it alongside whichever fixes you choose."}
+];
+const L={do:"Do it",later:"Later",skip:"Skip"};
+const list=document.getElementById("list");
+items.forEach((it,i)=>{
+ const n=i+1,d=document.createElement("section");d.className="item";d.id="i"+n;
+ d.innerHTML=`<div class="head"><div class="num">${n}</div><div><h2>${it.t}</h2><div class="chips"><span class="chip ${it.impc}">${it.imp}</span><span class="chip">${it.eff}</span><span class="chip">${it.risk}</span></div></div></div>
+ <p class="what"><b>What's wrong:</b> ${it.what}</p><p class="why">${it.why}</p>
+ <div class="cols"><div class="col pros"><h3>PROS</h3><ul>${it.pros.map(x=>`<li>${x}</li>`).join("")}</ul></div><div class="col cons"><h3>CONS</h3><ul>${it.cons.map(x=>`<li>${x}</li>`).join("")}</ul></div></div>
+ <div class="rec"><b>My recommendation: ${L[it.rec]}.</b> ${it.recText}</div>
+ <div class="vote">${Object.keys(L).map(k=>`<label class="${k===it.rec?"star":""}"><input type="radio" name="v${n}" value="${k}">${L[k]}</label>`).join("")}</div>`;
+ list.appendChild(d);
+});
+function update(){
+ let c=0,out={do:[],later:[],skip:[]};
+ items.forEach((it,i)=>{const n=i+1,s=document.querySelector(`input[name=v${n}]:checked`),e=document.getElementById("i"+n);
+  e.className="item"+(s?" done-"+s.value:"");if(s){c++;out[s.value].push(n);}});
+ const f=a=>a.length?a.join(","):"none";
+ document.getElementById("txt").textContent=`Votes ${c}/10 · Do it: ${f(out.do)} · Later: ${f(out.later)} · Skip: ${f(out.skip)}`;
+}
+document.addEventListener("change",update);
+document.getElementById("useRec").onclick=()=>{items.forEach((it,i)=>document.querySelector(`input[name=v${i+1}][value=${it.rec}]`).checked=true);update();};
+document.getElementById("clear").onclick=()=>{document.querySelectorAll("input").forEach(x=>x.checked=false);update();};
+document.getElementById("copy").onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById("txt").textContent);}catch{}};
+update();
+</script></body></html>
