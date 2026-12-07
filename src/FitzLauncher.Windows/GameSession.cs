@@ -525,9 +525,9 @@ public sealed class GameSession(
         }
         catch
         {
-            applier?.RestoreAll();
+            foreach (var line in applier?.RestoreAll() ?? []) Status?.Invoke(line);
             lsfg?.Restore();
-            if (useGameMode) gameMode.Restore();
+            if (useGameMode) foreach (var line in gameMode.Restore()) Status?.Invoke(line);
             throw;
         }
         Status?.Invoke($"Started {game.Name}");

@@ -161,7 +161,7 @@ public partial class App : Application
             // Never leave a game frozen or the sleep overrides in place when the launcher closes.
             FitzLauncher.Windows.GameFreezer.RecoverIfNeeded(_services.Paths);
             FitzLauncher.Windows.PowerRequestOverride.Clear(_services.Paths);
-            if (_services.GameMode.IsActive) _services.GameMode.Restore();
+            if (_services.GameMode.IsActive) foreach (var line in _services.GameMode.Restore()) _services.Log.Write("Game Mode restore at exit: " + line);
             if (!AppServices.SkipSaveOnExit)
             {
                 _services.SaveSettings();
