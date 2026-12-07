@@ -9,6 +9,6 @@
     <InternalsVisibleTo Include="FitzLauncher.Core.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="SharpCompress" Version="0.50.6" />
+    <PackageReference Include="SharpCompress" Version="0.50.12" />
   </ItemGroup>
 </Project>
