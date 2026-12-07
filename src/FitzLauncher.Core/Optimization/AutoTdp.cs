@@ -313,7 +313,9 @@ public sealed class AutoTdpGovernor
         {
             _healthySince = null;
             if ((s.ThermalHold && !deepCool) || (warm && !severe && !(temp > 0 && !collapsing && s.Fps < _target * AvgFloor && !_hotEpisode && now >= _coolCeilingUntil && smooth < _trigger - WarmRaiseMarginC))) return Note("dipping, but it's warm: not adding power");
-            if (warm && temp >= _trigger - CollapseWarmMarginC && collapsing) return Note($"FPS fell to {s.Fps:0} with the chip at {temp:0} °C: that's heat, not a power shortage, so no extra power");
+            // From a real log: one 87 °C reading amid 89-90 °C readings at a 90 °C trigger counted as cooler and added 5 W; it was 93 °C 4 s later.
+            // So a collapse is judged on the 16 s average too, not only the latest reading.
+            if (warm && Math.Max(temp, smooth) >= _trigger - CollapseWarmMarginC && collapsing) return Note($"FPS fell to {s.Fps:0} with the chip at {temp:0} °C: that's heat, not a power shortage, so no extra power");
             if (!binding)
             {
                 var cap = Math.Min(_max, ceiling);
