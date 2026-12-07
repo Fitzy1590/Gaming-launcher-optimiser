@@ -461,6 +461,29 @@ public class AutoTdpTests
     }
 
     [Fact]
+    public void ASingleCoolerReadingInsideAHeatCollapseDoesNotRaisePower()
+    {
+        // From a real session log (The Witcher 3, 100 FPS target, trigger 90 °C, 7 Dec 2026): FPS sat at 30 with the CPU at 89-90 °C and the limit
+        // at 41 W for 40 s. One 87 °C reading at 173 s counted as "cooler" and added 5 W; the CPU was back at 93 °C 4 s later and it cut again.
+        (int t, double fps, double low, double drawn, double temp)[] rows =
+        [
+            (141, 99.9, 94.5, 42.0, 90), (143, 100.0, 96.4, 40.8, 91), (145, 100.0, 96.8, 41.7, 91), (147, 100.0, 98.4, 40.4, 90),
+            (149, 100.0, 98.2, 40.1, 90), (151, 100.0, 97.5, 39.9, 91), (153, 100.0, 96.7, 43.3, 91), (155, 93.8, 29.1, 45.8, 92),
+            (157, 66.3, 28.6, 41.3, 89), (159, 38.9, 24.5, 40.9, 90), (161, 29.7, 28.6, 40.2, 90), (163, 29.9, 28.9, 41.3, 89),
+            (165, 30.0, 29.4, 41.0, 89), (167, 29.9, 28.9, 41.0, 89), (169, 29.8, 28.8, 40.9, 89), (171, 29.6, 28.6, 41.0, 89),
+            (173, 29.7, 25.5, 41.0, 87),
+        ];
+        var g = new AutoTdpGovernor(100, 25, 60, startWatts: 47, thermalTriggerC: 90);
+        var cutTo = int.MaxValue;
+        foreach (var (t, fps, low, drawn, temp) in rows)
+        {
+            g.Update(new AutoTdpSample(600, fps, low, Math.Min(drawn, g.Current), TempC: temp), T0.AddSeconds(t));
+            if (t >= 155) cutTo = Math.Min(cutTo, g.Current);
+            if (t >= 155) Assert.True(g.Current <= cutTo, $"power went back up to {g.Current} W at {t} s inside the collapse");
+        }
+    }
+
+    [Fact]
     public void AFiftyOnePercentLowCollapseWhileHotCutsHardEvenThoughTheAverageIsStillOnTarget()
     {
         // From a real session log (trigger 85 °C, 60 W): 100 FPS with the CPU at 87-89 °C for 14 s, then the 1% low fell to 29 at 90 s with the
