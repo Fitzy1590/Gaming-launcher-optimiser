@@ -4,6 +4,7 @@
              Loaded="OnLoaded" Unloaded="OnUnloaded" IsVisibleChanged="OnVisibleChanged">
     <!-- Edits a ControllerProfileViewModel: sticks, triggers, rumble, layout -->
     <StackPanel>
+        <TextBlock Text="Experimental: controller profiles are still being tested on a handheld. If a game stops seeing the pad, turn the profile off." Style="{StaticResource MutedText}" Margin="0,0,0,8" />
         <TextBlock Text="{Binding PreviewText}" Style="{StaticResource MutedText}" Margin="0,0,0,8" />
         <UniformGrid Columns="2">
             <Border Style="{StaticResource Card}" Margin="0,0,8,8">

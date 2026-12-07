@@ -46,7 +46,7 @@
                 <TextBlock Text="{Binding LayoutText}" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                     <RadioButton Style="{StaticResource NavButton}" Content="Installed" Command="{Binding ShowTabCommand}" CommandParameter="Installed" IsChecked="{Binding Tab, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=Installed}" GroupName="modtabs" />
-                    <RadioButton Style="{StaticResource NavButton}" Content="Find mods" Command="{Binding ShowTabCommand}" CommandParameter="Find" IsChecked="{Binding Tab, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=Find}" GroupName="modtabs" />
+                    <RadioButton Style="{StaticResource NavButton}" Content="Find mods (experimental)" Command="{Binding ShowTabCommand}" CommandParameter="Find" IsChecked="{Binding Tab, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=Find}" GroupName="modtabs" />
                     <RadioButton Style="{StaticResource NavButton}" Content="Check" Command="{Binding ShowTabCommand}" CommandParameter="Check" IsChecked="{Binding Tab, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=Check}" GroupName="modtabs" />
                     <RadioButton Style="{StaticResource NavButton}" Content="Troubleshoot" Command="{Binding ShowTabCommand}" CommandParameter="Troubleshoot" IsChecked="{Binding Tab, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=Troubleshoot}" GroupName="modtabs" />
                 </StackPanel>

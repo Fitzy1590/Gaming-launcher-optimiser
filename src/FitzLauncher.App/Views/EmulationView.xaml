@@ -11,7 +11,7 @@
         <StackPanel>
             <TextBlock Text="Emulation" Style="{StaticResource H1}" />
             <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,12"
-                       Text="Games from other consoles, run through their emulators. Optimise picks the best quality your PC can hold at the FPS target, and Fitz keeps adjusting it after each session." />
+                       Text="Experimental: not yet tested on every device. Games from other consoles, run through their emulators. Optimise picks the best quality your PC can hold at the FPS target, and Fitz keeps adjusting it after each session." />
         </StackPanel>
 
         <WrapPanel Grid.Row="1" Margin="0,0,0,12">

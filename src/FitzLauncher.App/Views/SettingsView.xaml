@@ -67,7 +67,7 @@
                         <CheckBox Content="Give the game's disk reads top priority (needs admin; ends when the game closes)" IsChecked="{Binding G.RaiseIoPriority}" />
                         <CheckBox Content="Lower the priority of browsers and other background apps" IsChecked="{Binding G.LowerBackgroundPriority}" />
                         <CheckBox Content="Background CPU limiter: throttle any app that grabs a lot of CPU while you play, until it calms down" IsChecked="{Binding S.BackgroundLimiter}" />
-                        <CheckBox Content="Resource guard (off by default): free up GPU, CPU and memory for the game, and keep watching while you play" IsChecked="{Binding S.ResourceGuard.Enabled}" FontWeight="Medium" />
+                        <CheckBox Content="Resource guard (experimental, off by default): free up GPU, CPU and memory for the game, and keep watching while you play" IsChecked="{Binding S.ResourceGuard.Enabled}" FontWeight="Medium" />
                         <CheckBox Content="Resource guard: ask me before launch about optional steps (pausing or closing heavy apps)" IsChecked="{Binding S.ResourceGuard.AskAtLaunch}" Margin="24,0,0,0" IsEnabled="{Binding S.ResourceGuard.Enabled}" />
                         <CheckBox Content="Resource guard: keep freeing resources during play, and undo anything that makes the game run worse" IsChecked="{Binding S.ResourceGuard.LiveGuard}" Margin="24,0,0,0" IsEnabled="{Binding S.ResourceGuard.Enabled}" />
                         <CheckBox Content="Keep all CPU cores awake while playing (core parking off; skipped on X3D CPUs, which rely on it)" IsChecked="{Binding S.CoreParkingOff}" />
@@ -349,7 +349,7 @@
                         <TextBlock Text="PS + Left sleeps; PS + Right hides/shows all FPS counters for the game that is running (FPS is still recorded; the next game starts with them showing). Volume and brightness repeat while held. While PS is held, buttons you were already holding stay held for the game; new presses belong to the shortcut. These are the only controller shortcuts: the older View-button ones are off unless you turn them on under Quick switch. Brightness works on the built-in screen only." Style="{StaticResource Wrap}" FontSize="12" />
 
                         <TextBlock Text="Actions wheel" FontWeight="SemiBold" Foreground="{StaticResource Text}" Margin="0,16,0,4" />
-                        <CheckBox Content="Show the actions wheel when PS is held on its own: flick the right stick to a slot and release PS to run it. It also lists every PS + button shortcut as a guide" IsChecked="{Binding WheelEnabled}" />
+                        <CheckBox Content="Show the actions wheel (experimental) when PS is held on its own: flick the right stick to a slot and release PS to run it. It also lists every PS + button shortcut as a guide" IsChecked="{Binding WheelEnabled}" />
                         <StackPanel Visibility="{Binding WheelEnabled, Converter={StaticResource Vis}}" Margin="0,6,0,0">
                             <ItemsControl ItemsSource="{Binding WheelRows}">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
