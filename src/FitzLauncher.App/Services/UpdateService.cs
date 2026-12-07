@@ -82,8 +82,15 @@ public sealed class UpdateService(HttpClient http, AppServices services)
         if (release.AssetApiUrl is null && release.AssetDownloadUrl is null) return "That release has no download attached.";
         if (release.AssetSha256 is not { } want) return "GitHub didn't publish a checksum for this update, so it can't be checked. Nothing was installed.";
         var updateRoot = Path.Combine(Path.GetTempPath(), "FitzLauncherUpdate");
-        if (Directory.Exists(updateRoot)) Directory.Delete(updateRoot, recursive: true); // also drops the last update's rollback copy
-        var work = Path.Combine(updateRoot, release.Version.ToString());
+        // Drop the last update's folder and rollback copy. The launcher the old script started may be running with that folder as
+        // its working directory, and Windows refuses to delete it: clear what we can and carry on.
+        if (Directory.Exists(updateRoot))
+            foreach (var old in Directory.EnumerateDirectories(updateRoot))
+            {
+                try { Directory.Delete(old, recursive: true); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+        var work = Path.Combine(updateRoot, $"{release.Version}-{Guid.NewGuid().ToString("N")[..8]}");
         Directory.CreateDirectory(work);
         var zip = Path.Combine(work, ReleaseInfo.AssetName);
 
@@ -136,10 +143,10 @@ public sealed class UpdateService(HttpClient http, AppServices services)
             robocopy "{staged}" "{installDir}" /E /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul
             if errorlevel 8 robocopy "{backup}" "{installDir}" /E /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul
             :launch
-            start "" "{Path.Combine(installDir, "FitzLauncher.exe")}"
+            start "" /D "{installDir}" "{Path.Combine(installDir, "FitzLauncher.exe")}"
             """, ct);
 
-        Process.Start(new ProcessStartInfo("cmd.exe", $"/c \"{script}\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = work });
+        Process.Start(new ProcessStartInfo("cmd.exe", $"/c \"{script}\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
         return "";
     }
 }
