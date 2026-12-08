@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fitz Launcher Gold Standard Vote</title>
+<style>
+/* One column: audit table, HUD mock (illustrative values), two options. Single dark theme, 0 ms transitions. */
+:root{color-scheme:dark;--bg:#0B0E14;--panel:#111722;--line:#1E2733;--fg:#E6EDF6;--mute:#8B98AD;--cyan:#00F2FE;--mint:#10B981;--amber:#F59E0B;--red:#EF4444;
+--ui:Inter,system-ui,"Segoe UI",sans-serif;--head:Outfit,Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--ui)}
+.wrap{max-width:1040px;margin:0 auto;padding:32px 16px 96px;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--head);margin:0}
+h1{font-size:2rem}h2{font-size:1.3rem}h3{font-size:1.05rem}
+p{margin:0;max-width:74ch}.mute{color:var(--mute)}
+.eyebrow{font:600 .72rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+section{display:flex;flex-direction:column;gap:14px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.tag{font:700 .68rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:4px;white-space:nowrap;display:inline-block}
+.ok{background:rgba(16,185,129,.14);color:var(--mint)}.gap{background:rgba(245,158,11,.14);color:var(--amber)}.no{background:rgba(239,68,68,.14);color:var(--red)}
+.tblwrap{overflow-x:auto}
+.hud{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.tile{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:4px;min-height:84px}
+.tile small{color:var(--mute);font:600 .66rem var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.tile b{font:700 1.35rem var(--mono)}.tile span{font-size:.78rem;color:var(--mute)}
+.tile.wide{grid-column:1/-1}
+.led{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--mint)}
+.led.a{background:var(--amber)}
+svg{width:100%;height:56px;display:block}
+.opts{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.opt{position:relative;display:flex;flex-direction:column;gap:10px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset}
+.opt:has(input:focus-visible){outline:3px solid var(--cyan);outline-offset:3px}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.radio{display:flex;align-items:center;gap:8px;font-weight:600;min-height:44px}
+.dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;flex:none}
+.opt:has(input:checked) .dot{border-color:var(--cyan)}
+.opt:has(input:checked) .dot::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--cyan)}
+ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.9rem}
+li.c{color:var(--amber)}li.x{color:var(--red)}
+.out{font:500 .85rem var(--mono);padding:12px;border:1px dashed var(--line);border-radius:8px;color:var(--mute)}
+code{font-family:var(--mono);font-size:.85em}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">SPEC §19 · 2026-11-28 · Phase 1 of 2</div>
+  <h1>Fitz Launcher Gold Standard Upgrade</h1>
+  <p class="mute">Read-only audit of the repo first. Most of Option A already exists, so what you vote on is the <b>gap</b>, not a rebuild. Nothing is coded until you vote. Nothing below was run on Windows; the Phase 1 session has no .NET SDK.</p>
+</header>
+
+<section>
+  <h2>Audit: what the repo already does</h2>
+  <div class="tblwrap"><table>
+    <tr><th>Request</th><th>Status</th><th>Finding</th></tr>
+    <tr><td><code>NtSuspendProcess</code> freezer</td><td><span class="tag ok">Built</span></td><td><code>GameModeController.SuspendProcesses</code>, <code>ResourceGuard</code>, <code>SleepSupport</code>; PIDs persisted for crash recovery. Default list is only <code>OneDrive.exe</code>.</td></tr>
+    <tr><td>0.5 ms timer</td><td><span class="tag ok">Built</span></td><td><code>NtSetTimerResolution(5000)</code>, on by default on Windows 11 (§14).</td></tr>
+    <tr><td>Timer "inside the game process"</td><td><span class="tag no">Rejected</span></td><td>That is injection (CLAUDE.md). Microsoft: <code>timeBeginPeriod</code> is per process since Windows 10 2004, so Fitz's own request cannot help the game.</td></tr>
+    <tr><td>Timer, the real gap</td><td><span class="tag gap">Gap</span></td><td>Windows 11 may ignore a minimised or hidden process's timer request. <code>SetProcessInformation(ProcessPowerThrottling)</code> can tell it to honour the game's own request. Documented by Microsoft.</td></tr>
+    <tr><td>HAGS</td><td><span class="tag ok">Built</span></td><td>Read in <code>HardwareScanner</code>; toggle via <code>SystemAdvisor</code> (reboot needed).</td></tr>
+    <tr><td>ADLX (AMD)</td><td><span class="tag ok">Built</span></td><td><code>AmdFeatures</code>: Anti-Lag, Chill, Boost, Sharpening, RSR, Fluid Motion Frames.</td></tr>
+    <tr><td>Resizable BAR per game (NVAPI / ADLX)</td><td><span class="tag gap">Gap · unverified</span></td><td>ReBAR is a firmware setting; NVIDIA driver-profile keys and an ADLX interface are not verified. Phase 2 would add a read-only status card; writes only after verification.</td></tr>
+    <tr><td>Equalizer APO profile</td><td><span class="tag ok">Built</span></td><td><code>EqualizerApoApplier</code>, restore at exit and start-up. Profile is global and off by default, not per game.</td></tr>
+    <tr><td>Peace / spatial audio</td><td><span class="tag gap">Gap · unverified</span></td><td>No verified file or API. Not touched until one is.</td></tr>
+    <tr><td>PresentMon graphs</td><td><span class="tag no">Conflict</span></td><td>Voted "No PresentMon" (§13). ETW (<code>EtwFpsTracker</code>) already feeds the Telemetry page, so the graph uses that.</td></tr>
+    <tr><td><code>Services/*.cs</code> new files</td><td><span class="tag no">No fit</span></td><td><code>Windows/Services</code> does not exist; a second file for the same job is a second path to one setting. Changes go into the existing owners.</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Mockup: HUD tiles Option A would add (values illustrative)</h2>
+  <div class="hud" role="img" aria-label="Mock HUD with timer, frozen apps, GPU and audio tiles and a frame-time graph">
+    <div class="tile"><small>Game timer</small><b><span class="led" style="display:inline-block"></span>Honoured</b><span>Windows 11 opt-out set; restores on exit</span></div>
+    <div class="tile"><small>Paused apps</small><b>3</b><span>OneDrive, RGB tool, updater · resume on exit</span></div>
+    <div class="tile"><small>GPU</small><b><span class="led a" style="display:inline-block"></span>HAGS On</b><span>ReBAR: Unknown (read-only)</span></div>
+    <div class="tile"><small>Audio</small><b>Footsteps</b><span>Equalizer APO · removed on exit</span></div>
+    <div class="tile wide"><small>Frame time (ETW, 1% low 52 fps)</small>
+      <svg viewBox="0 0 600 56" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#00F2FE" stroke-width="2" points="0,30 30,28 60,31 90,29 120,30 150,27 180,32 210,29 240,30 270,12 300,30 330,29 360,31 390,28 420,30 450,29 480,33 510,29 540,30 570,28 600,30"/><line x1="0" y1="44" x2="600" y2="44" stroke="#F59E0B" stroke-dasharray="4 4"/></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Vote</h2>
+  <div class="opts" id="opts">
+    <label class="opt"><input type="radio" name="v" value="A"><span class="radio"><i class="dot"></i>1️⃣ Option A <span class="tag ok">Recommended</span></span>
+      <p><b>Gold Standard enhancer:</b> NtSuspendProcess freezer + Win11 timer lock + NVAPI/ADLX ReBAR tuner + Equalizer APO switcher + 100x xUnit hooks.</p>
+      <p class="mute">Justification: no extra background CPU, steadier frame pacing on Windows 11, and one place to see GPU memory settings.</p>
+      <ul>
+        <li>Freezer: user-chosen per-game list, resume check on exit, crash and start-up</li>
+        <li>Timer: opt the game out of Windows 11 timer-ignoring; no injection</li>
+        <li>GPU: read-only HAGS/ReBAR status; writes only after keys are verified</li>
+        <li>Audio: per-game Equalizer APO profile</li>
+        <li>Stop hook runs <code>dotnet test</code>; subagents on Haiku</li>
+        <li class="c">Browsers/Discord freezing breaks voice chat and downloads, so they are opt-in, never default</li>
+        <li class="x">Not delivered: "ReBAR toggle" (firmware), timer inside the game, PresentMon, Peace/spatial</li>
+      </ul></label>
+    <label class="opt"><input type="radio" name="v" value="B"><span class="radio"><i class="dot"></i>2️⃣ Option B <span class="tag gap">Minimal</span></span>
+      <p><b>Standard process priority shift only.</b></p>
+      <p class="mute">The existing High-priority path (<code>RaiseGamePriority</code>) stays as it is; no new code.</p>
+      <ul><li class="c">Leaves the Windows 11 timer gap and per-game audio open</li></ul></label>
+  </div>
+  <div class="out" id="out">No vote yet. Reply in chat with <code>A</code> or <code>B</code>.</div>
+</section>
+</div>
+<script>
+document.getElementById('opts').addEventListener('change',function(e){
+  document.getElementById('out').textContent='Your vote: Option '+e.target.value+'. Tell Claude in chat to record it.';
+});
+</script>
+</body>
+</html>
