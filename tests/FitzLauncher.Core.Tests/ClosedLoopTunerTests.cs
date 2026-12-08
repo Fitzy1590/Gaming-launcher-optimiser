@@ -383,3 +383,15 @@ public class ClosedLoopTunerTests
         Assert.Empty(Run(t, 0, 30, _ => empty));
     }
 }
+
+// A rule may lower the frame cap or set one where there is none, but never raise a cap the user already set.
+public class FrameCapGuardTests
+{
+    [Theory]
+    [InlineData(100, 141, false)]   // the user's 100 cap must not become 141 (Witcher 3, 2026-12-08)
+    [InlineData(100, 100, false)]   // already that cap: nothing to do
+    [InlineData(100, 90, true)]     // lowering is fine
+    [InlineData(0, 141, true)]      // no cap yet: setting one is fine
+    public void Rules_never_raise_an_existing_cap(int before, int target, bool expected) =>
+        Assert.Equal(expected, ClosedLoopTuner.MayChangeCap(before, target));
+}

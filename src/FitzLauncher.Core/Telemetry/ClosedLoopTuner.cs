@@ -65,6 +65,9 @@ public sealed class ClosedLoopTuner
     /// <summary>A change is "worse" when 1% low falls below this share of where it was, or the temperature rises by <see cref="WorseTempC"/>.</summary>
     public const double WorseFraction = 0.95, WorseTempC = 2;
     public const int FrameCapBelowHz = 3, MinFrameCapFps = 20;
+
+    /// <summary>A rule may set a cap where there is none or lower one, never raise a cap that is already set (0 = no cap).</summary>
+    public static bool MayChangeCap(int before, int target) => before != target && (before == 0 || target < before);
     public static readonly TimeSpan JudgeAfter = TimeSpan.FromSeconds(16);
     public static readonly TimeSpan BoundCooldown = TimeSpan.FromSeconds(60), BoundReleaseAfter = TimeSpan.FromSeconds(15);
     public static readonly TimeSpan StutterCooldown = TimeSpan.FromSeconds(30), StutterReleaseAfter = TimeSpan.FromSeconds(30);
