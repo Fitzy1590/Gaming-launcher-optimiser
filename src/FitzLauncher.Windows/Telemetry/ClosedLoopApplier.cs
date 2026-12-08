@@ -198,7 +198,7 @@ public sealed class ClosedLoopApplier(AppPaths paths, ClosedLoopHooks hooks, Res
     private bool SetFrameCap(TunerRule rule, int fps)
     {
         var before = hooks.GetCap() ?? 0;
-        if (before == fps) return false;
+        if (!ClosedLoopTuner.MayChangeCap(before, fps)) return false;
         lock (_lock)
         {
             _state.Caps.Add(new() { Rule = rule, PreviousFps = before, RtssPath = hooks.RtssPath, RenderExe = hooks.RenderExe });
