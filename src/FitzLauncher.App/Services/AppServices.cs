@@ -20,6 +20,8 @@ public sealed class AppServices : IDisposable
     public LibraryData Library { get; }
     public LauncherSettings Settings { get; }
     public HardwareProfile? Hardware { get; set; }
+    /// <summary>The last read-only overlay hook check (SPEC §20); shown on the Settings page.</summary>
+    public FitzLauncher.Core.Overlays.OverlayReport? LastOverlayCheck { get; set; }
 
     /// <summary>Pre-launch check of the memory reserved for graphics on APUs/handhelds. Advice only; reads RAM and DXGI, so call it off the UI thread.</summary>
     public ApuMemoryReport CheckApuMemory() =>
@@ -203,6 +205,8 @@ public sealed class AppServices : IDisposable
 
     private GameHelpService? _gameHelp;
     public GameHelpService GameHelp => _gameHelp ??= new GameHelpService(this);
+    private ZeroHookService? _zeroHook;
+    public ZeroHookService ZeroHook => _zeroHook ??= new ZeroHookService(this);
 
     private FitzLauncher.Windows.ConsoleBridge? _console;
     private ActionWheelService? _wheel;

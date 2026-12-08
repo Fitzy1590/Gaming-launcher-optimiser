@@ -412,3 +412,69 @@ Card: `VOTING_CARD.html` (root) and `.claude/VOTING_CARD.md`; the Cyber Glass ca
 - Audio: per-game "Sound" selector in the game page; `ActivatePreLaunch` takes the game's profile over the global one.
 - Config: Stop hook now also runs `dotnet test tests/FitzLauncher.Core.Tests` (exit 2 on failure, skipped without dotnet); `CLAUDE_CODE_SUBAGENT_MODEL=haiku` in `.claude/settings.json`.
 - Not built: ReBAR status card (no verified read path; HAGS is already shown), NVAPI writes, Peace/spatial audio, `ARCHITECTURE.md`, `audio-eq.md`, `ui-hud.md`, PresentMon, any code inside the game process.
+
+
+## 20. Overlay hook check and ZeroHook companion (requested 2026-12-08; **vote recorded: A · D1 · L1**)
+Card: `VOTING_CARD.html` (root) and `.claude/VOTING_CARD.md`; the Gold Standard card is archived as `VOTING_CARD.goldstandard.*`. Vote recorded 2026-12-08.
+
+**Research (read-only, ZeroHook commit `9bceb86`, 2026-12-07):** ZeroHook is a GPL-3.0 PowerShell 5.1 script (`ZeroHook.ps1`, about 36,400 lines) with a WPF window and a small C# `.exe` wrapper. It blocks overlay DLLs by adding a *Deny Read & Execute* permission for Everyone (NVIDIA's telemetry library: INTERACTIVE only), and also changes Vulkan layers, Game DVR, vendor services, startup entries, scheduled tasks, about 100 registry policies and Defender exclusions. It re-applies them at every sign-in through the `ZeroHook_AutoBlock` and `ZeroHook_LauncherReapply` scheduled tasks. Its undo record is `%ProgramData%\ZeroHook\undo-record.txt`; its Exclusions List is `%LOCALAPPDATA%\ZeroHook\exclusions.json` (a JSON array of path-based IDs). Its performance figures are single runs by the author and users, not independently replicated.
+
+**Why Fitz does not copy or merge it:**
+
+| Concern | Finding |
+|---|---|
+| Licence | GPL-3.0. Copying or porting its code would make Fitz a GPL derivative. Downloading and launching it is fine. Facts (which DLL belongs to which overlay) are not code. |
+| RTSS | ZeroHook blocks RTSS DLLs by default. Fitz loads `RTSSHooks64.dll` itself (`RtssClient.cs:113`) for caps and the overlay, so a deny on it breaks Fitz. |
+| Steam Input | Blocking the Steam overlay stops Steam Input for non-Xbox controllers (ZeroHook's own README says so). Handheld risk. |
+| Two paths to one setting | Defender, Game DVR, timer and background apps are already owned by Fitz (§10, §14, `ResourceGuard`). CLAUDE.md forbids a second path. |
+| Revert model | ZeroHook's changes are system-wide and last until restored. Fitz reverts when the session ends, with a restore record first. |
+| Anti-cheat | File-permission changes on launcher or overlay DLLs can trip integrity checks (ZeroHook's README warns of this). |
+
+**Existing code that already overlaps (reuse, never duplicate):** `ResourceGuard` (never-touch names include `RTSS`, `RTSSHooksLoader64`, `MSIAfterburner`, `HidHideCLI`), `RtssClient`, `SessionHoldPlanner` / `DefenderScanDeferral`. No module-list reader exists yet.
+
+### 20.1 Scope vote
+- [x] **A. Hybrid (recommended):** (1) read-only live hook check, (2) overlay report with built-in "never block" rules, (3) optional ZeroHook companion: official-Releases download, launch button and a warning when its Deny rules hit something Fitz needs. No blocking code in Fitz.
+- [ ] **B. Hook check and report only:** (1) and (2). No ZeroHook download or button.
+- [ ] **C. Integrate ZeroHook with pre-seeded exclusions:** Fitz writes RTSS, Steam overlay and controller entries into ZeroHook's `exclusions.json`. Not recommended: the ID strings are unverified, the file format can change between ZeroHook versions, and it edits another app's config.
+
+### 20.2 Per-session overlay deny vote
+- [x] **D1. Later (recommended):** decide again after the hook check has been tested on a device.
+- [ ] **D2. Build now:** deny-ACL on overlay DLLs at game launch, removed at exit, restore record first. Highest risk: anti-cheat, Steam Input, racing launcher updates.
+- [ ] **D3. Never.**
+
+### 20.3 Where it shows
+- [x] **L1 (recommended):** no new page. A card under Settings → Game Mode, plus a line in the end-of-session report when an overlay was loaded.
+- [ ] **L2:** also a per-game "Overlays" row on the game page. Still no new nav tab.
+
+### 20.4 Planned rules (if A or B)
+- **Hook check is read-only and from outside.** Read the loaded-module list of the running game process (public API, `Process.Modules`-style read), never inject, never open the game with write access. Games whose module list cannot be read (anti-cheat) show "Can't see inside this game (protected)", not an error. Anti-cheat games are skipped, per CLAUDE.md.
+- **Never-block list (advice text only):** RTSS and `RTSSHooks*.dll` (Fitz needs it), MSI Afterburner, Steam overlay while a non-Xbox controller is connected (Steam Input), HidHide, ViGEm, Sony HID tools.
+- **DLL catalogue:** pure data in `Core/Overlays` (name, owner app, cost note, "needed by Fitz" flag) with tests. Names come from the vendors' own files and ZeroHook's public list; every entry is **[U]** until seen on a device.
+- **Code placement:** decision logic (catalogue, report text, never-block rules) in `Core/Overlays`; module reader and Deny-rule reader in `Windows/Overlays`; card in `App`. No new top-level project, no `Services/` folder.
+- **ZeroHook companion (A only):**
+  - Download only from the Releases of `GS-ZeroHook/ZeroHook`, through the existing GitHub Releases download path (host allow-list, SHA-256 from the asset `digest` when present). Locate that path before coding; do not add a second downloader.
+  - Never bundled (GPL-3.0). Stored in its own folder; the user starts it; Windows shows its own admin prompt.
+  - Fitz never runs `ZeroHook.ps1 -AutoBlock`, never edits `exclusions.json`, never changes its permissions or scheduled tasks, and never removes a Deny rule.
+  - Fitz only reads the Deny rules on files it knows (RTSS folder, Steam overlay) and warns in plain English: "ZeroHook is blocking RivaTuner. Fitz's overlay and frame caps need it. In ZeroHook, open Exclusions List and tick RTSS." The same warning shows when a Sony or other non-Xbox controller is connected and the Steam overlay is blocked.
+  - Missing network or missing download means the button explains and nothing else breaks (as providers do in the Emulation Hub).
+- **User-facing text:** plain English, UK spelling.
+
+### 20.5 Acceptance criteria (Given-When-Then, if A)
+- **Hook check.** Given a game is running and its module list is readable, when the user opens the card, then each loaded overlay DLL is listed with its app and a one-line cost note, and RTSS is marked "Needed by Fitz". Given the game is protected, then the card says so and lists nothing.
+- **Report.** Given a session ends and an overlay DLL was loaded, then the end-of-session report names it once.
+- **Warning.** Given ZeroHook has a Deny rule on an `RTSSHooks*.dll`, when Fitz opens Settings → Game Mode, then the warning shows and nothing is changed.
+- **Companion.** Given the download succeeds and the hash matches, then the button launches ZeroHook. Given the hash is missing or wrong, then nothing is installed and the reason is shown.
+- **No side effects.** Given any of the above, then no file permission, service, task or registry value is written by this feature.
+
+### 20.6 Not planned
+- Porting any ZeroHook code, bundling it, silent runs, editing its files.
+- Blocking services, Defender exclusions or Windows tweaks (already owned elsewhere in Fitz).
+- Hooks or injection of any kind.
+
+### 20.7 Built (2026-12-08, vote A · D1 · L1)
+- `Core/Overlays`: `OverlayCatalog` (9 file names, all **[U]**), `OverlayAdvisor` (`Check`, `BlockWarnings`), `ZeroHookRelease.Pick` (official repo, `ZeroHook.exe` only, size and SHA-256 required). Tests first in `OverlayHookTests` (21; 711 Core tests pass).
+- `Windows/Overlays/OverlayHookReader`: loaded-module read from outside (skipped for anti-cheat), Deny-rule read on RTSS and Steam overlay files (permissions only, nothing written).
+- `GameSession`: one check 20 s after launch; result in `OverlayCheck`, one line in `ResourceReport` when overlays were found.
+- App: `ZeroHookService` (download with size and checksum check into `<data>\zerohook\<tag>\`, launch through the shell for its own admin prompt), Settings card "Overlay hooks" and "ZeroHook (optional)". No new nav page (L1).
+- Not built: per-session deny (D1: later), reading or writing ZeroHook's files, the game-page row (L2). Reused existing GitHub host allow-list; the download loop is a copy of the AMD NR one, not a shared helper.
+- Unconfirmed on device: catalogue names, `Process.Modules` on 32-bit games, `GetAccessControl` on RTSS files, ZeroHook's own admin prompt and its asset digest being published.
