@@ -91,6 +91,17 @@
                     <CheckBox Content="Write extra detail to launcher.log while I play (off by default; passwords, keys and cookies are always removed)" IsChecked="{Binding DiagnosticLogging}" />
                     <Button Content="Export diagnostic package" Command="{Binding ExportDiagnosticCommand}" HorizontalAlignment="Left" MinHeight="44" Padding="16,4" Margin="0,8,0,0" AutomationProperties.Name="Export diagnostic package" />
                     <TextBlock Text="{Binding DiagnosticExportText}" Style="{StaticResource Wrap}" />
+                    <TextBlock Text="Overlay hooks" FontWeight="SemiBold" Margin="0,16,0,4" />
+                    <TextBlock Text="After you start a game, Fitz looks (from outside, without touching the game) at which overlay hooks it loaded. Games with anti-cheat are not checked. Fitz needs RivaTuner (RTSS) for the frame counter and frame caps, so never block it." Style="{StaticResource Wrap}" />
+                    <TextBlock Text="{Binding OverlayCheckText}" Style="{StaticResource Wrap}" Margin="0,8,0,0" />
+                    <Button Content="Check again" Command="{Binding RefreshOverlaysCommand}" HorizontalAlignment="Left" MinHeight="44" Padding="16,4" Margin="0,8,0,0" AutomationProperties.Name="Check overlay hooks again" />
+                    <TextBlock Text="ZeroHook (optional, separate free app)" FontWeight="SemiBold" Margin="0,16,0,4" />
+                    <TextBlock Text="ZeroHook blocks overlays and background apps for the whole PC, and keeps them blocked until you restore them in ZeroHook. It can also block RivaTuner and the Steam overlay, so use its Exclusions List. Fitz only downloads it from its official GitHub page and starts it; it never changes ZeroHook's settings." Style="{StaticResource Wrap}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="Download ZeroHook" Command="{Binding GetZeroHookCommand}" MinHeight="44" Padding="16,4" Margin="0,0,8,0" AutomationProperties.Name="Download ZeroHook" />
+                        <Button Content="Open ZeroHook" Command="{Binding OpenZeroHookCommand}" MinHeight="44" Padding="16,4" AutomationProperties.Name="Open ZeroHook" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding ZeroHookText}" Style="{StaticResource Wrap}" />
                     <TextBlock Text="What the resource guard has learned" FontWeight="SemiBold" Margin="0,16,0,4" />
                     <TextBlock Text="Apps it always handles or never touches, and what helped or didn't. It never touches Windows, security software, game launchers, anti-cheat or overlay tools." Style="{StaticResource Wrap}" />
                     <ItemsControl ItemsSource="{Binding ResourceRules}" Margin="0,8,0,0">

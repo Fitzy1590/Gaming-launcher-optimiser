@@ -669,6 +669,7 @@ public sealed partial class MainViewModel : ObservableObject
             game.LastPlayed = summary.Start;
             game.TotalPlayTime += summary.Duration;
             if (summary.HasFpsData || game.LastSession is null) game.LastSession = summary;
+            if (session.OverlayCheck is { } overlayCheck) _s.LastOverlayCheck = overlayCheck;
             var crashNote = RecordCrashOrClean(game, summary, session.UndervoltApplied);
             var resourceNote = LearnResources(game, session, summary);
             var emuNote = string.Join(" ", new[] { Emulation.Service.AfterSession(game, summary) }.Concat(emuAdviceLong).Where(t => !string.IsNullOrEmpty(t)));

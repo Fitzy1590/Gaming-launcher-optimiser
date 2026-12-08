@@ -262,8 +262,10 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 - [x] Plateau evidence (2026-12-07, three Witcher 3 logs on 0.3.111/0.3.113): each has ONE collapse of about 40 s to a flat 29-31 FPS (1% low 27-28, so frame times are very even), with CPU load 16-17 %, GPU load 3-4 %, CPU clock ~1900-2150 MHz (was ~2300-2540), temperature ~88-91 °C, and it ends with the temperature falling 15-20 °C in one sample and FPS recovering. Three episodes of the same length in three sessions, with the GPU idle, point away from the power limit and toward a fixed-length throttle (firmware/Windows) or the game. Cause still unknown; a 20 W change in the limit did not change the plateau. Governor left unchanged on purpose.
 - [x] Two columns appended to the Auto TDP CSV: `thermal_limit_pct`, `throttle_reason` (`ThermalZoneReader`, Windows "Thermal Zone Information" counters). Next step: one more session with a plateau, then check whether `thermal_limit_pct` drops below 100 during it. Blank columns mean the device exposes no thermal zone. Not run on Windows.
 
-## 16. Overlay hook check and ZeroHook companion (2026-12-08; spec `SPEC.md` §20; **vote pending**)
+## 16. Overlay hook check and ZeroHook companion (2026-12-08; spec `SPEC.md` §20; **vote recorded: A · D1 · L1**)
 - [x] Research of `GS-ZeroHook/ZeroHook` at `9bceb86` (read-only clone, GPL-3.0): blocks by Deny ACL, persists through scheduled tasks; conflicts with RTSS, Steam Input and Fitz-owned settings. Details in `SPEC.md` §20.
 - [x] `SPEC.md` §20, `VOTING_CARD.html` and `.claude/VOTING_CARD.md` written (Gold Standard cards archived as `VOTING_CARD.goldstandard.*`)
-- [ ] Vote: scope (A/B/C), per-session deny (D1-D3), where it shows (L1/L2)
-- [ ] Build after the vote. Not built: any code. All DLL names and the ZeroHook download path are unverified until checked on a device.
+- [x] Vote: A (hybrid), D1 (deny later), L1 (Settings card + session report)
+- [x] Built (`SPEC.md` §20.7): `Core/Overlays`, `Windows/Overlays/OverlayHookReader`, `GameSession` check, `ZeroHookService`, Settings card. Build 0 errors, 711 Core tests pass (Linux cross-compile); not run on Windows.
+- [ ] Device test (Windows): a Steam game lists its overlay, an anti-cheat game says protected, RTSS block warning after blocking RTSSHooks64.dll in ZeroHook, ZeroHook download digest and admin prompt
+- [ ] Not built: per-session deny (D1: later), game-page row (L2)

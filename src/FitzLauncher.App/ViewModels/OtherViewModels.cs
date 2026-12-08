@@ -320,6 +320,44 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
+    // ---- overlay hooks and the optional ZeroHook companion (SPEC §20): read-only; nothing here blocks anything
+    [ObservableProperty] private string _overlayCheckText = "Start a game, then open this page to see which overlay hooks it loaded.";
+    [ObservableProperty] private string _zeroHookText = "";
+
+    [RelayCommand]
+    private async Task RefreshOverlaysAsync()
+    {
+        var last = _s.LastOverlayCheck;
+        var rtss = _s.Hardware?.RtssPath;
+        var warnings = await Task.Run(() => FitzLauncher.Windows.Overlays.OverlayHookReader.BlockWarnings(rtss));
+        var lines = new List<string>();
+        if (last is not null) { lines.Add(last.Summary); lines.AddRange(last.Hits.Select(h => $"{h.App}: {h.Note}")); }
+        lines.AddRange(warnings);
+        if (lines.Count > 0) OverlayCheckText = string.Join("\n", lines);
+        ZeroHookText = _s.ZeroHook.Locate() is { } p ? $"Downloaded: {p}" : "Not downloaded. Optional: ZeroHook blocks overlays and background apps for the whole PC.";
+    }
+
+    [RelayCommand]
+    private async Task GetZeroHookAsync()
+    {
+        try
+        {
+            ZeroHookText = "Working…";
+            var exe = await _s.ZeroHook.EnsureAsync(new Progress<string>(t => ZeroHookText = t));
+            ZeroHookText = $"Downloaded and checked: {exe}";
+        }
+        catch (Exception e) when (e is FitzLauncher.App.Services.Mods.StoreException or OperationCanceledException) { ZeroHookText = e.Message; }
+    }
+
+    [RelayCommand]
+    private void OpenZeroHook()
+    {
+        if (_s.ZeroHook.Locate() is not { } exe) { ZeroHookText = "Download ZeroHook first."; return; }
+        ZeroHookText = FitzLauncher.App.Services.ZeroHookService.Launch(exe)
+            ? "ZeroHook is starting. Windows will ask for administrator rights. In its Exclusions List, tick RTSS (and the Steam overlay if you use a PlayStation or Switch controller)."
+            : "ZeroHook could not be started.";
+    }
+
     // ---- resource guard: saved choices and what helped
     public ObservableCollection<ResourceRuleRow> ResourceRules { get; } = [];
     public ObservableCollection<ResourceHistoryRow> ResourceHistory { get; } = [];
@@ -356,6 +394,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _s = s;
         InitDestinations();
         LoadResourceGuard();
+        _ = RefreshOverlaysAsync();
         _ = LoadIdleTimeoutsAsync();
         Controllers = new ControllersViewModel(s);
         LoadSnapshots();

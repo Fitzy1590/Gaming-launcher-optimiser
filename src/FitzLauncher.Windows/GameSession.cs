@@ -4,9 +4,11 @@ using FitzLauncher.Core.Fps;
 using FitzLauncher.Core.Models;
 using FitzLauncher.Core.Mods;
 using FitzLauncher.Core.Optimization;
+using FitzLauncher.Core.Overlays;
 using FitzLauncher.Core.Scanning;
 using FitzLauncher.Core.Shaders;
 using FitzLauncher.Windows.Emulators;
+using FitzLauncher.Windows.Overlays;
 using FitzLauncher.Core.Storage;
 using FitzLauncher.Core.Telemetry;
 
@@ -110,6 +112,8 @@ public sealed class GameSession(
     public int? AutoTdpTarget { get; private set; }
     /// <summary>A plain-English line for the end of an auto TDP session.</summary>
     public string? AutoTdpReport { get; private set; }
+    /// <summary>What the read-only overlay hook check found a little after launch (SPEC §20); null until it has run.</summary>
+    public OverlayReport? OverlayCheck { get; private set; }
     /// <summary>Decisions and explanations, for the log (not shown on screen).</summary>
     public event Action<string>? Trace;
     /// <summary>The FPS Auto TDP holds when the game has no target of its own (your default target).</summary>
@@ -697,6 +701,21 @@ public sealed class GameSession(
             Pin(tracker.Pids);
             foreach (var line in await gameMode.ActivatePostLaunchAsync(settings.GameMode, tuning, tracker.Pids, ct)) Status?.Invoke(line);
         }
+        // ---------------------------------------------------------------- overlay hook check (SPEC §20): read-only, once, never for anti-cheat games
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(20), ct).ConfigureAwait(false);
+                var protectedGame = GameModLayout.Detect(installDir, game.ExePath).HasAntiCheat;
+                var (canRead, modules) = OverlayHookReader.ReadModules(_gamePids, protectedGame);
+                var report = OverlayAdvisor.Check(modules, canRead, PlayStationPads.Shared.Connected.Count > 0);
+                OverlayCheck = report;
+                Trace?.Invoke("Overlay check: " + report.Summary);
+                if (report.Hits.Count > 0) ResourceReport.Add("Overlay hooks in this game: " + string.Join(", ", report.Hits.Select(h => h.App)) + ".");
+            }
+            catch (Exception e) when (e is OperationCanceledException or IOException or UnauthorizedAccessException) { }
+        }, ct);
         MemoryCleaner.TrimSelf();
 
         // ---------------------------------------------------------------- monitor loop
@@ -732,217 +751,217 @@ public sealed class GameSession(
                 tick++;
                 try
                 {
-                if (tick == 30) Trace?.Invoke($"FPS capture after a minute: {fps.PrimaryRecorder?.FrameCount ?? 0} frames counted, {fps.TestPresentsIgnored} DXGI test presents left out");
-                // Process list every 4 s; sensors every 2 s.
-                if (tick % 2 == 0)
-                {
-                    var alive = tracker.Refresh();
-                    var graceOver = DateTimeOffset.Now - start > TimeSpan.FromSeconds(30);
-                    emptyPolls = alive == 0 ? emptyPolls + 1 : 0;
-                    if (emptyPolls >= 2 && graceOver) break;
-                    Pin(tracker.Pids);
-                    crashWatch.Track(tracker.Pids);
-                    _gamePids = [.. tracker.Pids];
-                    limiter?.Tick(tracker.Pids);
-                    if (resGuard is not null && sampler is not null && applier is not null)
+                    if (tick == 30) Trace?.Invoke($"FPS capture after a minute: {fps.PrimaryRecorder?.FrameCount ?? 0} frames counted, {fps.TestPresentsIgnored} DXGI test presents left out");
+                    // Process list every 4 s; sensors every 2 s.
+                    if (tick % 2 == 0)
                     {
-                        var keep = new HashSet<int>(tracker.Pids) { Environment.ProcessId };
-                        foreach (var extra in ResourceProtectedPids?.Invoke() ?? []) keep.Add(extra);
-                        var apps = ResourcePlanner.Group(sampler.Sample(), keep);
-                        var busiest = apps.Where(a => AppClassifier.MayTouch(a.Name)).MaxBy(a => a.CpuPercent);
-                        guardTop = (busiest?.Name, busiest?.CpuPercent ?? 0);
-                        // Judge only real play: not the first half minute, a benchmark, or the idle cap.
-                        if (graceOver && idleGov is not { Idle: true } && BenchmarkSecondsLeft() is null)
+                        var alive = tracker.Refresh();
+                        var graceOver = DateTimeOffset.Now - start > TimeSpan.FromSeconds(30);
+                        emptyPolls = alive == 0 ? emptyPolls + 1 : 0;
+                        if (emptyPolls >= 2 && graceOver) break;
+                        Pin(tracker.Pids);
+                        crashWatch.Track(tracker.Pids);
+                        _gamePids = [.. tracker.Pids];
+                        limiter?.Tick(tracker.Pids);
+                        if (resGuard is not null && sampler is not null && applier is not null)
                         {
-                            var recNow = fps.PrimaryRecorder;
-                            var (frames, avgFps, lowFps) = recNow?.RecentStats(4) ?? (0, 0, 0);
-                            var stutters = recNow?.StutterEventCount ?? 0;
-                            var mem = MemoryCleaner.Snapshot();
-                            ThermalGovernor? capGuard;
-                            lock (_capLock) capGuard = _guard;
-                            var result = resGuard.Tick(DateTimeOffset.UtcNow, apps, new MachineState(mem.TotalMb, mem.FreeMb),
-                                new PerfSample(frames > 0 ? avgFps : 0, lowFps, guardTemp, Math.Max(0, stutters - guardStutters), capGuard?.CurrentCap ?? Cap));
-                            guardStutters = stutters;
-                            foreach (var a in result.Apply)
+                            var keep = new HashSet<int>(tracker.Pids) { Environment.ProcessId };
+                            foreach (var extra in ResourceProtectedPids?.Invoke() ?? []) keep.Add(extra);
+                            var apps = ResourcePlanner.Group(sampler.Sample(), keep);
+                            var busiest = apps.Where(a => AppClassifier.MayTouch(a.Name)).MaxBy(a => a.CpuPercent);
+                            guardTop = (busiest?.Name, busiest?.CpuPercent ?? 0);
+                            // Judge only real play: not the first half minute, a benchmark, or the idle cap.
+                            if (graceOver && idleGov is not { Idle: true } && BenchmarkSecondsLeft() is null)
                             {
-                                if (applier.Apply(a.App, a.Action) == 0) continue;
-                                ResourceReport.Add(a.Reason);
-                                Trace?.Invoke("Resource guard: " + a.Reason);
+                                var recNow = fps.PrimaryRecorder;
+                                var (frames, avgFps, lowFps) = recNow?.RecentStats(4) ?? (0, 0, 0);
+                                var stutters = recNow?.StutterEventCount ?? 0;
+                                var mem = MemoryCleaner.Snapshot();
+                                ThermalGovernor? capGuard;
+                                lock (_capLock) capGuard = _guard;
+                                var result = resGuard.Tick(DateTimeOffset.UtcNow, apps, new MachineState(mem.TotalMb, mem.FreeMb),
+                                    new PerfSample(frames > 0 ? avgFps : 0, lowFps, guardTemp, Math.Max(0, stutters - guardStutters), capGuard?.CurrentCap ?? Cap));
+                                guardStutters = stutters;
+                                foreach (var a in result.Apply)
+                                {
+                                    if (applier.Apply(a.App, a.Action) == 0) continue;
+                                    ResourceReport.Add(a.Reason);
+                                    Trace?.Invoke("Resource guard: " + a.Reason);
+                                }
+                                foreach (var u in result.Undo) applier.Undo(u.Name);
+                                foreach (var n in result.Notes) { ResourceReport.Add(n); ResourceVerdicts.Add(n); Trace?.Invoke("Resource guard: " + n); }
                             }
-                            foreach (var u in result.Undo) applier.Undo(u.Name);
-                            foreach (var n in result.Notes) { ResourceReport.Add(n); ResourceVerdicts.Add(n); Trace?.Invoke("Resource guard: " + n); }
+                            // Apps that are held back stay held back when they start new processes (browser tabs).
+                            foreach (var a in apps.Where(a => resGuard.Restrained.Contains(a.Name))) applier.Apply(a, FreeAction.Restrain);
                         }
-                        // Apps that are held back stay held back when they start new processes (browser tabs).
-                        foreach (var a in apps.Where(a => resGuard.Restrained.Contains(a.Name))) applier.Apply(a, FreeAction.Restrain);
-                    }
-                    if (useGameMode && TimerOptOut.ShouldApply(hardware?.OsBuild ?? 0, settings.GameMode.HighResolutionTimer && settings.GameMode.TimerOnWindows11))
-                    {
-                        var freshTimer = tracker.Pids.Where(timerHonoured.Add).ToList();
-                        if (freshTimer.Count > 0 && GameModeController.HonourTimerRequests(freshTimer) > 0) Trace?.Invoke("Timer: game set to honour its own timer request");
-                    }
-                    if (useGameMode && settings.GameMode.RaiseGamePriority)
-                    {
-                        var fresh = tracker.Pids.Where(priorityRaised.Add).ToList();
-                        if (fresh.Count > 0) GameModeController.RaiseGamePriority(fresh);
-                        if (fresh.Count > 0 && settings.GameMode.RaiseIoPriority) Optimization.ProcessIoPriority.RaiseToHigh(fresh);
-                    }
-                }
-
-                var r = temps.Read();
-                lock (_tempLock) _lastTemps = (r.CpuTempC, r.GpuTempC);
-                guardTemp = r.CpuTempC is null && r.GpuTempC is null ? null : Math.Max(r.CpuTempC ?? 0, r.GpuTempC ?? 0);
-                if (r.CpuTempC is { } c) { maxCpu = Math.Max(maxCpu ?? 0, c); sumCpu += c; cpuSamples++; }
-                if (r.GpuTempC is { } g) { maxGpu = Math.Max(maxGpu ?? 0, g); sumGpu += g; gpuSamples++; }
-                if (r.GpuLoad is { } gl) { gpuLoadSum += gl; gpuLoadSamples++; }
-                Push(cpuHistory, new ThermalSample(r.CpuTempC, r.CpuLoad, null));
-                Push(gpuHistory, new ThermalSample(r.GpuTempC, r.GpuLoad, r.GpuPowerW));
-                // 95% GPU ceiling: frame generation needs headroom, so the real frame cap steps down when the GPU is maxed out.
-                if (lsfgGuard is not null && rtss is not null && _guard?.IsThrottling != true && lsfgGuard.Update(r.GpuLoad) is { } lsfgCap && rtss.SetFramerateLimit(renderExe, lsfgCap))
-                    Note($"GPU near its limit: real frames {lsfgCap} FPS");
-                if (_samples.Count < 20_000)
-                {
-                    var top = limiter?.LastTop ?? guardTop;
-                    _samples.Add(new FitzLauncher.Core.Fps.ContextSample(DateTimeOffset.UtcNow, r.CpuTempC, r.GpuTempC, r.CpuLoad, r.GpuLoad,
-                        MemoryCleaner.FreePercent(), top.Name, top.Cpu, _guard?.IsThrottling == true,
-                        _disk.BusyPercent(), (DateTimeOffset.UtcNow - _lastPowerChange).TotalSeconds < 4, fps.CurrentFps, r.Watts));
-                }
-
-                // Live analysis: once a minute, look at the session so far and say (once per cause) what is dragging it down.
-                if (tick % 30 == 0 && BenchmarkSecondsLeft() is null)
-                {
-                    var analysisNow = FitzLauncher.Core.Fps.SessionAnalyst.Analyze(game, start.ToUniversalTime(), _samples, settings.CpuTempAlertC, settings.GpuTempAlertC);
-                    if (FitzLauncher.Core.Fps.SessionAnalyst.NextLiveNote(analysisNow, _liveAnalysisShown) is { } found)
-                    {
-                        Note(found.Short, 10);
-                        Trace?.Invoke($"Analysis: {found.Title}: {found.Evidence}");
-                    }
-                }
-
-                if (CheckSustained(r.CpuTempC, settings.CpuTempAlertC, ref cpuHotSince, ref lastCpuAlert))
-                { alerts++; Alert?.Invoke(new TempAlert("CPU", r.CpuTempC!.Value, settings.CpuTempAlertC, ThermalDiagnosis.Explain("CPU", [.. cpuHistory], settings.CpuTempAlertC))); }
-                if (CheckSustained(r.GpuTempC, settings.GpuTempAlertC, ref gpuHotSince, ref lastGpuAlert))
-                { alerts++; Alert?.Invoke(new TempAlert("GPU", r.GpuTempC!.Value, settings.GpuTempAlertC, ThermalDiagnosis.Explain("GPU", [.. gpuHistory], settings.GpuTempAlertC))); }
-
-                ThermalGovernor? currentGuard;
-                lock (_capLock) currentGuard = _guard;
-                // While Auto TDP can still cool the chip by lowering power, the FPS-cap guard waits (unless it's very hot).
-                var guardMayStepDown = _auto is not { CanCoolByPower: true };
-                if (currentGuard?.Update(r.CpuTempC, r.GpuTempC, DateTime.Now, guardMayStepDown) is { } newCap && rtss!.SetFramerateLimit(renderExe, newCap))
-                {
-                    Status?.Invoke(currentGuard.IsThrottling ? $"Thermal guard: running hot, cap lowered to {newCap} FPS" : $"Thermal guard: cooled down, cap back to {newCap} FPS");
-                    // Cooler modes also trim the APU's power while hot, and give it back once cool.
-                    if (Cooling is { GuardLowersPower: true } && powerSet)
-                        lock (_capLock)
-                            if (_livePower is { } lpw)
-                            {
-                                var nextW = currentGuard.IsThrottling ? Math.Max(10, lpw - 5) : Math.Min(PowerWatts!.Value, lpw + 5);
-                                if (nextW != lpw && SetPower(nextW)) _livePower = nextW;
-                            }
-                }
-
-                // Adaptive cap: no input for a while (menus, maps, cutscenes) → lower cap; any input → back.
-                // The thermal guard wins while it's cooling things down.
-                if (idleGov is not null && currentGuard is not { IsThrottling: true } && (currentGuard?.CurrentCap ?? Cap) is { } normalCap)
-                {
-                    var keys = InputIdle.SinceLastKeyboardOrMouse();
-                    var pad = LastControllerInput is { } lci ? DateTime.UtcNow - lci() : TimeSpan.MaxValue;
-                    var since = keys < pad ? keys : pad;
-                    if (idleGov.Update(since, normalCap) is { } idleCap && rtss!.SetFramerateLimit(renderExe, idleCap))
-                    {
-                        idleCapUsed = true;
-                        if (idleGov.Idle) Note($"Idle: cap {idleCap}");
-                    }
-                }
-
-                // Auto TDP: raise fast when frames dip at the limit, creep down while the target is held with room to spare.
-                if (_auto is { } ag && idleGov is not { Idle: true } && BenchmarkSecondsLeft() is null)
-                {
-                    var (frames, avg, low) = fps.PrimaryRecorder?.RecentStats(6) ?? (0, 0, 0);
-                    // Frames counted above the cap (110 held, 121 counted in the logs) are not real headroom: count the game as at its cap.
-                    if ((currentGuard?.CurrentCap ?? Cap) is { } capNow and > 0 && avg > capNow) avg = capNow;
-                    var hot = Math.Max(r.CpuTempC ?? 0, r.GpuTempC ?? 0);
-                    var sample = new AutoTdpSample(frames, avg, low, r.Watts, hot > 0 ? hot : null, currentGuard?.IsThrottling == true);
-                    var before = ag.Current;
-                    if ((currentGuard?.CurrentCap ?? Cap) is { } heldTo and > 0) ag.SetTarget(heldTo); // the target it's holding right now
-                    var decision = ag.Update(sample, DateTime.UtcNow);
-                    WriteAutoCsv(start, before, sample, decision, ag.Target, currentGuard?.CurrentCap ?? Cap, r.CpuTempC, r.GpuTempC, r.Watts, r);
-                    if (decision is { } dec)
-                    {
-                        Trace?.Invoke("Auto TDP" + (_autoSimulated ? " (observing, not applied)" : "") + ": " + dec.Reason);
-                        if (!_autoSimulated && dec.Watts is { } nw)
+                        if (useGameMode && TimerOptOut.ShouldApply(hardware?.OsBuild ?? 0, settings.GameMode.HighResolutionTimer && settings.GameMode.TimerOnWindows11))
                         {
-                            if (SetPower(nw))
-                            {
-                                lock (_capLock) _livePower = nw;
-                                Note($"TDP {nw} W");
-                            }
-                            else
-                            {
-                                int? applied;
-                                lock (_capLock) applied = _livePower;
-                                ag.Resync(applied ?? before);   // the overlay must show what is really set
-                            }
+                            var freshTimer = tracker.Pids.Where(timerHonoured.Add).ToList();
+                            if (freshTimer.Count > 0 && GameModeController.HonourTimerRequests(freshTimer) > 0) Trace?.Invoke("Timer: game set to honour its own timer request");
+                        }
+                        if (useGameMode && settings.GameMode.RaiseGamePriority)
+                        {
+                            var fresh = tracker.Pids.Where(priorityRaised.Add).ToList();
+                            if (fresh.Count > 0) GameModeController.RaiseGamePriority(fresh);
+                            if (fresh.Count > 0 && settings.GameMode.RaiseIoPriority) Optimization.ProcessIoPriority.RaiseToHigh(fresh);
                         }
                     }
-                }
 
-                // Live power tuning: the governor follows the target unless the thermal guard or idle cap is in charge.
-                if (_powerGov is { } gov && currentGuard is not { IsThrottling: true } && idleGov is not { Idle: true } && BenchmarkSecondsLeft() is null)
-                {
-                    int? targetNow;
-                    lock (_capLock) targetNow = _livePower;
-                    if (gov.Update(fps.CurrentFps, DateTime.UtcNow) is { } w && w != targetNow && SetPower(w))
+                    var r = temps.Read();
+                    lock (_tempLock) _lastTemps = (r.CpuTempC, r.GpuTempC);
+                    guardTemp = r.CpuTempC is null && r.GpuTempC is null ? null : Math.Max(r.CpuTempC ?? 0, r.GpuTempC ?? 0);
+                    if (r.CpuTempC is { } c) { maxCpu = Math.Max(maxCpu ?? 0, c); sumCpu += c; cpuSamples++; }
+                    if (r.GpuTempC is { } g) { maxGpu = Math.Max(maxGpu ?? 0, g); sumGpu += g; gpuSamples++; }
+                    if (r.GpuLoad is { } gl) { gpuLoadSum += gl; gpuLoadSamples++; }
+                    Push(cpuHistory, new ThermalSample(r.CpuTempC, r.CpuLoad, null));
+                    Push(gpuHistory, new ThermalSample(r.GpuTempC, r.GpuLoad, r.GpuPowerW));
+                    // 95% GPU ceiling: frame generation needs headroom, so the real frame cap steps down when the GPU is maxed out.
+                    if (lsfgGuard is not null && rtss is not null && _guard?.IsThrottling != true && lsfgGuard.Update(r.GpuLoad) is { } lsfgCap && rtss.SetFramerateLimit(renderExe, lsfgCap))
+                        Note($"GPU near its limit: real frames {lsfgCap} FPS");
+                    if (_samples.Count < 20_000)
                     {
-                        lock (_capLock) _livePower = w;
-                        Note($"Power {w} W");
+                        var top = limiter?.LastTop ?? guardTop;
+                        _samples.Add(new FitzLauncher.Core.Fps.ContextSample(DateTimeOffset.UtcNow, r.CpuTempC, r.GpuTempC, r.CpuLoad, r.GpuLoad,
+                            MemoryCleaner.FreePercent(), top.Name, top.Cpu, _guard?.IsThrottling == true,
+                            _disk.BusyPercent(), (DateTimeOffset.UtcNow - _lastPowerChange).TotalSeconds < 4, fps.CurrentFps, r.Watts));
                     }
-                    LearnedWatts = gov.Learned;
-                }
 
-                // Vendor apps sometimes re-apply their own power limit; re-assert ours every minute.
-                int? livePower;
-                lock (_capLock) livePower = _livePower;
-                if (_auto is not null && !_autoSimulated && powerSet && tick % 30 == 0 && livePower is { } al)
-                {
-                    // Auto TDP changes the limit often, so check about once a minute (reading the chip is itself a hit) that nothing else (OneXConsole's own per-game
-                    // TDP) has changed it back; put ours back, and say so once if it keeps happening.
-                    if (RyzenAdj!.Read() is { } actual && Math.Abs(actual.StapmW - al) > 1.5)
+                    // Live analysis: once a minute, look at the session so far and say (once per cause) what is dragging it down.
+                    if (tick % 30 == 0 && BenchmarkSecondsLeft() is null)
                     {
-                        SetPower(al);
-                        if (++_autoOverrides >= 2 && !_autoWarned)
+                        var analysisNow = FitzLauncher.Core.Fps.SessionAnalyst.Analyze(game, start.ToUniversalTime(), _samples, settings.CpuTempAlertC, settings.GpuTempAlertC);
+                        if (FitzLauncher.Core.Fps.SessionAnalyst.NextLiveNote(analysisNow, _liveAnalysisShown) is { } found)
                         {
-                            _autoWarned = true;
-                            Status?.Invoke("Something else keeps changing the power limit (probably OneXConsole's per-game TDP). Turn that off for this game so Auto TDP stays in charge.");
+                            Note(found.Short, 10);
+                            Trace?.Invoke($"Analysis: {found.Title}: {found.Evidence}");
                         }
                     }
-                }
-                else if (powerSet && tick % 30 == 0 && livePower is { } lp) RyzenAdj!.Apply(lp, PowerMaxWatts);
 
-                if (AutoBenchmark is { } ab && !_autoBenchStarted && DateTimeOffset.Now - start >= TimeSpan.FromSeconds(ab.Warmup) - _sleep.Asleep)
-                {
-                    _autoBenchStarted = StartBenchmark(ab.Seconds);
-                    if (_autoBenchStarted) Note($"A/B test: recording {ab.Seconds}s", 6);
-                }
-                CheckBenchmark(r.GpuTempC);
+                    if (CheckSustained(r.CpuTempC, settings.CpuTempAlertC, ref cpuHotSince, ref lastCpuAlert))
+                    { alerts++; Alert?.Invoke(new TempAlert("CPU", r.CpuTempC!.Value, settings.CpuTempAlertC, ThermalDiagnosis.Explain("CPU", [.. cpuHistory], settings.CpuTempAlertC))); }
+                    if (CheckSustained(r.GpuTempC, settings.GpuTempAlertC, ref gpuHotSince, ref lastGpuAlert))
+                    { alerts++; Alert?.Invoke(new TempAlert("GPU", r.GpuTempC!.Value, settings.GpuTempAlertC, ThermalDiagnosis.Explain("GPU", [.. gpuHistory], settings.GpuTempAlertC))); }
 
-                var recorder = fps.PrimaryRecorder;
-                var p99 = recorder?.FrameTimePercentile(99) ?? 0;
-                var live = new LiveStats(fps.CurrentFps, p99 > 0 ? 1000 / p99 : 0, r.CpuTempC, r.GpuTempC, r.GpuLoad,
-                    DateTimeOffset.Now - start, currentGuard?.CurrentCap ?? Cap, currentGuard?.IsThrottling ?? false, BenchmarkSecondsLeft(),
-                    DateTime.Now < _noteUntil ? _note : null);
-                if (overlay && (!_overlayHidden || _hud))
-                {
-                    var other = overlayLayout.AvoidDuplicates ? OsdTextAnalyzer.Analyze(RtssClient.ReadOtherOsdText()) : (OtherOsd?)null;
-                    RtssClient.SetOsdText(_hud ? HudLine(live, livePower) : OverlayFormatter.Format(overlayLayout,
-                        new OverlayValues(live.Fps, live.OnePercentLow, r.Watts, r.CpuTempC, r.GpuTempC, r.GpuLoad, live.Cap, live.ThermalThrottling,
-                            live.BenchmarkSecondsLeft, live.Note, DateTime.Now, other, _auto?.Current, _autoSimulated)));
-                    if (other is { } seen && !_osdReported && (seen.ShowsFps || seen.ShowsPower || seen.Temperatures > 0))
+                    ThermalGovernor? currentGuard;
+                    lock (_capLock) currentGuard = _guard;
+                    // While Auto TDP can still cool the chip by lowering power, the FPS-cap guard waits (unless it's very hot).
+                    var guardMayStepDown = _auto is not { CanCoolByPower: true };
+                    if (currentGuard?.Update(r.CpuTempC, r.GpuTempC, DateTime.Now, guardMayStepDown) is { } newCap && rtss!.SetFramerateLimit(renderExe, newCap))
                     {
-                        _osdReported = true;
-                        Trace?.Invoke($"Overlay: another on-screen display is showing {(seen.ShowsFps ? "FPS, " : "")}{(seen.ShowsPower ? "power, " : "")}{seen.Temperatures} temperature(s); Fitz leaves those out");
+                        Status?.Invoke(currentGuard.IsThrottling ? $"Thermal guard: running hot, cap lowered to {newCap} FPS" : $"Thermal guard: cooled down, cap back to {newCap} FPS");
+                        // Cooler modes also trim the APU's power while hot, and give it back once cool.
+                        if (Cooling is { GuardLowersPower: true } && powerSet)
+                            lock (_capLock)
+                                if (_livePower is { } lpw)
+                                {
+                                    var nextW = currentGuard.IsThrottling ? Math.Max(10, lpw - 5) : Math.Min(PowerWatts!.Value, lpw + 5);
+                                    if (nextW != lpw && SetPower(nextW)) _livePower = nextW;
+                                }
                     }
-                }
-                Live?.Invoke(live);
+
+                    // Adaptive cap: no input for a while (menus, maps, cutscenes) → lower cap; any input → back.
+                    // The thermal guard wins while it's cooling things down.
+                    if (idleGov is not null && currentGuard is not { IsThrottling: true } && (currentGuard?.CurrentCap ?? Cap) is { } normalCap)
+                    {
+                        var keys = InputIdle.SinceLastKeyboardOrMouse();
+                        var pad = LastControllerInput is { } lci ? DateTime.UtcNow - lci() : TimeSpan.MaxValue;
+                        var since = keys < pad ? keys : pad;
+                        if (idleGov.Update(since, normalCap) is { } idleCap && rtss!.SetFramerateLimit(renderExe, idleCap))
+                        {
+                            idleCapUsed = true;
+                            if (idleGov.Idle) Note($"Idle: cap {idleCap}");
+                        }
+                    }
+
+                    // Auto TDP: raise fast when frames dip at the limit, creep down while the target is held with room to spare.
+                    if (_auto is { } ag && idleGov is not { Idle: true } && BenchmarkSecondsLeft() is null)
+                    {
+                        var (frames, avg, low) = fps.PrimaryRecorder?.RecentStats(6) ?? (0, 0, 0);
+                        // Frames counted above the cap (110 held, 121 counted in the logs) are not real headroom: count the game as at its cap.
+                        if ((currentGuard?.CurrentCap ?? Cap) is { } capNow and > 0 && avg > capNow) avg = capNow;
+                        var hot = Math.Max(r.CpuTempC ?? 0, r.GpuTempC ?? 0);
+                        var sample = new AutoTdpSample(frames, avg, low, r.Watts, hot > 0 ? hot : null, currentGuard?.IsThrottling == true);
+                        var before = ag.Current;
+                        if ((currentGuard?.CurrentCap ?? Cap) is { } heldTo and > 0) ag.SetTarget(heldTo); // the target it's holding right now
+                        var decision = ag.Update(sample, DateTime.UtcNow);
+                        WriteAutoCsv(start, before, sample, decision, ag.Target, currentGuard?.CurrentCap ?? Cap, r.CpuTempC, r.GpuTempC, r.Watts, r);
+                        if (decision is { } dec)
+                        {
+                            Trace?.Invoke("Auto TDP" + (_autoSimulated ? " (observing, not applied)" : "") + ": " + dec.Reason);
+                            if (!_autoSimulated && dec.Watts is { } nw)
+                            {
+                                if (SetPower(nw))
+                                {
+                                    lock (_capLock) _livePower = nw;
+                                    Note($"TDP {nw} W");
+                                }
+                                else
+                                {
+                                    int? applied;
+                                    lock (_capLock) applied = _livePower;
+                                    ag.Resync(applied ?? before);   // the overlay must show what is really set
+                                }
+                            }
+                        }
+                    }
+
+                    // Live power tuning: the governor follows the target unless the thermal guard or idle cap is in charge.
+                    if (_powerGov is { } gov && currentGuard is not { IsThrottling: true } && idleGov is not { Idle: true } && BenchmarkSecondsLeft() is null)
+                    {
+                        int? targetNow;
+                        lock (_capLock) targetNow = _livePower;
+                        if (gov.Update(fps.CurrentFps, DateTime.UtcNow) is { } w && w != targetNow && SetPower(w))
+                        {
+                            lock (_capLock) _livePower = w;
+                            Note($"Power {w} W");
+                        }
+                        LearnedWatts = gov.Learned;
+                    }
+
+                    // Vendor apps sometimes re-apply their own power limit; re-assert ours every minute.
+                    int? livePower;
+                    lock (_capLock) livePower = _livePower;
+                    if (_auto is not null && !_autoSimulated && powerSet && tick % 30 == 0 && livePower is { } al)
+                    {
+                        // Auto TDP changes the limit often, so check about once a minute (reading the chip is itself a hit) that nothing else (OneXConsole's own per-game
+                        // TDP) has changed it back; put ours back, and say so once if it keeps happening.
+                        if (RyzenAdj!.Read() is { } actual && Math.Abs(actual.StapmW - al) > 1.5)
+                        {
+                            SetPower(al);
+                            if (++_autoOverrides >= 2 && !_autoWarned)
+                            {
+                                _autoWarned = true;
+                                Status?.Invoke("Something else keeps changing the power limit (probably OneXConsole's per-game TDP). Turn that off for this game so Auto TDP stays in charge.");
+                            }
+                        }
+                    }
+                    else if (powerSet && tick % 30 == 0 && livePower is { } lp) RyzenAdj!.Apply(lp, PowerMaxWatts);
+
+                    if (AutoBenchmark is { } ab && !_autoBenchStarted && DateTimeOffset.Now - start >= TimeSpan.FromSeconds(ab.Warmup) - _sleep.Asleep)
+                    {
+                        _autoBenchStarted = StartBenchmark(ab.Seconds);
+                        if (_autoBenchStarted) Note($"A/B test: recording {ab.Seconds}s", 6);
+                    }
+                    CheckBenchmark(r.GpuTempC);
+
+                    var recorder = fps.PrimaryRecorder;
+                    var p99 = recorder?.FrameTimePercentile(99) ?? 0;
+                    var live = new LiveStats(fps.CurrentFps, p99 > 0 ? 1000 / p99 : 0, r.CpuTempC, r.GpuTempC, r.GpuLoad,
+                        DateTimeOffset.Now - start, currentGuard?.CurrentCap ?? Cap, currentGuard?.IsThrottling ?? false, BenchmarkSecondsLeft(),
+                        DateTime.Now < _noteUntil ? _note : null);
+                    if (overlay && (!_overlayHidden || _hud))
+                    {
+                        var other = overlayLayout.AvoidDuplicates ? OsdTextAnalyzer.Analyze(RtssClient.ReadOtherOsdText()) : (OtherOsd?)null;
+                        RtssClient.SetOsdText(_hud ? HudLine(live, livePower) : OverlayFormatter.Format(overlayLayout,
+                            new OverlayValues(live.Fps, live.OnePercentLow, r.Watts, r.CpuTempC, r.GpuTempC, r.GpuLoad, live.Cap, live.ThermalThrottling,
+                                live.BenchmarkSecondsLeft, live.Note, DateTime.Now, other, _auto?.Current, _autoSimulated)));
+                        if (other is { } seen && !_osdReported && (seen.ShowsFps || seen.ShowsPower || seen.Temperatures > 0))
+                        {
+                            _osdReported = true;
+                            Trace?.Invoke($"Overlay: another on-screen display is showing {(seen.ShowsFps ? "FPS, " : "")}{(seen.ShowsPower ? "power, " : "")}{seen.Temperatures} temperature(s); Fitz leaves those out");
+                        }
+                    }
+                    Live?.Invoke(live);
                 }
                 catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException or KeyNotFoundException or FormatException or System.ComponentModel.Win32Exception)
                 {

@@ -414,8 +414,8 @@ Card: `VOTING_CARD.html` (root) and `.claude/VOTING_CARD.md`; the Cyber Glass ca
 - Not built: ReBAR status card (no verified read path; HAGS is already shown), NVAPI writes, Peace/spatial audio, `ARCHITECTURE.md`, `audio-eq.md`, `ui-hud.md`, PresentMon, any code inside the game process.
 
 
-## 20. Overlay hook check and ZeroHook companion (requested 2026-12-08; **vote pending**)
-Card: `VOTING_CARD.html` (root) and `.claude/VOTING_CARD.md`; the Gold Standard card is archived as `VOTING_CARD.goldstandard.*`. No application code until the vote is recorded.
+## 20. Overlay hook check and ZeroHook companion (requested 2026-12-08; **vote recorded: A · D1 · L1**)
+Card: `VOTING_CARD.html` (root) and `.claude/VOTING_CARD.md`; the Gold Standard card is archived as `VOTING_CARD.goldstandard.*`. Vote recorded 2026-12-08.
 
 **Research (read-only, ZeroHook commit `9bceb86`, 2026-12-07):** ZeroHook is a GPL-3.0 PowerShell 5.1 script (`ZeroHook.ps1`, about 36,400 lines) with a WPF window and a small C# `.exe` wrapper. It blocks overlay DLLs by adding a *Deny Read & Execute* permission for Everyone (NVIDIA's telemetry library: INTERACTIVE only), and also changes Vulkan layers, Game DVR, vendor services, startup entries, scheduled tasks, about 100 registry policies and Defender exclusions. It re-applies them at every sign-in through the `ZeroHook_AutoBlock` and `ZeroHook_LauncherReapply` scheduled tasks. Its undo record is `%ProgramData%\ZeroHook\undo-record.txt`; its Exclusions List is `%LOCALAPPDATA%\ZeroHook\exclusions.json` (a JSON array of path-based IDs). Its performance figures are single runs by the author and users, not independently replicated.
 
@@ -433,17 +433,17 @@ Card: `VOTING_CARD.html` (root) and `.claude/VOTING_CARD.md`; the Gold Standard 
 **Existing code that already overlaps (reuse, never duplicate):** `ResourceGuard` (never-touch names include `RTSS`, `RTSSHooksLoader64`, `MSIAfterburner`, `HidHideCLI`), `RtssClient`, `SessionHoldPlanner` / `DefenderScanDeferral`. No module-list reader exists yet.
 
 ### 20.1 Scope vote
-- [ ] **A. Hybrid (recommended):** (1) read-only live hook check, (2) overlay report with built-in "never block" rules, (3) optional ZeroHook companion: official-Releases download, launch button and a warning when its Deny rules hit something Fitz needs. No blocking code in Fitz.
+- [x] **A. Hybrid (recommended):** (1) read-only live hook check, (2) overlay report with built-in "never block" rules, (3) optional ZeroHook companion: official-Releases download, launch button and a warning when its Deny rules hit something Fitz needs. No blocking code in Fitz.
 - [ ] **B. Hook check and report only:** (1) and (2). No ZeroHook download or button.
 - [ ] **C. Integrate ZeroHook with pre-seeded exclusions:** Fitz writes RTSS, Steam overlay and controller entries into ZeroHook's `exclusions.json`. Not recommended: the ID strings are unverified, the file format can change between ZeroHook versions, and it edits another app's config.
 
 ### 20.2 Per-session overlay deny vote
-- [ ] **D1. Later (recommended):** decide again after the hook check has been tested on a device.
+- [x] **D1. Later (recommended):** decide again after the hook check has been tested on a device.
 - [ ] **D2. Build now:** deny-ACL on overlay DLLs at game launch, removed at exit, restore record first. Highest risk: anti-cheat, Steam Input, racing launcher updates.
 - [ ] **D3. Never.**
 
 ### 20.3 Where it shows
-- [ ] **L1 (recommended):** no new page. A card under Settings → Game Mode, plus a line in the end-of-session report when an overlay was loaded.
+- [x] **L1 (recommended):** no new page. A card under Settings → Game Mode, plus a line in the end-of-session report when an overlay was loaded.
 - [ ] **L2:** also a per-game "Overlays" row on the game page. Still no new nav tab.
 
 ### 20.4 Planned rules (if A or B)
@@ -470,3 +470,11 @@ Card: `VOTING_CARD.html` (root) and `.claude/VOTING_CARD.md`; the Gold Standard 
 - Porting any ZeroHook code, bundling it, silent runs, editing its files.
 - Blocking services, Defender exclusions or Windows tweaks (already owned elsewhere in Fitz).
 - Hooks or injection of any kind.
+
+### 20.7 Built (2026-12-08, vote A · D1 · L1)
+- `Core/Overlays`: `OverlayCatalog` (9 file names, all **[U]**), `OverlayAdvisor` (`Check`, `BlockWarnings`), `ZeroHookRelease.Pick` (official repo, `ZeroHook.exe` only, size and SHA-256 required). Tests first in `OverlayHookTests` (21; 711 Core tests pass).
+- `Windows/Overlays/OverlayHookReader`: loaded-module read from outside (skipped for anti-cheat), Deny-rule read on RTSS and Steam overlay files (permissions only, nothing written).
+- `GameSession`: one check 20 s after launch; result in `OverlayCheck`, one line in `ResourceReport` when overlays were found.
+- App: `ZeroHookService` (download with size and checksum check into `<data>\zerohook\<tag>\`, launch through the shell for its own admin prompt), Settings card "Overlay hooks" and "ZeroHook (optional)". No new nav page (L1).
+- Not built: per-session deny (D1: later), reading or writing ZeroHook's files, the game-page row (L2). Reused existing GitHub host allow-list; the download loop is a copy of the AMD NR one, not a shared helper.
+- Unconfirmed on device: catalogue names, `Process.Modules` on 32-bit games, `GetAccessControl` on RTSS files, ZeroHook's own admin prompt and its asset digest being published.
