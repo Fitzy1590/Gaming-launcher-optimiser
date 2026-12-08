@@ -475,6 +475,32 @@ public class AutoTdpTests
     }
 
     [Fact]
+    public void AFpsCollapseWithTheGpuNearlyIdleIsAStallNotHeatSoItDoesNotCutHard()
+    {
+        // From a real session log (trigger 85 °C, 25-70 W): at 44-74 s FPS locked at 29.7 with the GPU 3-9% busy and the CPU at 88-91 °C.
+        // The cut to 41 W changed nothing for 30 s; the stall ended by itself (temperature fell 90 → 77 °C), so hard cuts only cost power.
+        double? gpu = 8;
+        var g = new AutoTdpGovernor(100, 25, 70, startWatts: 45, thermalTriggerC: 85);
+        foreach (var t in new[] { 36, 38, 40 }) g.Update(new AutoTdpSample(600, 100, 99, 42.5, TempC: 90, GpuLoad: gpu), T0.AddSeconds(t));
+        var collapsedCuts = 0;
+        for (var t = 42; t <= 74; t += 2)
+        {
+            var d = g.Update(new AutoTdpSample(160, 29.7, 28.5, 41, TempC: 90, GpuLoad: gpu), T0.AddSeconds(t));
+            if (d?.Reason.Contains("collapsed to") == true) collapsedCuts++;
+        }
+        Assert.Equal(0, collapsedCuts);
+    }
+
+    [Fact]
+    public void AFpsCollapseWithTheGpuBusyStillCutsHard()
+    {
+        var g = new AutoTdpGovernor(100, 25, 70, startWatts: 45, thermalTriggerC: 85);
+        foreach (var t in new[] { 36, 38, 40 }) g.Update(new AutoTdpSample(600, 100, 99, 42.5, TempC: 90, GpuLoad: 80), T0.AddSeconds(t));
+        var d = g.Update(new AutoTdpSample(160, 29.7, 28.5, 41, TempC: 90, GpuLoad: 80), T0.AddSeconds(42));
+        Assert.Contains("collapsed to", d?.Reason);
+    }
+
+    [Fact]
     public void AHitchWithTheAverageOnTargetAndOneHotReadingDoesNotCutHard()
     {
         // From a real session log (The Witcher 3, 100 FPS target, trigger 85 °C, 58 W): the average sat on the cap while the 1% low fell to 33

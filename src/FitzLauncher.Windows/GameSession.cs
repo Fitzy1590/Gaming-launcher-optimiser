@@ -880,7 +880,7 @@ public sealed class GameSession(
                         // Frames counted above the cap (110 held, 121 counted in the logs) are not real headroom: count the game as at its cap.
                         if ((currentGuard?.CurrentCap ?? Cap) is { } capNow and > 0 && avg > capNow) avg = capNow;
                         var hot = Math.Max(r.CpuTempC ?? 0, r.GpuTempC ?? 0);
-                        var sample = new AutoTdpSample(frames, avg, low, r.Watts, hot > 0 ? hot : null, currentGuard?.IsThrottling == true);
+                        var sample = new AutoTdpSample(frames, avg, low, r.Watts, hot > 0 ? hot : null, currentGuard?.IsThrottling == true, r.GpuLoad);
                         var before = ag.Current;
                         if ((currentGuard?.CurrentCap ?? Cap) is { } heldTo and > 0) ag.SetTarget(heldTo); // the target it's holding right now
                         var decision = ag.Update(sample, DateTime.UtcNow);

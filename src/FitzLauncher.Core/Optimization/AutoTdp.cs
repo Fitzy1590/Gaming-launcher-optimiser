@@ -33,7 +33,7 @@ public sealed class AutoTdpProfile
 /// <param name="DrawnWatts">Power the chip is drawing (null when the sensor can't tell).</param>
 /// <param name="TempC">The hotter of CPU and GPU.</param>
 /// <param name="ThermalHold">The thermal guard is cooling things down: leave power alone.</param>
-public readonly record struct AutoTdpSample(int Frames, double Fps, double LowFps, double? DrawnWatts, double? TempC = null, bool ThermalHold = false);
+public readonly record struct AutoTdpSample(int Frames, double Fps, double LowFps, double? DrawnWatts, double? TempC = null, bool ThermalHold = false, double? GpuLoad = null);
 
 /// <summary>What the governor wants: a new limit, or just an explanation (Watts null).</summary>
 public sealed record AutoTdpDecision(int? Watts, string Reason);
@@ -66,6 +66,9 @@ public sealed class AutoTdpGovernor
     // With FPS collapsed, a reading this far over the trigger means heat is the cause, not a power shortage. The CPU can jump 85 → 94 °C in
     // a few seconds and the 16 s average lags it: from a real log, it added 5 W at 91 °C and held 6 s more before cutting; FPS sat at 34 for 20 s.
     private const double CollapseHeatC = 3;
+    // From a real log: FPS locked at 30 with the GPU 3-9% busy; cutting 45 → 41 W changed nothing for 30 s and it ended by itself. A collapse
+    // with the GPU this idle is a stall (loading, streaming), not a power or heat shortage, so it gets the ordinary slow heat cuts only.
+    private const double StallGpuLoadPct = 10;
     // From 7 real Witcher 3 sessions: every FPS collapse (about 30 FPS) that began with the CPU at 83-96 °C ended only by cooling; the +5 W raises
     // tried at 85 and 87 °C bought nothing and 30 FPS lasted 20-40 s. So within CollapseWarmMarginC of the trigger a collapse is heat: no extra
     // power, and a 1% low under CollapseLowFraction of the target (the average lags it by 6-10 s) already counts as the start of the collapse.
@@ -238,7 +241,8 @@ public sealed class AutoTdpGovernor
             _healthySince = null;
             if (severe && smooth < _trigger + 2 && temp < _trigger + CollapseHeatC)
                 return Note($"{smooth:0} °C but FPS is only {s.Fps:0}: not cutting power further, that would only make it worse");
-            if (collapsing && Current > _min)
+            var stall = s.GpuLoad is < StallGpuLoadPct;
+            if (collapsing && !stall && Current > _min)
             {
                 // FPS has collapsed (about 34) while the chip is 2 °C+ over the trigger. In the logs this state ends only when the chip
                 // cools below about 80 °C, and cutting is what cools it: 5 W every 12 s took 20 s+; cut harder and sooner, then let it climb back.
