@@ -281,6 +281,12 @@ public sealed class GameModeOptions
         "SoftwareUpdate.exe", "jusched.exe", "CCleanerUpdate.exe",
     ];
 
+    /// <summary>Services Game Mode must never stop (name, or prefix ending in *). Always wins over <see cref="Services"/>.</summary>
+    public List<string> NeverStopServices { get; set; } = ["Flowy", "AdGuardHome", "Tailscale", "Windhawk"];
+
+    /// <summary>Apps Game Mode must never close (with or without .exe). Always wins over <see cref="CloseProcesses"/>.</summary>
+    public List<string> NeverCloseProcesses { get; set; } = ["OneXConsole"];
+
     /// <summary>Processes dropped to below-normal priority while playing.</summary>
     public List<string> LowPriorityProcesses { get; set; } =
     [

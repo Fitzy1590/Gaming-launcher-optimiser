@@ -1026,6 +1026,7 @@ public sealed class GameSession(
         summary.AvgGpuLoad = gpuLoadSamples > 0 ? gpuLoadSum / gpuLoadSamples : null;
         summary.PowerWatts = _auto is { } done && !_autoSimulated ? (int)Math.Round(done.AverageLimit) : powerSet ? LearnedWatts ?? PowerWatts : null; // the lowest that held, when tuned live
         summary.LimiterMode = LimiterMode;
+        summary.Setup = SetupSnapshot.Capture(game, settings.ResourceGuard);
         summary.AsleepSeconds = Math.Round(_sleep.Asleep.TotalSeconds);
 
         // Stutter detective: match each spike with what the PC was doing at that moment.

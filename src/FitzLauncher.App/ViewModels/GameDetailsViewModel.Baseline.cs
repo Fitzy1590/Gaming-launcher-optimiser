@@ -91,6 +91,11 @@ public sealed partial class GameDetailsViewModel
             }
             // A proven power figure from that session, unless live tuning already found a lower one.
             if (b.Watts is { } w && (!Game.PowerByTarget.TryGetValue(target, out var known) || known > w)) Game.PowerByTarget[target] = w;
+            if (b.Setup is { } setup)
+            {
+                var back = setup.ApplyTo(Game, _s.Settings.ResourceGuard);
+                if (back.Count > 0) notes.Add("brought back that session's setup (" + string.Join(", ", back) + ")");
+            }
             BaselineText = "Baseline: " + b.Describe();
             notes.Add("using your best session as the baseline");
         }

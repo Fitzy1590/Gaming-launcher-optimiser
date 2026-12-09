@@ -4,7 +4,7 @@ using FitzLauncher.Core.Models;
 namespace FitzLauncher.Core.Optimization;
 
 /// <summary>A past session good enough to use as this game's starting point on a screen.</summary>
-public sealed record SessionBaseline(SessionSummary Session, int RenderScale, int? Watts, int? LimiterMode)
+public sealed record SessionBaseline(SessionSummary Session, int RenderScale, int? Watts, int? LimiterMode, SetupSnapshot? Setup = null)
 {
     public string Describe(CultureInfo? ci = null)
     {
@@ -35,7 +35,7 @@ public static class BaselinePicker
             .ThenBy(s => s.PowerWatts ?? int.MaxValue)
             .ThenByDescending(s => s.End)
             .FirstOrDefault();
-        return best is null ? null : new SessionBaseline(best, best.RenderScale, best.PowerWatts, best.LimiterMode);
+        return best is null ? null : new SessionBaseline(best, best.RenderScale, best.PowerWatts, best.LimiterMode, best.Setup);
     }
 }
 

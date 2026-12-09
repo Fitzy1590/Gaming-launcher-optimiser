@@ -77,6 +77,11 @@
                         <CheckBox Content="Pause Windows maintenance and the scheduled drive optimise (TRIM/defrag) while you play, then resume" IsChecked="{Binding G.HoldMaintenance}" />
                         <CheckBox Content="Warn before launch if the memory reserved for graphics leaves too little for the game (handhelds and APUs; advice only)" IsChecked="{Binding G.ShowApuMemoryWarning}" />
                     </StackPanel>
+                    <TextBlock Text="Never stop these services (one per line; * at the end matches a prefix)" FontWeight="SemiBold" Margin="0,12,0,4" />
+                    <TextBox Text="{Binding NeverStopServicesText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="64" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Services Game Mode never stops" />
+                    <TextBlock Text="Never close these apps (one per line, with or without .exe)" FontWeight="SemiBold" Margin="0,8,0,4" />
+                    <TextBox Text="{Binding NeverCloseProcessesText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="64" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Apps Game Mode never closes" />
+                    <TextBlock Text="These always win. Power, audio, display, controller and handheld-control services are protected even if listed elsewhere." Style="{StaticResource Wrap}" />
                     <TextBlock Text="Everything is restored when the game closes, and also on the next start if the PC crashes mid-game." Style="{StaticResource Wrap}" Margin="0,8,0,0" />
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0" IsEnabled="{Binding G.Enabled}">
                         <TextBlock Text="Sound profile while playing (needs Equalizer APO):" VerticalAlignment="Center" Margin="0,0,8,0" />
