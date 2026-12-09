@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fitz Launcher: per-game undervolt preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@600;700&display=swap">
+<style>
+:root{--bg:#0B0E14;--card:#121826;--card2:#0F172A;--line:#1f2937;--fg:#e6edf6;--mute:#8b98ad;--teal:#00F2FE;--ok:#10B981;--warn:#F59E0B;--ui:Inter,system-ui,sans-serif;--head:Outfit,Inter,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--ui);padding:24px 16px}
+main{max-width:1080px;margin:0 auto}
+h1,h2,h3{font-family:var(--head);margin:0}
+h1{font-size:clamp(24px,4vw,32px)}h2{font-size:20px;margin:32px 0 16px}h3{font-size:16px}
+p{margin:8px 0}.mute{color:var(--mute)}.mono{font-family:var(--mono)}
+.note{border-left:2px solid var(--warn);padding:8px 16px;color:var(--mute);margin:16px 0}
+.bento{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.wide{grid-column:1/-1}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.dot.off{background:var(--mute)}
+.big{font:700 40px/1 var(--mono)}
+.unit{font:500 14px var(--mono);color:var(--mute)}
+input[type=range]{width:100%;height:44px;accent-color:var(--teal);margin:8px 0}
+.ticks{display:flex;justify-content:space-between;font:500 12px var(--mono);color:var(--mute)}
+button{min-height:44px;padding:0 16px;border-radius:6px;font:600 14px var(--ui);cursor:pointer;border:1px solid var(--line);background:var(--card2);color:var(--fg)}
+button.primary{background:var(--teal);color:#0B0E14;border-color:var(--teal)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:14px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-family:var(--mono)}
+.alert{display:none;border:1px solid var(--warn);border-radius:8px;padding:16px;margin-bottom:16px}
+.alert.show{display:block}
+.alert strong{color:var(--warn)}
+svg{width:100%;height:120px;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+.tag{font:600 12px var(--mono);padding:2px 8px;border-radius:4px;border:1px solid var(--line)}
+.built{color:var(--ok);border-color:var(--ok)}.missing{color:var(--teal);border-color:var(--teal)}.conflict{color:var(--warn);border-color:var(--warn)}
+label.opt{display:flex;gap:16px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;cursor:pointer;min-height:44px;margin-bottom:8px}
+label.opt:has(input:checked){border-color:var(--teal)}
+label.opt input{accent-color:var(--teal);width:20px;height:20px;margin-top:2px}
+</style></head>
+<body><main>
+<h1>Per-game undervolt: Phase 1 preview</h1>
+<p class="mute">Mock-up of the game-page card proposed in <span class="mono">SPEC.md</span> §21. Nothing here talks to hardware; numbers are sample data.</p>
+
+<h2>Game page card (proposed)</h2>
+<div class="alert" id="crash" role="alert"><strong>The last game didn't close normally.</strong> Its undervolt was backed off to <span class="mono" id="crashVal"></span> and the chip was reset to stock. Saved baseline cleared for this game.</div>
+
+<div class="bento">
+  <section class="card" aria-labelledby="t-co">
+    <div class="row" style="justify-content:space-between">
+      <h3 id="t-co">Undervolt (Curve Optimizer)</h3>
+      <span class="status"><span class="dot" id="activeDot"></span><span id="activeText">Applied at launch</span></span>
+    </div>
+    <p class="mute">Cyberpunk 2077 · 15 W</p>
+    <div class="row" style="align-items:baseline"><span class="big" id="coVal">-15</span><span class="unit">counts</span><span class="unit" style="margin-left:auto">about <span id="mv">45</span> mV lower</span></div>
+    <input type="range" id="co" min="-30" max="0" step="1" value="-15" aria-label="Curve Optimizer offset, 0 to -30">
+    <div class="ticks"><span>-30</span><span>-15</span><span>0 stock</span></div>
+    <p class="mute" style="font-size:13px">The millivolt figure is an estimate (about 3 mV per count); AMD does not publish it.</p>
+  </section>
+
+  <section class="card" aria-labelledby="t-rec">
+    <h3 id="t-rec">Recommended</h3>
+    <dl class="kv" style="margin:16px 0">
+      <dt>This game</dt><dd id="recVal">-20</dd>
+      <dt>Source</dt><dd id="recSrc">15 W tier (starting guess)</dd>
+      <dt>Proven on this chip</dt><dd>-20 (global ladder settled)</dd>
+    </dl>
+    <div class="row">
+      <button class="primary" id="applyRec">Apply recommended (-20)</button>
+      <button id="saveBase">Save as game baseline</button>
+    </div>
+  </section>
+
+  <section class="card wide" aria-labelledby="t-lows">
+    <div class="row" style="justify-content:space-between">
+      <h3 id="t-lows">Frame time, last session (ETW)</h3>
+      <span class="status mono">avg 16.9 ms · 1% low 41 FPS</span>
+    </div>
+    <svg viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="Sample frame-time line">
+      <line x1="0" y1="60" x2="600" y2="60" stroke="#1f2937"/>
+      <polyline id="spark" fill="none" stroke="#00F2FE" stroke-width="2"/>
+    </svg>
+    <div class="row" style="margin-top:8px">
+      <button id="crashBtn">Preview crash warning</button>
+      <span class="mute" style="font-size:13px">Stress test: not planned. Use the existing A/B auto-benchmark, which runs the game itself.</span>
+    </div>
+  </section>
+</div>
+
+<h2>Audit</h2>
+<div class="card"><table>
+<tr><th>Request</th><th>Status</th><th>Where</th></tr>
+<tr><td>CO offset, -15 default, crash marker, start-up reset + toast</td><td><span class="tag built">Built</span></td><td class="mono">RyzenAdjClient, UndervoltLadder, App.xaml.cs</td></tr>
+<tr><td>Per-game TDP on launch, restore on exit</td><td><span class="tag built">Built</span></td><td class="mono">Game.PowerWatts, power-restore.json</td></tr>
+<tr><td>Freezer, 0.5 ms timer, Equalizer APO</td><td><span class="tag built">Built</span></td><td class="mono">GameModeController, EqualizerApoApplier (§19)</td></tr>
+<tr><td>Per-game CO, Apply recommended, Save as baseline, slider + mV</td><td><span class="tag missing">Missing</span></td><td>This preview</td></tr>
+<tr><td>ryzenadj.dll P/Invoke, Services/*.cs</td><td><span class="tag conflict">Conflicts</span></td><td>Second path; CLI already used</td></tr>
+<tr><td>Fixed 7-35 W STAPM clamp</td><td><span class="tag conflict">Conflicts</span></td><td>User limits are 25-85 W</td></tr>
+<tr><td>PresentMon graphs</td><td><span class="tag conflict">Conflicts</span></td><td>Voted ETW only (§13)</td></tr>
+</table></div>
+
+<h2>Vote (§21.1)</h2>
+<label class="opt"><input type="radio" name="v" value="A" checked><span><strong>A. Per-game delta (recommended).</strong> Game fields, pure <span class="mono">UndervoltProfile</span> with tests, session wiring, per-game crash back-off, this card on the game page.</span></label>
+<label class="opt"><input type="radio" name="v" value="B"><span><strong>B. A plus a ryzenadj.dll binding.</strong> Only once the header names are verified. Same result, more native risk.</span></label>
+<label class="opt"><input type="radio" name="v" value="C"><span><strong>C. No change.</strong> Keep the global ladder.</span></label>
+<p class="mute">Reply in chat with the letter (or "PROCEED" for A).</p>
+</main>
+<script>
+const co=document.getElementById('co'),coVal=document.getElementById('coVal'),mv=document.getElementById('mv');
+const dot=document.getElementById('activeDot'),activeText=document.getElementById('activeText');
+let rec=-20,baseline=false;
+const applyBtn=document.getElementById('applyRec');
+function render(){const v=+co.value;coVal.textContent=v;mv.textContent=Math.abs(v)*3;
+  const on=v<0;dot.classList.toggle('off',!on);activeText.textContent=on?'Applied at launch':'Stock (off)';
+  document.getElementById('recVal').textContent=rec;applyBtn.textContent=`Apply recommended (${rec})`;
+  document.getElementById('recSrc').textContent=baseline?'Your saved baseline':'15 W tier (starting guess)';}
+co.addEventListener('input',render);
+applyBtn.onclick=()=>{co.value=rec;render();};
+document.getElementById('saveBase').onclick=()=>{rec=+co.value;baseline=true;render();};
+document.getElementById('crashBtn').onclick=()=>{rec=Math.min(0,rec+5);baseline=false;co.value=0;render();
+  document.getElementById('crashVal').textContent=rec;document.getElementById('crash').classList.add('show');};
+const pts=[];let s=7;for(let i=0;i<=60;i++){s=(s*9301+49297)%233280;const r=s/233280;const spike=i===22||i===47?38:0;pts.push(`${i*10},${Math.max(4,60-(r*14-7)-spike)}`);}
+document.getElementById('spark').setAttribute('points',pts.join(' '));
+render();
+</script>
+</body></html>

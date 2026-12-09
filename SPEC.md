@@ -478,3 +478,48 @@ Card: `VOTING_CARD.html` (root) and `.claude/VOTING_CARD.md`; the Gold Standard 
 - App: `ZeroHookService` (download with size and checksum check into `<data>\zerohook\<tag>\`, launch through the shell for its own admin prompt), Settings card "Overlay hooks" and "ZeroHook (optional)". No new nav page (L1).
 - Not built: per-session deny (D1: later), reading or writing ZeroHook's files, the game-page row (L2). Reused existing GitHub host allow-list; the download loop is a copy of the AMD NR one, not a shared helper.
 - Unconfirmed on device: catalogue names, `Process.Modules` on 32-bit games, `GetAccessControl` on RTSS files, ZeroHook's own admin prompt and its asset digest being published.
+
+## 21. Per-game AMD undervolt (Curve Optimizer) profiles: audit and vote (requested 2026-12-09; **vote pending**)
+Preview: `PREVIEW.html` (root). Rules: `.claude/rules/amd-undervolt.md`. Map: `ARCHITECTURE.md`. No application code until the vote is recorded.
+
+**Audit (read-only, from source):**
+
+| Request | Status | Where / finding |
+|---|---|---|
+| Curve Optimizer all-core offset | **Built** | `RyzenAdjClient.ApplyUndervolt` (`--set-coall`, `UndervoltLadder.Encode`), session apply/clear and re-apply after sleep in `GameSession`. |
+| Default -15 | **Built** | `Settings.UndervoltTarget = -15`; the ladder steps 0, -5, -10, -15 over clean sessions. |
+| 0 to -30 range | **Built** (choice of -10…-30) | `SettingsView.xaml` "Go as far as". No slider; no clamp function in Core. |
+| Crash token + reset on start-up + warning toast | **Built** | `undervolt-active` marker; `App.xaml.cs` backs off a step (`UndervoltLadder.AfterCrash`), clears the offset, shows a toast. |
+| `ryzenadj.dll` P/Invoke, `RyzenAdjService.cs` | **Conflicts** | RyzenAdj runs as the CLI. A DLL binding is a second path to the same setting. `set_curve_optimizer` is not a RyzenAdj function; the DLL name is not verified **[U]**. |
+| STAPM 7-35 W clamp | **Conflicts** | Global limits are `PowerMinWatts` 25 / `PowerMaxWatts` 85 (user-set); Auto TDP 25-60. A fixed 35 W cap would cut desktop APUs. |
+| Per-game TDP on launch, restore on exit | **Built** | `Game.PowerWatts`, `AutoTdpProfiles`, `power-restore.json` + `RecoverIfNeeded`. |
+| Per-game `CurrentCO` / `RecommendedCO` / custom baseline | **Missing** | Only one global value (`Settings.UndervoltCurrent`). |
+| "Apply Recommended", "Save as game baseline", mV readout | **Missing** | |
+| `NtSuspendProcess` freezer | **Built** | §19.3 (`GameModeController.SuspendProcesses`, `FreezeSafety`). |
+| 0.5 ms timer | **Built** | `NtSetTimerResolution(5000)` + Windows 11 opt-out (§19.3). `timeBeginPeriod(1)` is 1 ms and already used by `Controllers.cs`. |
+| Equalizer APO per game | **Built** | §19.3. Peace / spatial: not built, no file or API verified. |
+| PresentMon 1% low graph | **Conflicts** | Voted "No PresentMon" (§13). ETW `EtwFpsTracker` already feeds the Telemetry page. |
+| "Stress Test Stability" button | **Missing, [U]** | No stress tool is bundled; downloading one is outside the allowed sources. The existing A/B auto-benchmark can run the game itself. |
+| `Services/*.cs` file names | **No fit** | `Windows/Services` does not exist; CLAUDE.md: reuse the owner. |
+| Stop hook `dotnet test \| head -50 \|\| exit 2` | **Kept the existing one** | `head` exits 0, so `\|\| exit 2` never fires. The current hook keeps the test exit code. Deny rules for `node_modules`, `dist`, `build`, `*.lock` are already set. |
+
+### 21.1 Scope vote
+- [ ] **A. Per-game delta (recommended):** `Game.UndervoltCurrent`, `Game.UndervoltRecommended`, `Game.UndervoltBaselineSaved`; pure `UndervoltProfile` in `Core/Optimization` (clamp -30..0, recommended, apply, save, per-game crash back-off); session uses the game's value over the global one; "Undervolt" card on the game page with slider, mV estimate, Apply Recommended, Save as game baseline. Reuse the crash marker, RyzenAdj CLI, ETW 1% low and A/B benchmark.
+- [ ] **B. A plus a `ryzenadj.dll` binding:** only after the header names are verified on the shipped release. Not recommended: same result, more native risk.
+- [ ] **C. No change:** keep the global ladder.
+
+### 21.2 Recommended value (if A)
+1. The game's saved baseline, if set.
+2. Otherwise the TDP tier: up to 15 W: -20; 16-25 W: -15; above 25 W: -10. Starting guess, not measured; every chip differs.
+3. Never deeper than the global ladder's value once it has settled, unless the user saved a baseline for that game.
+
+### 21.3 Acceptance criteria (Given-When-Then, if A)
+- **Clamp.** Given any value, when it is stored or sent, then it is within -30..0; positive values become 0.
+- **Apply Recommended.** Given a game with a recommended value, when the button is pressed, then the game's current value equals it and the button text shows it ("Apply recommended (-18)").
+- **Save as baseline.** Given a current value, when saved, then recommended equals current and the baseline flag is set.
+- **Launch.** Given a game with its own value, when it starts, then that value is sent (marker first); on exit the offset returns to 0 and the marker is removed.
+- **Crash.** Given the marker is left from a game with its own value, when Fitz starts, then that game's value backs off a step, its baseline flag is cleared, the offset is reset to 0 and a toast says so.
+- **Readout.** The mV figure says "about" and is never used to decide anything.
+
+### 21.4 Not planned
+`ryzenadj.dll` (unless B), PresentMon, a bundled stress tester, a fixed 7-35 W clamp, Peace/spatial audio, new `Services` folders, new nav page.

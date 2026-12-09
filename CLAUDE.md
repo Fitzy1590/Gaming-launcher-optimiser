@@ -105,3 +105,7 @@ dotnet format whitespace FitzLauncher.slnx --include <file.cs>   # format one fi
 ## Booster engine (see `SPEC.md` §17, stages in `FEATURE_PROGRESS.md` §12; rules in `.claude/rules/booster-engine.md`, `win32-api.md`)
 
 - **Voted 2026-11-26: A + L2** (build only the gaps; no new nav page). Equalizer APO profile, diagnostic logger/export, frame-pacing card, DLL floors. The other pillars already existed: reuse, never duplicate.
+
+## Per-game undervolt (see `SPEC.md` §21, stages in `FEATURE_PROGRESS.md` §17; rules in `.claude/rules/amd-undervolt.md`)
+
+- **Vote pending.** Curve Optimizer goes through `RyzenAdjClient` (CLI) and `UndervoltLadder`; clamp -30..0 in Core; crash marker first. No `ryzenadj.dll`, no PresentMon.

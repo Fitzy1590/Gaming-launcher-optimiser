@@ -269,3 +269,10 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 - [x] Built (`SPEC.md` §20.7): `Core/Overlays`, `Windows/Overlays/OverlayHookReader`, `GameSession` check, `ZeroHookService`, Settings card. Build 0 errors, 711 Core tests pass (Linux cross-compile); not run on Windows.
 - [ ] Device test (Windows): a Steam game lists its overlay, an anti-cheat game says protected, RTSS block warning after blocking RTSSHooks64.dll in ZeroHook, ZeroHook download digest and admin prompt
 - [ ] Not built: per-session deny (D1: later), game-page row (L2)
+
+## 17. Per-game AMD undervolt profiles (2026-12-09; spec `SPEC.md` §21; **vote pending**)
+- [x] Audit: CO offset, -15 default, crash marker + start-up back-off + toast, per-game TDP, freezer, 0.5 ms timer, Equalizer APO already built. Gaps: per-game CO values, recommended/baseline actions, slider with mV estimate, Core clamp. Conflicts: `ryzenadj.dll`, 7-35 W clamp, PresentMon. Details in `SPEC.md` §21.
+- [x] `.claude/rules/amd-undervolt.md`, `ARCHITECTURE.md`, `PREVIEW.html` written
+- [ ] Vote (`SPEC.md` §21.1)
+- [ ] Phase 2 (if A): `UndervoltProfileTests` first, then `UndervoltProfile`, `Game` fields, `MainViewModel` session wiring, `App.xaml.cs` per-game crash back-off, game-page card
+- [ ] Device test (Windows, Ryzen APU): `--set-coall` accepted, value read back, crash back-off of a per-game value
