@@ -102,7 +102,7 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
             if (closed > 0) report.Add($"Closed {closed} background updater(s)");
 
             var suspended = 0;
-            foreach (var name in o.SuspendProcesses)
+            foreach (var name in BackgroundWhitelist.ExceptListed(o.SuspendProcesses, o.NeverCloseProcesses))
                 foreach (var p in ByName(name))
                 {
                     using (p)
@@ -183,7 +183,7 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
         if (o.LowerBackgroundPriority)
         {
             var lowered = 0;
-            foreach (var name in o.LowPriorityProcesses)
+            foreach (var name in BackgroundWhitelist.ExceptListed(o.LowPriorityProcesses, o.NeverCloseProcesses))
                 foreach (var p in ByName(name))
                 {
                     using (p)

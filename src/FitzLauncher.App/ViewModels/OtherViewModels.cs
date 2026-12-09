@@ -288,12 +288,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     public ControllersViewModel Controllers { get; }
     public GameModeOptions G => _s.Settings.GameMode;
 
-    public string CloseProcessesText
-    {
-        get => string.Join(Environment.NewLine, G.CloseProcesses);
-        set { G.CloseProcesses = FitzLauncher.Core.Optimization.BackgroundWhitelist.ParseList(value); _s.SaveSettings(); OnPropertyChanged(); }
-    }
-
     public string NeverStopServicesText
     {
         get => string.Join(Environment.NewLine, G.NeverStopServices);

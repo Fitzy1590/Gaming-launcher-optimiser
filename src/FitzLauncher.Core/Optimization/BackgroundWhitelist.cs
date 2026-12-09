@@ -41,6 +41,13 @@ public static class BackgroundWhitelist
             .ToList();
     }
 
+    /// <summary>The candidates that are not on the never-touch list. For the pause and lower-priority steps, which keep their own safety checks.</summary>
+    public static List<string> ExceptListed(IEnumerable<string> candidates, IEnumerable<string> neverTouch)
+    {
+        var never = neverTouch.ToList();
+        return [.. candidates.Where(c => !string.IsNullOrWhiteSpace(c) && !IsListed(never, c))];
+    }
+
     /// <summary>True when the app is on the list (with or without .exe; a trailing * matches a prefix).</summary>
     public static bool IsListed(IEnumerable<string> list, string name) =>
         list.Any(n => Matches(AppClassifier.Clean(n), AppClassifier.Clean(name)));
