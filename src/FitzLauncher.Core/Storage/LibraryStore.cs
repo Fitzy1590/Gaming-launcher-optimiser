@@ -19,10 +19,24 @@ public sealed class LibraryStore(AppPaths paths)
     public AppPaths Paths => paths;
 
     public LibraryData LoadLibrary() => Json.Load<LibraryData>(paths.Library) ?? new LibraryData();
-    public void SaveLibrary(LibraryData data) => Json.Save(paths.Library, data);
+    public void SaveLibrary(LibraryData data) => Json.Save(paths.Library, data, keepBackup: true);
 
-    public LauncherSettings LoadSettings() => Json.Load<LauncherSettings>(paths.Settings) ?? new LauncherSettings();
-    public void SaveSettings(LauncherSettings s) => Json.Save(paths.Settings, s);
+    /// <summary>Loads settings, upgrading an older file in place (the old file is kept as <c>settings.json.pre-vN.bak</c>).</summary>
+    public LauncherSettings LoadSettings()
+    {
+        var loaded = Json.Load<LauncherSettings>(paths.Settings);
+        if (loaded is null) return new LauncherSettings { Version = SettingsMigrator.CurrentVersion };
+        if (!SettingsMigrator.Migrate(loaded, out var from)) return loaded;
+        try
+        {
+            File.Copy(paths.Settings, $"{paths.Settings}.pre-v{from}.bak", overwrite: true);
+            SaveSettings(loaded);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return loaded;
+    }
+
+    public void SaveSettings(LauncherSettings s) => Json.Save(paths.Settings, s, keepBackup: true);
 
     public HardwareProfile? LoadHardware() => Json.Load<HardwareProfile>(paths.Hardware);
     public void SaveHardware(HardwareProfile hw) => Json.Save(paths.Hardware, hw);

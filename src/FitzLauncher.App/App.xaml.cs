@@ -164,7 +164,7 @@ public partial class App : Application
             if (_services.GameMode.IsActive) foreach (var line in _services.GameMode.Restore()) _services.Log.Write("Game Mode restore at exit: " + line);
             if (!AppServices.SkipSaveOnExit)
             {
-                _services.SaveSettings();
+                _services.FlushSettings();
                 _services.SaveLibrary();
             }
             _services.Dispose();

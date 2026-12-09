@@ -194,9 +194,43 @@ public sealed class AppServices : IDisposable
         }
     }
 
+    private System.Windows.Threading.DispatcherTimer? _settingsTimer;
+
+    /// <summary>
+    /// Saves settings shortly after the last change (400 ms), so a slider drag or a burst of edits writes the file once.
+    /// The write runs on the UI thread, where the settings are edited. Use <see cref="FlushSettings"/> before exit or restart.
+    /// </summary>
     public void SaveSettings()
     {
-        lock (_saveLock) Store.SaveSettings(Settings);
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher is null) { WriteSettings(); return; }
+        dispatcher.BeginInvoke(() =>
+        {
+            if (_settingsTimer is null)
+            {
+                _settingsTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+                _settingsTimer.Tick += (_, _) => { _settingsTimer.Stop(); WriteSettings(); };
+            }
+            _settingsTimer.Stop();
+            _settingsTimer.Start();
+        });
+    }
+
+    /// <summary>Writes settings now, for exit and restart.</summary>
+    public void FlushSettings()
+    {
+        if (_settingsTimer is { } t && t.Dispatcher.CheckAccess()) t.Stop();
+        WriteSettings();
+    }
+
+    private void WriteSettings()
+    {
+        if (SkipSaveOnExit) return; // the data folder is being reset
+        lock (_saveLock)
+        {
+            try { Store.SaveSettings(Settings); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Write("Could not save settings.json: " + e.Message); }
+        }
     }
 
     /// <summary>Quiet, low-power sleep (started after the window opens).</summary>
@@ -245,6 +279,7 @@ public sealed class AppServices : IDisposable
 
     public void Dispose()
     {
+        FlushSettings();
         Sleep?.Dispose();
         _console?.Dispose();
         FitzLauncher.Windows.PlayStationPads.Shared.Dispose();

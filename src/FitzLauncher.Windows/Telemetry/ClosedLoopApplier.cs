@@ -48,7 +48,7 @@ public sealed class ClosedLoopHooks
 /// <see cref="CpuAffinityPlanner"/>, <see cref="ResourceApplier"/>, <see cref="MemoryCleaner"/>, <see cref="PowerPlans"/> and RTSS. No second path to the same setting.
 /// Every change is recorded in <c>closed-loop-restore.json</c> first. Nothing here touches a game's memory or injects anything.
 /// </summary>
-public sealed class ClosedLoopApplier(AppPaths paths, ClosedLoopHooks hooks, ResourceApplier resources, IReadOnlyList<LogicalProcessor> topology)
+public sealed class ClosedLoopApplier(AppPaths paths, ClosedLoopHooks hooks, ResourceApplier resources, IReadOnlyList<LogicalProcessor> topology, IReadOnlyList<string>? neverTouch = null)
 {
     /// <summary>Background apps held back at once, and the least CPU an app must use to be worth holding back.</summary>
     private const int MaxHeldBackApps = 3;
@@ -134,7 +134,7 @@ public sealed class ClosedLoopApplier(AppPaths paths, ClosedLoopHooks hooks, Res
     private bool HoldBack(TunerRule rule)
     {
         var apps = hooks.BackgroundApps()
-            .Where(a => AppClassifier.MayTouch(a.Name) && a.CpuPercent >= MinBackgroundCpuPercent)
+            .Where(a => AppClassifier.MayTouch(a.Name) && !BackgroundWhitelist.IsListed(neverTouch ?? [], a.Name) && a.CpuPercent >= MinBackgroundCpuPercent)
             .OrderByDescending(a => a.CpuPercent).Take(MaxHeldBackApps).ToList();
         var any = false;
         foreach (var app in apps)
