@@ -107,6 +107,24 @@
                         <Button Content="Open ZeroHook" Command="{Binding OpenZeroHookCommand}" MinHeight="44" Padding="16,4" AutomationProperties.Name="Open ZeroHook" />
                     </StackPanel>
                     <TextBlock Text="{Binding ZeroHookText}" Style="{StaticResource Wrap}" />
+                    <TextBlock Text="Scan for heavy background apps" FontWeight="SemiBold" Margin="0,16,0,4" />
+                    <TextBlock Text="A one-second look at what is using the most CPU, GPU and memory right now. It changes nothing; during a game the resource guard (above) does the holding back." Style="{StaticResource Wrap}" />
+                    <Button Content="Scan now" Command="{Binding ScanNowCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" MinHeight="32" Padding="12,4" AutomationProperties.Name="Scan for heavy background apps" />
+                    <TextBlock Text="{Binding ScanText}" Style="{StaticResource Wrap}" />
+                    <ItemsControl ItemsSource="{Binding ScanRows}" Margin="0,4,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,4">
+                                    <Button DockPanel.Dock="Right" Content="Never touch" Command="{Binding NeverTouchCommand}" Visibility="{Binding CanProtect, Converter={StaticResource Vis}}" MinHeight="32" Padding="12,4" AutomationProperties.Name="Never touch this app" />
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name, Mode=OneWay}" FontWeight="Medium" />
+                                        <TextBlock Text="{Binding Usage, Mode=OneWay}" Style="{StaticResource Wrap}" />
+                                        <TextBlock Text="{Binding StatusText, Mode=OneWay}" Style="{StaticResource Wrap}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <TextBlock Text="What the resource guard has learned" FontWeight="SemiBold" Margin="0,16,0,4" />
                     <TextBlock Text="Apps it always handles or never touches, and what helped or didn't. It never touches Windows, security software, game launchers, anti-cheat or overlay tools." Style="{StaticResource Wrap}" />
                     <ItemsControl ItemsSource="{Binding ResourceRules}" Margin="0,8,0,0">

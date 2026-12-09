@@ -74,6 +74,16 @@ public sealed partial class ResourceRuleRow(ResourceRule rule, Action<ResourceRu
     [RelayCommand] private void Forget() => forget(rule);
 }
 
+/// <summary>One app from "Scan now", with a button to put it on the never-touch list.</summary>
+public sealed partial class ScanResultRow(ScanRow row, Action<string> protect) : ObservableObject
+{
+    public string Name => row.Name;
+    public string Usage => row.Usage;
+    public string StatusText => row.StatusText;
+    public bool CanProtect => row.CanProtect;
+    [RelayCommand] private void NeverTouch() => protect(row.Name);
+}
+
 public sealed class ResourceHistoryRow(ResourceOutcome o)
 {
     public string Name => o.Name;

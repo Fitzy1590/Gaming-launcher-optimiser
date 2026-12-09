@@ -390,6 +390,42 @@ public sealed partial class SettingsViewModel : ObservableObject
         foreach (var o in m.Outcomes.OrderByDescending(o => o.Last)) ResourceHistory.Add(new ResourceHistoryRow(o));
     }
 
+    // ---- "Scan now": a read-only look at the heaviest apps, nothing is changed
+    public ObservableCollection<ScanResultRow> ScanRows { get; } = [];
+    [ObservableProperty] private string _scanText = "";
+    [ObservableProperty] private bool _scanBusy;
+
+    [RelayCommand]
+    private async Task ScanNowAsync()
+    {
+        ScanBusy = true;
+        ScanText = "Scanning for about a second…";
+        try
+        {
+            var sampler = new ProcessResourceSampler();
+            var usages = await sampler.MeasureAsync(CancellationToken.None).ConfigureAwait(true);
+            var apps = ResourcePlanner.Group(usages, new HashSet<int>());
+            var rows = BackgroundScan.Report(apps, _s.ResourceMemory);
+            ScanRows.Clear();
+            foreach (var r in rows) ScanRows.Add(new ScanResultRow(r, ProtectScanned));
+            ScanText = rows.Count == 0 ? "Nothing heavy is running right now." : $"{rows.Count} heaviest app(s), biggest first. This only looks; nothing was changed.";
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or OperationCanceledException)
+        {
+            ScanText = "The scan couldn't run: " + e.Message;
+        }
+        finally { ScanBusy = false; }
+    }
+
+    private void ProtectScanned(string name)
+    {
+        _s.ResourceMemory.Remember(name, ResourceChoice.Never, null, DateTimeOffset.Now);
+        _s.SaveSettings();
+        _s.SaveResourceMemory();
+        OnPropertyChanged(nameof(NeverCloseProcessesText));
+        _ = ScanNowAsync();
+    }
+
     private void ForgetResourceRule(ResourceRule rule)
     {
         _s.ResourceMemory.Rules.Remove(rule);
