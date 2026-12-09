@@ -17,6 +17,7 @@ public sealed class WindowsRegistryAccess : IRegistryAccess
 
     public void Set(CoreHive hive, string key, string name, string value, CoreType type)
     {
+        if (DryRun.Skip($"Registry set {hive}\\{key}\\{name} = {value} ({type})")) return;
         using var k = Root(hive).CreateSubKey(key, writable: true);
         if (type == CoreType.DWord) k.SetValue(name, int.Parse(value), RegistryValueKind.DWord);
         else k.SetValue(name, value, RegistryValueKind.String);
@@ -24,6 +25,7 @@ public sealed class WindowsRegistryAccess : IRegistryAccess
 
     public void Delete(CoreHive hive, string key, string name)
     {
+        if (DryRun.Skip($"Registry delete {hive}\\{key}\\{name}")) return;
         using var k = Root(hive).OpenSubKey(key, writable: true);
         k?.DeleteValue(name, throwOnMissingValue: false);
     }

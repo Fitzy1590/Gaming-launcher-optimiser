@@ -725,6 +725,9 @@ public sealed class GameSession(
         var cpuHistory = new Queue<ThermalSample>();
         var gpuHistory = new Queue<ThermalSample>();
         int cpuSamples = 0, gpuSamples = 0, alerts = 0, emptyPolls = 0, tick = 0;
+        // Polls run every 1 s in play, 2 s when idle; the old 2 s-tick jobs (process list 4 s, minute jobs) keep their real-time cadence.
+        double elapsedS = 0, prevElapsedS = 0; var pollMs = SessionPolling.InGameMs; var fpsNoted = false;
+        bool Every(int seconds) => (int)(elapsedS / seconds) != (int)(prevElapsedS / seconds);
         DateTime? cpuHotSince = null, gpuHotSince = null, lastCpuAlert = null, lastGpuAlert = null;
         var priorityRaised = new HashSet<int>(tracker.Pids);
         var timerHonoured = new HashSet<int>();
@@ -742,18 +745,21 @@ public sealed class GameSession(
         var idleGov = settings.AdaptiveCap && rtss is not null ? new IdleCapGovernor(settings.AdaptiveIdleSeconds, settings.AdaptiveIdleCap) : null;
         var idleCapUsed = false;
 
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(pollMs));
         try
         {
             while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
             {
                 if (LowPowerSleep.Asleep) continue; // nothing to watch while the device sleeps; keeps the chip idle
                 tick++;
+                prevElapsedS = elapsedS; elapsedS += pollMs / 1000.0;
+                var nextMs = SessionPolling.IntervalMs(idleGov is { Idle: true });
+                if (nextMs != pollMs) { pollMs = nextMs; timer.Period = TimeSpan.FromMilliseconds(pollMs); }
                 try
                 {
-                    if (tick == 30) Trace?.Invoke($"FPS capture after a minute: {fps.PrimaryRecorder?.FrameCount ?? 0} frames counted, {fps.TestPresentsIgnored} DXGI test presents left out");
+                    if (!fpsNoted && elapsedS >= 60) { fpsNoted = true; Trace?.Invoke($"FPS capture after a minute: {fps.PrimaryRecorder?.FrameCount ?? 0} frames counted, {fps.TestPresentsIgnored} DXGI test presents left out"); }
                     // Process list every 4 s; sensors every 2 s.
-                    if (tick % 2 == 0)
+                    if (Every(4))
                     {
                         var alive = tracker.Refresh();
                         var graceOver = DateTimeOffset.Now - start > TimeSpan.FromSeconds(30);
@@ -827,7 +833,7 @@ public sealed class GameSession(
                     }
 
                     // Live analysis: once a minute, look at the session so far and say (once per cause) what is dragging it down.
-                    if (tick % 30 == 0 && BenchmarkSecondsLeft() is null)
+                    if (Every(60) && BenchmarkSecondsLeft() is null)
                     {
                         var analysisNow = FitzLauncher.Core.Fps.SessionAnalyst.Analyze(game, start.ToUniversalTime(), _samples, settings.CpuTempAlertC, settings.GpuTempAlertC);
                         if (FitzLauncher.Core.Fps.SessionAnalyst.NextLiveNote(analysisNow, _liveAnalysisShown) is { } found)
@@ -921,7 +927,7 @@ public sealed class GameSession(
                     // Vendor apps sometimes re-apply their own power limit; re-assert ours every minute.
                     int? livePower;
                     lock (_capLock) livePower = _livePower;
-                    if (_auto is not null && !_autoSimulated && powerSet && tick % 30 == 0 && livePower is { } al)
+                    if (_auto is not null && !_autoSimulated && powerSet && Every(60) && livePower is { } al)
                     {
                         // Auto TDP changes the limit often, so check about once a minute (reading the chip is itself a hit) that nothing else (OneXConsole's own per-game
                         // TDP) has changed it back; put ours back, and say so once if it keeps happening.
@@ -935,7 +941,7 @@ public sealed class GameSession(
                             }
                         }
                     }
-                    else if (powerSet && tick % 30 == 0 && livePower is { } lp) RyzenAdj!.Apply(lp, PowerMaxWatts);
+                    else if (powerSet && Every(60) && livePower is { } lp) RyzenAdj!.Apply(lp, PowerMaxWatts);
 
                     if (AutoBenchmark is { } ab && !_autoBenchStarted && DateTimeOffset.Now - start >= TimeSpan.FromSeconds(ab.Warmup) - _sleep.Asleep)
                     {

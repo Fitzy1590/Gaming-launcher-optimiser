@@ -113,7 +113,7 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
                         _state.SuspendedPids.Add(p.Id);
                         _state.SuspendedPidNames[p.Id] = p.ProcessName;
                         Persist(); // record first, so a crash mid-change still resumes it
-                        if (Native.NtSuspendProcess(h) == 0)
+                        if ((DryRun.Skip($"NtSuspendProcess {p.ProcessName} (pid {p.Id})") ? 0 : Native.NtSuspendProcess(h)) == 0)
                         {
                             if (!_state.SuspendedProcessNames.Contains(name)) _state.SuspendedProcessNames.Add(name);
                             suspended++;

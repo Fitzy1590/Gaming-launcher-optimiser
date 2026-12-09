@@ -30,6 +30,7 @@ public partial class App : Application
         // Crash reporting is set up before anything else can fail.
         var crashPaths = FitzLauncher.Core.Storage.AppPaths.Default();
         try { crashPaths.EnsureCreated(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        if (FitzLauncher.Core.Optimization.DryRun.HasFlag(e.Args)) FitzLauncher.Core.Optimization.DryRun.Enable(Path.Combine(crashPaths.Root, "logs", "dry-run.log"));
         var previousCrash = CrashReporter.Start(crashPaths);
         DispatcherUnhandledException += OnUnhandled;
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>

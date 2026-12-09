@@ -283,7 +283,7 @@ public sealed class ResourceApplier(AppPaths paths, Action<string>? log = null)
         }
         var h = Native.OpenProcess(Native.PROCESS_SUSPEND_RESUME, false, p.Id);
         if (h == 0) return false;
-        try { return Native.NtSuspendProcess(h) == 0; }
+        try { return (DryRun.Skip($"NtSuspendProcess {p.ProcessName} (pid {p.Id})") ? 0 : Native.NtSuspendProcess(h)) == 0; }
         finally { Native.CloseHandle(h); }
     }
 
