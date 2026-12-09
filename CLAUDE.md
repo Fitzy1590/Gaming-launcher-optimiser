@@ -109,3 +109,7 @@ dotnet format whitespace FitzLauncher.slnx --include <file.cs>   # format one fi
 ## Per-game undervolt (see `SPEC.md` §21, stages in `FEATURE_PROGRESS.md` §17; rules in `.claude/rules/amd-undervolt.md`)
 
 - **Voted 2026-12-09: A** (per-game values; built). Curve Optimizer goes through `RyzenAdjClient` (CLI) and `UndervoltLadder`; clamp -30..0 in Core; crash marker first. No `ryzenadj.dll`, no PresentMon.
+
+## EC fan control (see `SPEC.md` §22, stages in `FEATURE_PROGRESS.md` §18; rules in `.claude/rules/ec-fan-control.md`)
+
+- **Vote pending.** Curve maths in Core; EC writes only on a verified device entry with a supported driver; restore record first; 100 % duty at 85 °C; BIOS control back on exit or any error.

@@ -276,3 +276,12 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 - [x] Vote: A (`SPEC.md` §21.1)
 - [x] Built (`SPEC.md` §21.5): `UndervoltProfile` + tests, `Game` fields, session wiring, per-game crash back-off, game-page card. Build 0 errors, 0 warnings, 776 Core tests pass (Linux cross-compile); not run on Windows.
 - [ ] Device test (Windows, Ryzen APU): `--set-coall` accepted, value read back, crash back-off of a per-game value
+
+## 18. EC fan control and custom fan curves (2026-12-09; spec `SPEC.md` §22; **vote pending**)
+- [x] Audit: no fan control yet; cooling modes, `Tctl` reading and 85 °C guard already built. Unverified: driver, ports `0x4E`/`0x4F`, registers `0x44A`/`0x44B`, duty range, Apex map. Conflicts: bundled WinRing0, BIOS hand-back at 85 °C, `Services` paths, `GameProfileStore`. Details in `SPEC.md` §22.
+- [x] `.claude/rules/ec-fan-control.md`, `win32-kernel.md` §7, `ARCHITECTURE.md`, `PREVIEW.html` written
+- [ ] Vote: scope (A/B/C), driver (D1/D2/D3), watchdog (W1/W2) (`SPEC.md` §22.1)
+- [ ] F1 `FanCurve` + `FanDevices` + `FanCurveTests` (Core). Verify: B1, B2
+- [ ] F2 `EcFanController`, `FanSession`, restore record, `GameSession` wiring. Verify: B1
+- [ ] F3 watchdog (if W2), card on game page and Settings. Verify: B1, reviewer
+- [ ] Device test (OneXPlayer): read-back of mode/duty registers matches, hand-back on kill, OneXConsole conflict

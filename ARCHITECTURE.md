@@ -18,7 +18,7 @@ Dependency direction: App → Windows → Core. Core depends on nothing else in 
 ```
 MainViewModel (builds options from Game + Settings)
   └─ GameSession.StartAsync
-       ├─ restore records written first (power-restore.json, undervolt-active, game-mode state, eqapo-restore.json)
+       ├─ restore records written first (power-restore.json, undervolt-active, fan-restore.json (planned), game-mode state, eqapo-restore.json)
        ├─ GameModeController   priority, freezer (NtSuspendProcess), 0.5 ms timer, Windows 11 timer opt-out
        ├─ RyzenAdjClient       STAPM/fast/slow limits, Curve Optimizer (--set-coall)
        ├─ RtssClient           FPS cap, overlay
@@ -40,6 +40,7 @@ MainViewModel (builds options from Game + Settings)
 | Frame stats | `RollingFrameStats`, `ClosedLoopTuner` | `EtwFpsTracker` | Telemetry page |
 | Upscalers | `Core/Upscalers` | `Windows/Optimization` | `GameDetailsViewModel.Upscaling` |
 | Overlays | `Core/Overlays` | `Windows/Overlays` | Settings |
+| Fan curve (planned, SPEC §22) | `FanCurve`, `FanDevices` (`Core/Optimization`) | `EcFanController`, `FanSession`, `FanWatchdog` (`Windows/Optimization`) | game page and Settings card |
 
 ## Storage
 

@@ -531,3 +531,73 @@ Preview: `PREVIEW.html` (root). Rules: `.claude/rules/amd-undervolt.md`. Map: `A
 - Game page card (APUs only): slider, readout with mV estimate, "Apply recommended (N)", "Save as game baseline", "Use my global setting". Slider binding delayed 400 ms (debounced save). No new nav page.
 - Not built: `ryzenadj.dll`, PresentMon graph, stress-test button, 7-35 W clamp (see §21 audit).
 - Unconfirmed on device: `--set-coall` acceptance per APU, the 3 mV per count figure, the tier table, slider layout at 150-200 % scale.
+
+## 22. EC fan control and custom fan curves: audit and vote (requested 2026-12-09; **vote pending**)
+Preview: `PREVIEW.html` (root; the §21 preview is in git at `7da6ff9`). Rules: `.claude/rules/ec-fan-control.md`, `.claude/rules/win32-kernel.md` §7. Map: `ARCHITECTURE.md`. No application code until the vote is recorded.
+
+Status key: **[V]** seen in this repository · **[U]** unverified, needs a device test, a vendor document or a driver's published source before code depends on it.
+
+**Audit (read-only, from source):**
+
+| Request | Status | Where / finding |
+|---|---|---|
+| Fan control of any kind | **Missing** | `FEATURE_PROGRESS.md` §1: "Fan control not built (needs a verified Apex EC interface)". |
+| Cooling modes per game | **Built** | `CoolingMode { Off, Balanced, Cool, Coolest }`, `Game.Cooling`, `Settings.DefaultCooling`, `CoolingController` (boost off, `cooling-restore.json`). Fan presets must sit beside these, not replace them. |
+| APU temperature (`Tctl`) | **Built** | `TemperatureMonitor` (Afterburner, else LibreHardwareMonitor `Core (Tctl/Tdie)`). Reuse; no second sensor path. |
+| Fan RPM | **Missing** | LHM Super I/O probe is off on purpose: `TemperatureMonitor.cs` comment says raw LPC port access never returned a fan on the handheld and is a known cause of hangs **[V]**. A 19 Nov 2026 hard freeze lists sensor access as a suspect (`FEATURE_PROGRESS.md` §1). |
+| Thermal trip at 85 °C | **Built nearby** | Thermal guard (`ThermalGuardOptions`) and SPEC §12.2: heat protection is never undone while over 85 °C. |
+| Kernel I/O port driver | **Missing, [U]** | None shipped. WinRing0 has a published privilege-escalation CVE (CVE-2020-14979) and Windows security tools flag it; it is also likely blocked when Memory Integrity (HVCI) is on **[U]**. InpOut32 is the same class of driver. PawnIO runs only signed modules; whether one gives EC/LPC access Fitz can call, and its licence, are **[U]**. |
+| Ports `0x4E`/`0x4F`, registers `0x44A` (mode) / `0x44B` (duty) | **[U]** | Community tools for OneXPlayer/AOKZOE use these values; not checked against a vendor document or on the user's device. The Apex's own map is unknown. |
+| Duty 0-255 linear | **[U]** | The duty range differs by model in community drivers (some 0-100, some 0-255, others). Per-device table, never one constant. |
+| ROG Ally, Legion Go | **No fit** | These are driven through the vendor's ACPI/WMI fan-curve interface, not ports `0x4E`/`0x4F` **[U]**. Out of scope for this stage. |
+| GPD | **[U]** | Register map differs from OneXPlayer; no verified source. Out of scope until one is found. |
+| "Restore BIOS if the launcher crashes" | **Partly possible** | A crashed process cannot write the EC. Possible: restore record + start-up `RecoverIfNeeded`, a small watchdog process that resets the mode when Fitz's PID dies (vote item W), and a curve floor so a stuck duty is never quiet while hot. |
+| Restore BIOS control at 85 °C | **Changed** | The stock BIOS curve can be quieter than the user's curve, so handing back at 85 °C may cool *less*. Proposed: 100 % duty at 85 °C (5 °C hysteresis), hand back to BIOS only on any EC error or on exit. |
+| `Services/EmbeddedControllerService.cs`, `Core/Services/FanCurveEngine.cs`, `GameProfileStore.cs` | **No fit** | No `Services` folders in Core or Windows (`ARCHITECTURE.md`); per-game data is `Game` JSON, there is no `GameProfile`/`GameProfileStore`. Mapped below. |
+| Stop hook `dotnet test 2>&1 \| head -50 \|\| exit 2` | **Kept the existing one** | `head` exits 0, so `\|\| exit 2` never fires. The current hook keeps build and test exit codes. Deny rules for `node_modules`, `dist`, `build`, `*.lock` and `outputStyle: concise` are already set. |
+| Model routing (`opusplan`, Haiku subagents) | **Partly set** | `CLAUDE_CODE_SUBAGENT_MODEL=haiku` is in `.claude/settings.json`. `--model opusplan` is a launch flag the user chooses; a file cannot set it per phase. |
+| Root `CLAUDE.md` under 500 tokens | **Not done** | It is 111 lines (under 200) but well over 500 tokens. Compressing it was not asked for in this phase; this stage adds two lines. |
+
+### 22.1 Scope vote
+- [ ] **A. OneXPlayer/AOKZOE only, behind a driver gate (recommended):** pure curve maths in Core; EC writes only when a verified device entry matches (DMI vendor + product) **and** a supported driver is present. Otherwise the card shows the curve read-only with "Fan control is not available on this device". Device entries start unverified: preview-only until a device test ticks one.
+- [ ] **B. A plus vendor WMI for ROG Ally and Legion Go:** separate stage after A; needs each vendor's WMI method names verified.
+- [ ] **C. Curve editor only, no EC writes:** keep OneXConsole in charge; Fitz advises a curve the user types into OneXConsole.
+
+**Driver vote (if A):** **D1** PawnIO signed module, if one with EC/LPC access exists and its licence allows use · **D2** user-installed driver only, Fitz never ships or downloads it · **D3** WinRing0/InpOut32 bundled (not recommended: published CVE, flagged by security tools).
+
+**Watchdog vote (if A):** **W1** start-up recovery only · **W2** W1 plus a small watchdog process that resets the EC mode when Fitz's process ends (recommended).
+
+### 22.2 Where it goes (if A)
+| Piece | Path | Notes |
+|---|---|---|
+| Curve, presets, interpolation, hysteresis, EMA, trip | `Core/Optimization/FanCurve.cs` | Pure; nodes `(TempC, DutyPercent)`; tests first in `FanCurveTests`. |
+| Device table (ports, registers, duty range, verified flag) | `Core/Optimization/FanDevices.cs` | Data only; every entry starts `Verified = false`. |
+| EC access (index/data, mode, duty, read-back) | `Windows/Optimization/EcFanController.cs` | P/Invoke next to the feature; restore record `fan-restore.json` written before the first write; `RecoverIfNeeded`. |
+| 500 ms loop + trip + exit cleanup | `Windows/Optimization/FanSession.cs`, started by `GameSession` | Reads `TemperatureMonitor`; no second sensor path. |
+| Watchdog (W2) | `Windows/Optimization/FanWatchdog.cs` + `--fan-watchdog <pid>` switch in the App | Same exe, no new project. |
+| Per-game fields | `Game.FanPreset`, `Game.FanCurve`, `Game.FanOverride` | Null = global default in `Settings`. |
+| Card | game page and Settings, `FanCurveEditor` user control | No new nav page. |
+
+### 22.3 Curve maths (if A)
+- **Nodes:** 2-8 points, sorted by temperature, temperature 30-100 °C, duty 0-100 %, duty never falls as temperature rises (monotonic, enforced by clamp). Below the first node: first duty; above the last: last duty.
+- **Interpolation:** linear between the two nearest nodes.
+- **Smoothing:** EMA on temperature, α = 0.3 at 500 ms (about 1.5 s to react; tunable, [U] on device).
+- **Hysteresis:** duty rises at once when the smoothed temperature rises; it falls only once the temperature is 4 °C (range 3-5) below the point that set the current duty.
+- **Floor:** duty never below the curve's value at 70 °C while above 70 °C, so a stuck write is never quiet while hot.
+- **Trip:** smoothed `Tctl` ≥ 85 °C, or a raw reading ≥ 90 °C → 100 % duty; ends below 80 °C. Missing or frozen temperature for 3 s → hand back to BIOS.
+- **Duty to register:** `round(percent / 100 × (max − min)) + min` from the device entry; clamped.
+
+**Presets:** Silent (Indie): 40 °C 0 %, 60 °C 25 %, 75 °C 50 %, 85 °C 100 % · Balanced (Daily): 40 °C 20 %, 60 °C 40 %, 75 °C 70 %, 85 °C 100 % · Turbo Cool (AAA 28 W+): 40 °C 35 %, 55 °C 60 %, 70 °C 85 %, 80 °C 100 % · OneXConsole Override: Fitz takes the fan from the vendor app for the session (uses the game's curve). Preset values are starting guesses, not measurements.
+
+### 22.4 Acceptance criteria (Given-When-Then, if A)
+- **Interpolate.** Given nodes (40, 20) and (60, 40), when Tctl is 50 °C, then duty is 30 %.
+- **Edges.** Below the first node returns its duty; above the last returns its duty.
+- **Hysteresis.** Given duty set at 70 °C, when the smoothed temperature falls to 67 °C, then duty holds; at 65 °C it falls.
+- **Trip.** Given smoothed Tctl 85 °C, then duty is 100 % until it is below 80 °C.
+- **Lost sensor.** Given no temperature for 3 s, then the EC is handed back to BIOS and the session log says why.
+- **Gate.** Given an unverified device entry or no driver, then no port is written and the card says why.
+- **Restore.** Given Fitz is killed mid-game, when it starts, then the EC mode is back to BIOS and `fan-restore.json` is gone (W2: within 2 s of the kill).
+- **Exit.** On game exit, the EC is back to BIOS before the power limit is restored.
+
+### 22.5 Not planned
+Bundled WinRing0/InpOut32 (unless D3), downloads of any driver, ROG Ally/Legion Go/GPD writes in stage A, PresentMon, `Services` folders, a new nav page, fan writes on unverified devices.
