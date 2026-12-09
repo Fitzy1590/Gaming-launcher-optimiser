@@ -91,7 +91,7 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
         if (o.CloseBackgroundApps)
         {
             var closed = 0;
-            foreach (var name in o.CloseProcesses)
+            foreach (var name in BackgroundWhitelist.ProcessesToClose(o.CloseProcesses, o.NeverCloseProcesses))
                 foreach (var p in ByName(name))
                 {
                     using (p)
@@ -164,7 +164,7 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
 
         if (o.StopServices)
         {
-            var stops = o.Services.Select(name => Task.Run(() => StopService(name), ct)).ToList();
+            var stops = BackgroundWhitelist.ServicesToStop(o.Services, o.NeverStopServices).Select(name => Task.Run(() => StopService(name), ct)).ToList();
             var stopped = (await Task.WhenAll(stops)).Where(n => n is not null).Cast<string>().ToList();
             lock (_state) _state.StoppedServices.AddRange(stopped);
             Persist();
