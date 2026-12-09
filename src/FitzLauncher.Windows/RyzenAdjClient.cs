@@ -190,6 +190,7 @@ public sealed partial class RyzenAdjClient(string exePath, AppPaths paths)
     /// </summary>
     private (int code, string output) Run(string args)
     {
+        if (args != "-i" && FitzLauncher.Core.Optimization.DryRun.Skip($"RyzenAdj {args}")) return (0, "");
         if (DateTime.UtcNow < _pausedUntil) return (-3, "RyzenAdj is paused for a moment after it stopped answering");
         try
         {

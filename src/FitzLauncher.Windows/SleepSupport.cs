@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
+using FitzLauncher.Core.Optimization;
 using FitzLauncher.Core.Storage;
 
 namespace FitzLauncher.Windows;
@@ -91,7 +92,7 @@ public sealed class GameFreezer(AppPaths paths)
             {
                 var h = Native.OpenProcess(Native.PROCESS_SUSPEND_RESUME, false, pid);
                 if (h == 0) continue; // protected (anti-cheat) or gone
-                if (Native.NtSuspendProcess(h) == 0) _frozen.Add(pid);
+                if ((DryRun.Skip($"NtSuspendProcess pid {pid}") ? 0 : Native.NtSuspendProcess(h)) == 0) _frozen.Add(pid);
                 Native.CloseHandle(h);
             }
             Json.Save(File_, _frozen);
