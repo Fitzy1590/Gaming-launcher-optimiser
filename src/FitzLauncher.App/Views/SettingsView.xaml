@@ -77,9 +77,6 @@
                         <CheckBox Content="Pause Windows maintenance and the scheduled drive optimise (TRIM/defrag) while you play, then resume" IsChecked="{Binding G.HoldMaintenance}" />
                         <CheckBox Content="Warn before launch if the memory reserved for graphics leaves too little for the game (handhelds and APUs; advice only)" IsChecked="{Binding G.ShowApuMemoryWarning}" />
                     </StackPanel>
-                    <TextBlock Text="Apps Game Mode closes while you play (one per line, e.g. updaters that restart on their own)" FontWeight="SemiBold" Margin="0,12,0,4" />
-                    <TextBox Text="{Binding CloseProcessesText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="64" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Apps Game Mode closes" />
-                    <TextBlock Text="Only apps that are not Windows, security, launchers, anti-cheat or handheld tools are closed, and anything under 'Never touch' below is skipped." Style="{StaticResource Wrap}" />
                     <TextBlock Text="Never stop these services (one per line; * at the end matches a prefix)" FontWeight="SemiBold" Margin="0,12,0,4" />
                     <TextBox Text="{Binding NeverStopServicesText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="64" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Services Game Mode never stops" />
                     <TextBlock Text="Never close these apps (one per line, with or without .exe)" FontWeight="SemiBold" Margin="0,8,0,4" />

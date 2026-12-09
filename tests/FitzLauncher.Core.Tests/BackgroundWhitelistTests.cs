@@ -70,3 +70,14 @@ public class SharedNeverListTests
         Assert.True(m.IsNever("foo"));
     }
 }
+
+public class ExceptListedTests
+{
+    [Fact]
+    public void Listed_AreDropped_OthersKeepOrder() =>
+        Assert.Equal(["chrome.exe", "Spotify.exe"], BackgroundWhitelist.ExceptListed(["chrome.exe", "OneDrive.exe", "Spotify.exe"], ["onedrive"]));
+
+    [Fact]
+    public void NoClassificationFilter_SoSearchHostStays() =>
+        Assert.Equal(["SearchHost.exe"], BackgroundWhitelist.ExceptListed(["SearchHost.exe"], []));
+}
