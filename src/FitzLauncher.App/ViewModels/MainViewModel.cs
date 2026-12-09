@@ -753,7 +753,7 @@ public sealed partial class MainViewModel : ObservableObject
                 var rvm = new ResourceSuggestionsViewModel(game.Name, plan);
                 if (!show(rvm)) { LiveText = ""; return (null, memory); }
                 actions.AddRange(rvm.Commit(memory, DateTimeOffset.Now));
-                await Task.Run(_s.SaveResourceMemory);
+                await Task.Run(() => { _s.SaveResourceMemory(); _s.SaveSettings(); });
             }
             return (actions, memory);
         }

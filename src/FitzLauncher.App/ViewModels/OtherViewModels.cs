@@ -297,7 +297,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string NeverCloseProcessesText
     {
         get => string.Join(Environment.NewLine, G.NeverCloseProcesses);
-        set { G.NeverCloseProcesses = FitzLauncher.Core.Optimization.BackgroundWhitelist.ParseList(value); _s.SaveSettings(); OnPropertyChanged(); }
+        set
+        {
+            // In place: the resource guard holds this same list.
+            var list = FitzLauncher.Core.Optimization.BackgroundWhitelist.ParseList(value);
+            G.NeverCloseProcesses.Clear();
+            G.NeverCloseProcesses.AddRange(list);
+            _s.SaveSettings(); OnPropertyChanged();
+        }
     }
 
     public int AudioProfileIndex

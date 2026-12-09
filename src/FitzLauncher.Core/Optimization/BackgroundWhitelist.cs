@@ -36,10 +36,14 @@ public static class BackgroundWhitelist
         return candidates
             .Where(c => !string.IsNullOrWhiteSpace(c)
                 && AppClassifier.Classify(c) == AppClass.Background
-                && !never.Any(n => Matches(AppClassifier.Clean(n), AppClassifier.Clean(c))))
+                && !IsListed(never, c))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
+
+    /// <summary>True when the app is on the list (with or without .exe; a trailing * matches a prefix).</summary>
+    public static bool IsListed(IEnumerable<string> list, string name) =>
+        list.Any(n => Matches(AppClassifier.Clean(n), AppClassifier.Clean(name)));
 
     /// <summary>One entry per line or comma, trimmed, no blanks.</summary>
     public static List<string> ParseList(string? text) =>
