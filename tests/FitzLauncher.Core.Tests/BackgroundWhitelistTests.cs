@@ -32,3 +32,41 @@ public class BackgroundWhitelistTests
     public void ParseList_SplitsAndTrims() =>
         Assert.Equal(["a", "b", "c"], BackgroundWhitelist.ParseList(" a\r\nb, c ,,A"));
 }
+
+public class SharedNeverListTests
+{
+    [Fact]
+    public void Remember_Never_GoesOnSharedList_NotRules()
+    {
+        var shared = new List<string>();
+        var m = new ResourceMemory { SharedNever = shared };
+        m.Remember("Chrome", ResourceChoice.Never, null, DateTimeOffset.Now);
+        Assert.Contains("Chrome", shared);
+        Assert.Empty(m.Rules);
+        Assert.True(m.IsNever("chrome.exe"));
+    }
+
+    [Fact]
+    public void GameModeWhitelist_ProtectsFromGuard() =>
+        Assert.True(new ResourceMemory { SharedNever = ["OneXConsole"] }.IsNever("OneXConsole.exe"));
+
+    [Fact]
+    public void OldNeverRules_MigrateToSharedList()
+    {
+        var shared = new List<string>();
+        var m = new ResourceMemory { SharedNever = shared };
+        m.Rules.Add(new ResourceRule { Name = "Foo", Choice = ResourceChoice.Never });
+        m.Rules.Add(new ResourceRule { Name = "Bar", Choice = ResourceChoice.Always, Action = FreeAction.Pause });
+        Assert.True(m.MigrateNeverRules());
+        Assert.Equal(["Foo"], shared);
+        Assert.Single(m.Rules);
+    }
+
+    [Fact]
+    public void WithoutSharedList_FallsBackToRule()
+    {
+        var m = new ResourceMemory();
+        m.Remember("Foo", ResourceChoice.Never, null, DateTimeOffset.Now);
+        Assert.True(m.IsNever("foo"));
+    }
+}

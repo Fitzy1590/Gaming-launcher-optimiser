@@ -116,9 +116,35 @@ public sealed class ResourceMemory
 
     public ResourceRule? RuleFor(string name) => Rules.FirstOrDefault(r => Same(r.Name, name));
 
+    /// <summary>
+    /// The one "never touch" list, shared with Game Mode (<c>GameModeOptions.NeverCloseProcesses</c>); set by the app after loading.
+    /// Without it (tests, first run) "never" falls back to a saved rule.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<string>? SharedNever { get; set; }
+
+    /// <summary>On the shared list, or an old "Never" rule.</summary>
+    public bool IsNever(string name) =>
+        (SharedNever is not null && BackgroundWhitelist.IsListed(SharedNever, name)) || RuleFor(name) is { Choice: ResourceChoice.Never };
+
+    /// <summary>Moves old "Never" rules onto the shared list. True when anything moved (the caller saves both files).</summary>
+    public bool MigrateNeverRules()
+    {
+        if (SharedNever is null) return false;
+        var moved = Rules.Where(r => r.Choice == ResourceChoice.Never).ToList();
+        foreach (var r in moved)
+            if (!BackgroundWhitelist.IsListed(SharedNever, r.Name)) SharedNever.Add(r.Name);
+        return Rules.RemoveAll(r => r.Choice == ResourceChoice.Never) > 0;
+    }
+
     public void Remember(string name, ResourceChoice choice, FreeAction? action, DateTimeOffset now)
     {
         Rules.RemoveAll(r => Same(r.Name, name));
+        if (choice == ResourceChoice.Never && SharedNever is not null)
+        {
+            if (!BackgroundWhitelist.IsListed(SharedNever, name)) SharedNever.Add(name);
+            return;
+        }
         if (choice != ResourceChoice.Ask) Rules.Add(new ResourceRule { Name = name, Choice = choice, Action = choice == ResourceChoice.Always ? action : null, Updated = now });
     }
 
@@ -293,7 +319,7 @@ public static class ResourcePlanner
             var cls = AppClassifier.Classify(app.Name);
             if (cls is AppClass.System or AppClass.Companion) continue;
             var rule = memory.RuleFor(app.Name);
-            if (rule is { Choice: ResourceChoice.Never }) continue; // "never touch this app" means exactly that
+            if (memory.IsNever(app.Name)) continue; // "never touch this app" means exactly that
             if (rule is { Choice: ResourceChoice.Always, Action: { } remembered })
             {
                 if (remembered != FreeAction.Close || app.HasWindow)
@@ -482,7 +508,7 @@ public sealed class ResourceGuardLive(ResourceMemory memory, string? gameName)
             var cls = AppClassifier.Classify(app.Name);
             if (cls is AppClass.System or AppClass.Companion) continue;
             var rule = memory.RuleFor(app.Name);
-            if (rule is { Choice: ResourceChoice.Never }) continue;
+            if (memory.IsNever(app.Name)) continue;
 
             // Busy while the game struggles: remember it, so it is offered at the next launch.
             if (struggling && _offendersNoted.Add(app.Name)) memory.NoteOffender(app.Name, busyGpu ? "GPU" : "CPU", now);
@@ -501,7 +527,7 @@ public sealed class ResourceGuardLive(ResourceMemory memory, string? gameName)
         if (_trial is null && machine.TotalRamMb > 0 && machine.FreeRamMb < Math.Max(1024, machine.TotalRamMb * 0.08) && Window(now - BeforeWindow, now) is { } beforeTrim)
         {
             var app = apps.Where(a => a.RamMb >= 300 && AppClassifier.Classify(a.Name) == AppClass.Background
-                                      && memory.RuleFor(a.Name) is not { Choice: ResourceChoice.Never }
+                                      && !memory.IsNever(a.Name)
                                       && !memory.Blocked(a.Name, FreeAction.TrimMemory) && !_blockedThisSession.Contains(Key(a.Name, FreeAction.TrimMemory))
                                       && (!_lastTrim.TryGetValue(a.Name, out var last) || now - last >= TrimEvery))
                 .MaxBy(a => a.RamMb);

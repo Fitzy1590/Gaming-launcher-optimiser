@@ -175,7 +175,15 @@ public sealed class AppServices : IDisposable
 
     private ResourceMemory? _resourceMemory;
     /// <summary>Resource guard choices and the history of what helped (resource-guard.json).</summary>
-    public ResourceMemory ResourceMemory => _resourceMemory ??= Json.Load<ResourceMemory>(Paths.ResourceGuardMemory) ?? new ResourceMemory();
+    public ResourceMemory ResourceMemory => _resourceMemory ??= LoadResourceMemory();
+
+    private ResourceMemory LoadResourceMemory()
+    {
+        var m = Json.Load<ResourceMemory>(Paths.ResourceGuardMemory) ?? new ResourceMemory();
+        m.SharedNever = Settings.GameMode.NeverCloseProcesses; // one never-touch list for Game Mode and the resource guard
+        if (m.MigrateNeverRules()) { SaveSettings(); try { Json.Save(Paths.ResourceGuardMemory, m); } catch (IOException e) { Log.Write("Could not save resource-guard.json: " + e.Message); } }
+        return m;
+    }
 
     public void SaveResourceMemory()
     {
