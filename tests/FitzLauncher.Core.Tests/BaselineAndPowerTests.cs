@@ -105,3 +105,35 @@ public class DisplayModeTests
         Assert.Equal(borderless, OptimizationPlanner.RecommendDisplayMode(scan, Hw(win11)).Borderless);
     }
 }
+
+public class SetupSnapshotTests
+{
+    [Fact]
+    public void CaptureThenApply_RestoresSettings()
+    {
+        var good = new FitzLauncher.Core.Models.Game { Cooling = CoolingMode.Cool, AutoTdp = AutoTdpMode.On, ThermalGuard = false };
+        var snap = SetupSnapshot.Capture(good);
+        var now = new FitzLauncher.Core.Models.Game();
+        var changed = snap.ApplyTo(now);
+        Assert.Equal(CoolingMode.Cool, now.Cooling);
+        Assert.Equal(AutoTdpMode.On, now.AutoTdp);
+        Assert.False(now.ThermalGuard);
+        Assert.Equal(3, changed.Count);
+    }
+
+    [Fact]
+    public void Apply_SameSettings_ChangesNothing() =>
+        Assert.Empty(SetupSnapshot.Capture(new FitzLauncher.Core.Models.Game()).ApplyTo(new FitzLauncher.Core.Models.Game()));
+
+    [Fact]
+    public void Baseline_CarriesSetupOfBestSession()
+    {
+        var snap = new SetupSnapshot { Cooling = CoolingMode.Coolest };
+        var s = new SessionSummary
+        {
+            HasFpsData = true, Start = DateTimeOffset.Now.AddMinutes(-10), End = DateTimeOffset.Now, TargetFps = 60,
+            AverageFps = 60, OnePercentLowFps = 55, Setup = snap,
+        };
+        Assert.Same(snap, BaselinePicker.Pick([s], 60, null)!.Setup);
+    }
+}

@@ -38,6 +38,9 @@ public sealed class SessionSummary
     /// <summary>RTSS limiter mode used (0 async, 1 front-edge sync), when the launcher set one.</summary>
     public int? LimiterMode { get; set; }
 
+    /// <summary>The per-game settings this session ran with (null for sessions recorded before this existed).</summary>
+    public FitzLauncher.Core.Optimization.SetupSnapshot? Setup { get; set; }
+
     // Display the session ran on, for per-display learning.
     public string? DisplayKey { get; set; }
     public int DisplayWidth { get; set; }
