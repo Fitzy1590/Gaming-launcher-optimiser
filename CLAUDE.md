@@ -108,4 +108,4 @@ dotnet format whitespace FitzLauncher.slnx --include <file.cs>   # format one fi
 
 ## Per-game undervolt (see `SPEC.md` §21, stages in `FEATURE_PROGRESS.md` §17; rules in `.claude/rules/amd-undervolt.md`)
 
-- **Vote pending.** Curve Optimizer goes through `RyzenAdjClient` (CLI) and `UndervoltLadder`; clamp -30..0 in Core; crash marker first. No `ryzenadj.dll`, no PresentMon.
+- **Voted 2026-12-09: A** (per-game values; built). Curve Optimizer goes through `RyzenAdjClient` (CLI) and `UndervoltLadder`; clamp -30..0 in Core; crash marker first. No `ryzenadj.dll`, no PresentMon.

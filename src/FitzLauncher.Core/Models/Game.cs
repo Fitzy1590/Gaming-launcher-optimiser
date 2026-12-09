@@ -98,6 +98,11 @@ public sealed class Game
     public bool PowerAuto { get; set; } = true;
     /// <summary>Learned sustained power limit for this game, in watts (null = use the default).</summary>
     public int? PowerWatts { get; set; }
+    /// <summary>This game's own Curve Optimizer offset, -30..0 (null: the global ladder; SPEC §21).</summary>
+    public int? UndervoltCurrent { get; set; }
+    /// <summary>The game's saved baseline (set by "Save as game baseline").</summary>
+    public int? UndervoltRecommended { get; set; }
+    public bool UndervoltBaselineSet { get; set; }
     /// <summary>Lowest power limit that held each FPS target (learned live in sessions).</summary>
     public Dictionary<int, int> PowerByTarget { get; set; } = [];
     /// <summary>This game's own auto TDP choice (null: the global setting).</summary>

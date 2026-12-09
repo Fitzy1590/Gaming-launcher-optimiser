@@ -550,7 +550,8 @@ public sealed partial class MainViewModel : ObservableObject
         st.UndervoltTarget = Math.Clamp(st.UndervoltTarget, -30, 0);
         if (st.UndervoltEnabled && st.UndervoltCurrent == 0 && !st.UndervoltSettled && st.UndervoltTarget < 0) st.UndervoltCurrent = -UndervoltLadder.Step;
         // Undervolt works without power control; it needs RyzenAdj and a Ryzen APU.
-        var undervolt = _s.Settings.UndervoltEnabled && _s.Settings.UndervoltCurrent < 0 && _s.Hardware?.IsApu == true
+        var uvOffset = UndervoltProfile.Effective(game, _s.Settings);
+        var undervolt = uvOffset < 0 && _s.Hardware?.IsApu == true
                         && RyzenAdjClient.Find(_s.Settings.RyzenAdjPath) is { } uvPath ? new RyzenAdjClient(uvPath, _s.Paths) : null;
         var session = new GameSession(game, _s.Settings, _s.Hardware, _s.GameMode, _s.Temps, _s.Store, _s.CpuTopology, _s.Paths)
         {
@@ -563,7 +564,7 @@ public sealed partial class MainViewModel : ObservableObject
             RenderScale = display?.RenderScale ?? 100,
             LimiterMode = limiterMode,
             RyzenAdj = ryzenAdj ?? undervolt,
-            UndervoltOffset = undervolt is null || SafeMode ? null : _s.Settings.UndervoltCurrent,
+            UndervoltOffset = undervolt is null || SafeMode ? null : uvOffset,
             Controller = SafeMode ? null : game.Controller is { Enabled: true } own ? own : _s.Settings.DefaultController is { Enabled: true } def ? def : null,
             PowerWatts = ryzenAdj is null || autoTdp == AutoTdpMode.Observe ? null // observe changes nothing
                 : autoTdp == AutoTdpMode.On ? autoStart
@@ -991,12 +992,13 @@ public sealed partial class MainViewModel : ObservableObject
             var crash = new CrashInfo { When = summary.End, FaultingModule = summary.FaultingModule, UndervoltActive = undervoltActive };
             game.LastCrash = crash;
             game.CrashCount++;
-            if (undervoltActive && UndervoltLadder.AfterCrash(_s.Settings) is { } uv) { _s.Log.Write(uv); _s.SaveSettings(); }
+            if (undervoltActive && UndervoltProfile.AfterCrash(game) is { } own) { _s.Log.Write(own); _s.SaveLibrary(); }
+            else if (undervoltActive && UndervoltLadder.AfterCrash(_s.Settings) is { } uv) { _s.Log.Write(uv); _s.SaveSettings(); }
             return CrashAdvisor.Explain(game, crash);
         }
         if (summary.Duration < TimeSpan.FromMinutes(2)) return null;
         game.LastGoodSession = summary.End;
-        if (!undervoltActive) return null;
+        if (!undervoltActive || game.UndervoltCurrent is not null) return null; // a game's own value doesn't step the global ladder
         var step = UndervoltLadder.AfterCleanSession(_s.Settings);
         if (step is not null) _s.SaveSettings();
         return step;

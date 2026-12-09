@@ -87,8 +87,14 @@ public partial class App : Application
             var client = new FitzLauncher.Windows.RyzenAdjClient(uvAdj, _services.Paths);
             if (client.UndervoltCrashedLastTime())
             {
-                undervoltNote = FitzLauncher.Core.Optimization.UndervoltLadder.AfterCrash(_services.Settings);
-                _services.SaveSettings();
+                var uvGame = client.UndervoltMarkerGameId() is { } uvId ? _services.Library.Games.FirstOrDefault(x => x.Id == uvId) : null;
+                undervoltNote = uvGame is not null ? FitzLauncher.Core.Optimization.UndervoltProfile.AfterCrash(uvGame) : null;
+                if (undervoltNote is not null) _services.SaveLibrary();
+                else
+                {
+                    undervoltNote = FitzLauncher.Core.Optimization.UndervoltLadder.AfterCrash(_services.Settings);
+                    _services.SaveSettings();
+                }
                 _ = Task.Run(client.ClearUndervolt);
                 if (undervoltNote is not null) _services.Log.Write(undervoltNote);
             }

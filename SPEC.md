@@ -479,7 +479,7 @@ Card: `VOTING_CARD.html` (root) and `.claude/VOTING_CARD.md`; the Gold Standard 
 - Not built: per-session deny (D1: later), reading or writing ZeroHook's files, the game-page row (L2). Reused existing GitHub host allow-list; the download loop is a copy of the AMD NR one, not a shared helper.
 - Unconfirmed on device: catalogue names, `Process.Modules` on 32-bit games, `GetAccessControl` on RTSS files, ZeroHook's own admin prompt and its asset digest being published.
 
-## 21. Per-game AMD undervolt (Curve Optimizer) profiles: audit and vote (requested 2026-12-09; **vote pending**)
+## 21. Per-game AMD undervolt (Curve Optimizer) profiles: audit and vote (requested 2026-12-09; **vote recorded: A**)
 Preview: `PREVIEW.html` (root). Rules: `.claude/rules/amd-undervolt.md`. Map: `ARCHITECTURE.md`. No application code until the vote is recorded.
 
 **Audit (read-only, from source):**
@@ -504,7 +504,7 @@ Preview: `PREVIEW.html` (root). Rules: `.claude/rules/amd-undervolt.md`. Map: `A
 | Stop hook `dotnet test \| head -50 \|\| exit 2` | **Kept the existing one** | `head` exits 0, so `\|\| exit 2` never fires. The current hook keeps the test exit code. Deny rules for `node_modules`, `dist`, `build`, `*.lock` are already set. |
 
 ### 21.1 Scope vote
-- [ ] **A. Per-game delta (recommended):** `Game.UndervoltCurrent`, `Game.UndervoltRecommended`, `Game.UndervoltBaselineSaved`; pure `UndervoltProfile` in `Core/Optimization` (clamp -30..0, recommended, apply, save, per-game crash back-off); session uses the game's value over the global one; "Undervolt" card on the game page with slider, mV estimate, Apply Recommended, Save as game baseline. Reuse the crash marker, RyzenAdj CLI, ETW 1% low and A/B benchmark.
+- [x] **A. Per-game delta (recommended):** `Game.UndervoltCurrent`, `Game.UndervoltRecommended`, `Game.UndervoltBaselineSaved`; pure `UndervoltProfile` in `Core/Optimization` (clamp -30..0, recommended, apply, save, per-game crash back-off); session uses the game's value over the global one; "Undervolt" card on the game page with slider, mV estimate, Apply Recommended, Save as game baseline. Reuse the crash marker, RyzenAdj CLI, ETW 1% low and A/B benchmark.
 - [ ] **B. A plus a `ryzenadj.dll` binding:** only after the header names are verified on the shipped release. Not recommended: same result, more native risk.
 - [ ] **C. No change:** keep the global ladder.
 
@@ -523,3 +523,11 @@ Preview: `PREVIEW.html` (root). Rules: `.claude/rules/amd-undervolt.md`. Map: `A
 
 ### 21.4 Not planned
 `ryzenadj.dll` (unless B), PresentMon, a bundled stress tester, a fixed 7-35 W clamp, Peace/spatial audio, new `Services` folders, new nav page.
+
+### 21.5 Built (2026-12-09, vote A)
+- `Core/Optimization/UndervoltProfile` (`Clamp` -30..0, `TierFor`, `Recommended`, `ApplyRecommended`, `SaveBaseline`, `Effective`, `AfterCrash`, `EstimateMv`, marker format). Tests first in `UndervoltProfileTests` (776 Core tests pass).
+- `Game.UndervoltCurrent` / `UndervoltRecommended` / `UndervoltBaselineSet`. A game's own value works even when the global undervolt is off; it still needs an APU and RyzenAdj.
+- Crash marker now `offset|gameId` (old `offset` still parsed). Start-up recovery backs off that game's value and clears its baseline; with no game it uses the global ladder. A game's own value does not step the global ladder after a clean session.
+- Game page card (APUs only): slider, readout with mV estimate, "Apply recommended (N)", "Save as game baseline", "Use my global setting". Slider binding delayed 400 ms (debounced save). No new nav page.
+- Not built: `ryzenadj.dll`, PresentMon graph, stress-test button, 7-35 W clamp (see §21 audit).
+- Unconfirmed on device: `--set-coall` acceptance per APU, the 3 mV per count figure, the tier table, slider layout at 150-200 % scale.

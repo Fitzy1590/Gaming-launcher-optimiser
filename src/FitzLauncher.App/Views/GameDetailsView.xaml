@@ -342,6 +342,21 @@
                     <TextBlock Text="{Binding AutoTdpText}" Style="{StaticResource Wrap}" FontSize="12" Margin="0,4,0,0" />
                 </StackPanel>
 
+                <!-- Undervolt (APUs, SPEC §21) -->
+                <StackPanel Visibility="{Binding ShowPower, Converter={StaticResource Vis}}">
+                    <TextBlock Text="Undervolt (Curve Optimizer)" Style="{StaticResource H2}" Margin="0,24,0,8" />
+                    <TextBlock Text="{Binding UndervoltReadout}" Style="{StaticResource Figure}" />
+                    <Slider Minimum="-30" Maximum="0" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="5" MinHeight="44"
+                            Value="{Binding UndervoltValue, Delay=400}" AutomationProperties.Name="Curve Optimizer offset" />
+                    <WrapPanel>
+                        <Button Content="{Binding ApplyRecommendedText}" Style="{StaticResource PrimaryButton}" Command="{Binding ApplyRecommendedUndervoltCommand}" />
+                        <Button Content="Save as game baseline" Style="{StaticResource GhostButton}" Command="{Binding SaveUndervoltBaselineCommand}" Margin="8,0,0,0" />
+                        <Button Content="Use my global setting" Style="{StaticResource GhostButton}" Command="{Binding UseGlobalUndervoltCommand}" Margin="8,0,0,0" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding UndervoltSourceText}" Style="{StaticResource Wrap}" FontSize="12" Margin="0,4,0,0" />
+                    <TextBlock Text="Applied while the game runs and reset afterwards. If the PC crashes with it active, the launcher backs this game off a step." Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0" />
+                </StackPanel>
+
                 <!-- Telemetry tuner -->
                 <StackPanel>
                     <TextBlock Text="Telemetry tuner" Style="{StaticResource H2}" Margin="0,24,0,8" />

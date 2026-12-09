@@ -134,9 +134,10 @@ public sealed partial class RyzenAdjClient(string exePath, AppPaths paths)
     /// All-core Curve Optimizer offset (negative = undervolt). A marker file is written first, so if the
     /// PC crashes or freezes before it's cleared, the next start knows and backs the offset off.
     /// </summary>
-    public bool ApplyUndervolt(int offset)
+    public bool ApplyUndervolt(int offset, Guid? gameId = null)
     {
-        File.WriteAllText(UndervoltMarker, offset.ToString(CultureInfo.InvariantCulture));
+        offset = FitzLauncher.Core.Optimization.UndervoltProfile.Clamp(offset);
+        File.WriteAllText(UndervoltMarker, FitzLauncher.Core.Optimization.UndervoltProfile.FormatMarker(offset, gameId));
         return Run($"--set-coall={FitzLauncher.Core.Optimization.UndervoltLadder.Encode(offset)}").code == 0;
     }
 
@@ -148,6 +149,13 @@ public sealed partial class RyzenAdjClient(string exePath, AppPaths paths)
 
     /// <summary>True when the last undervolted session never finished (crash, freeze, power loss).</summary>
     public bool UndervoltCrashedLastTime() => File.Exists(UndervoltMarker);
+
+    /// <summary>The game whose own undervolt was active when the marker was left (null: the global ladder, or an old marker).</summary>
+    public Guid? UndervoltMarkerGameId()
+    {
+        try { return FitzLauncher.Core.Optimization.UndervoltProfile.ParseMarker(File.ReadAllText(UndervoltMarker)).GameId; }
+        catch (IOException) { return null; }
+    }
 
     public void ClearCrashMarker()
     {

@@ -342,7 +342,7 @@ public sealed class GameSession(
         lock (_capLock)
         {
             if (RyzenAdj is not null && _livePower is { } w) RyzenAdj.Apply(w, PowerMaxWatts);
-            if (RyzenAdj is not null && UndervoltApplied && UndervoltOffset is { } uv) RyzenAdj.ApplyUndervolt(uv);
+            if (RyzenAdj is not null && UndervoltApplied && UndervoltOffset is { } uv) RyzenAdj.ApplyUndervolt(uv, game.Id);
             if (_rtss is not null && (_guard?.CurrentCap ?? Cap) is { } cap) { _rtss.ReloadProfile(_renderExe); _rtss.SetFramerateLimit(_renderExe, cap); }
             Note("Settings restored after sleep");
         }
@@ -624,7 +624,7 @@ public sealed class GameSession(
         // ---------------------------------------------------------------- Curve Optimizer undervolt
         if (RyzenAdj is not null && UndervoltOffset is { } uvOffset and < 0)
         {
-            UndervoltApplied = RyzenAdj.ApplyUndervolt(uvOffset);
+            UndervoltApplied = RyzenAdj.ApplyUndervolt(uvOffset, game.Id);
             Status?.Invoke(UndervoltApplied ? $"Undervolt {uvOffset} (Curve Optimizer)" : "Couldn't apply the undervolt; this APU or BIOS may not allow it");
             if (!UndervoltApplied) RyzenAdj.ClearCrashMarker();
         }
