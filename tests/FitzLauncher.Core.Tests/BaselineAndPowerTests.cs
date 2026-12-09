@@ -137,3 +137,48 @@ public class SetupSnapshotTests
         Assert.Same(snap, BaselinePicker.Pick([s], 60, null)!.Setup);
     }
 }
+
+public class SetupSnapshotGuardUpscalerTests
+{
+    private static FitzLauncher.Core.Models.AppliedChange OptiLedger() => new()
+    {
+        TweakId = "optiscaler",
+        Action = new FitzLauncher.Core.Models.IniSetAction { Key = "QualityRatioPerformance" },
+    };
+
+    [Fact]
+    public void Guard_TurnedOn_NeverOff()
+    {
+        var snap = new SetupSnapshot { GuardEnabled = true, GuardLive = true };
+        var off = new ResourceGuardOptions { Enabled = false, LiveGuard = false };
+        var lines = snap.ApplyTo(new FitzLauncher.Core.Models.Game(), off);
+        Assert.True(off.Enabled && off.LiveGuard);
+        Assert.Contains("resource guard: on", lines);
+
+        var on = new ResourceGuardOptions { Enabled = true, LiveGuard = true };
+        new SetupSnapshot { GuardEnabled = false, GuardLive = false }.ApplyTo(new FitzLauncher.Core.Models.Game(), on);
+        Assert.True(on.Enabled && on.LiveGuard);
+    }
+
+    [Fact]
+    public void Upscaler_Difference_IsAdviceOnly()
+    {
+        var game = new FitzLauncher.Core.Models.Game();
+        var lines = new SetupSnapshot { Upscaler = "OptiScaler", UpscalerMode = "Performance (2x)" }.ApplyTo(game, null);
+        Assert.Contains(lines, l => l.Contains("install it on the game page"));
+        Assert.Empty(game.AppliedChanges);
+    }
+
+    [Fact]
+    public void Upscaler_Capture_ReadsLedger()
+    {
+        var game = new FitzLauncher.Core.Models.Game();
+        game.AppliedChanges.Add(OptiLedger());
+        Assert.Equal("OptiScaler", SetupSnapshot.Capture(game).Upscaler);
+        Assert.Equal("None", SetupSnapshot.Capture(new FitzLauncher.Core.Models.Game()).Upscaler);
+    }
+
+    [Fact]
+    public void OldSnapshot_WithoutGuardOrUpscaler_ChangesNothing() =>
+        Assert.Empty(new SetupSnapshot().ApplyTo(new FitzLauncher.Core.Models.Game(), new ResourceGuardOptions()));
+}
