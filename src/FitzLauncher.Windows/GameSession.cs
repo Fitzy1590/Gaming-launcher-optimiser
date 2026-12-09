@@ -663,7 +663,7 @@ public sealed class GameSession(
                 Toast = a => Alert?.Invoke(a),
                 Log = line => Trace?.Invoke(line),
             };
-            telemetry = new ClosedLoopSession(ClosedLoop, hooks, new ClosedLoopApplier(paths, hooks, telemetryResources, cpuTopology), () => fps.Error);
+            telemetry = new ClosedLoopSession(ClosedLoop, hooks, new ClosedLoopApplier(paths, hooks, telemetryResources, cpuTopology, settings.GameMode.NeverCloseProcesses), () => fps.Error);
             telemetry.Updated += snap => ClosedLoopUpdated?.Invoke(snap);
             fps.SetFrameListener(telemetry.OnFrame);
             _telemetry = telemetry;
@@ -737,7 +737,7 @@ public sealed class GameSession(
         (string? Name, double Cpu) guardTop = (null, 0);
         var guardStutters = 0;
         double? guardTemp = null;
-        var limiter = settings.BackgroundLimiter && resGuard is null ? new BackgroundLimiter() : null;
+        var limiter = settings.BackgroundLimiter && resGuard is null ? new BackgroundLimiter { NeverTouch = settings.GameMode.NeverCloseProcesses } : null;
         if (limiter is not null) limiter.Throttled += msg => Status?.Invoke(msg);
         var idleGov = settings.AdaptiveCap && rtss is not null ? new IdleCapGovernor(settings.AdaptiveIdleSeconds, settings.AdaptiveIdleCap) : null;
         var idleCapUsed = false;
@@ -1027,6 +1027,7 @@ public sealed class GameSession(
         summary.PowerWatts = _auto is { } done && !_autoSimulated ? (int)Math.Round(done.AverageLimit) : powerSet ? LearnedWatts ?? PowerWatts : null; // the lowest that held, when tuned live
         summary.LimiterMode = LimiterMode;
         summary.Setup = SetupSnapshot.Capture(game, settings.ResourceGuard);
+        summary.Setup.GuardSteps = [.. ResourceLaunchApplied.Select(a => ResourceMemory.ActionKey(a.App.Name, a.Action)).Distinct().Order()];
         summary.AsleepSeconds = Math.Round(_sleep.Asleep.TotalSeconds);
 
         // Stutter detective: match each spike with what the PC was doing at that moment.

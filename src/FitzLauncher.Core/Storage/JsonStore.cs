@@ -26,17 +26,46 @@ public static class Json
         {
             // Keep the broken file for inspection rather than silently losing the user's library.
             File.Copy(path, path + ".corrupt-" + DateTime.Now.ToString("yyyyMMddHHmmss"), overwrite: true);
-            return null;
+            return LoadBackup<T>(path);
         }
     }
 
-    /// <summary>Write-to-temp then rename, so a crash mid-save never leaves a truncated file.</summary>
-    public static void Save<T>(string path, T value)
+    /// <summary>The previous good copy kept by <see cref="Save{T}"/> with keepBackup, or null if there is none or it is broken too.</summary>
+    private static T? LoadBackup<T>(string path) where T : class
+    {
+        var bak = path + ".bak";
+        if (!File.Exists(bak)) return null;
+        try
+        {
+            using var fs = File.OpenRead(bak);
+            return JsonSerializer.Deserialize<T>(fs, Options);
+        }
+        catch (Exception e) when (e is JsonException or IOException) { return null; }
+    }
+
+    /// <summary>
+    /// Write-to-temp, flush to disk, then replace, so a crash or power loss mid-save never leaves a truncated file.
+    /// With <paramref name="keepBackup"/> the file being replaced is kept as <c>.bak</c>, which <see cref="Load{T}"/> falls back to.
+    /// </summary>
+    public static void Save<T>(string path, T value, bool keepBackup = false)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var tmp = path + ".tmp";
-        using (var fs = File.Create(tmp)) JsonSerializer.Serialize(fs, value, Options);
-        File.Move(tmp, path, overwrite: true);
+        try
+        {
+            using (var fs = File.Create(tmp))
+            {
+                JsonSerializer.Serialize(fs, value, Options);
+                fs.Flush(flushToDisk: true);
+            }
+            if (keepBackup && File.Exists(path)) File.Replace(tmp, path, path + ".bak");
+            else File.Move(tmp, path, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            try { File.Delete(tmp); } catch (Exception d) when (d is IOException or UnauthorizedAccessException) { }
+            throw;
+        }
     }
 }
 

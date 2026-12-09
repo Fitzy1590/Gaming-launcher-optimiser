@@ -154,7 +154,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (error.Length > 0) { UpdateText = error; return; }
             UpdateText = "Restarting…";
             _s.SaveLibrary();
-            _s.SaveSettings();
+            _s.FlushSettings();
             Application.Current.Shutdown();
         }
         catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException or TaskCanceledException)

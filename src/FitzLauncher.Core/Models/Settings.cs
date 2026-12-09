@@ -4,6 +4,9 @@ public sealed class LauncherSettings
 {
     public static readonly int[] FpsTargets = [90, 100, 110, 117, 141];
 
+    /// <summary>Settings file format. 0 = written before versions existed. See <c>SettingsMigrator</c>.</summary>
+    public int Version { get; set; }
+
     public int DefaultFpsTarget { get; set; } = 117;
 
     public GameModeOptions GameMode { get; set; } = new();

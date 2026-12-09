@@ -15,6 +15,9 @@ public sealed class BackgroundLimiter
 
     public event Action<string>? Throttled;
 
+    /// <summary>The shared never-touch list: apps on it are never throttled. Read live, so edits in Settings apply at once.</summary>
+    public IReadOnlyList<string> NeverTouch { get; init; } = [];
+
     /// <summary>The busiest non-game process at the last sample (for the stutter detective).</summary>
     public (string? Name, double Cpu) LastTop { get; private set; }
 
@@ -45,7 +48,8 @@ public sealed class BackgroundLimiter
         var game = new HashSet<int>(gamePids);
         LastTop = usage.Where(kv => !game.Contains(kv.Key) && kv.Value.Item1 is not ("Idle" or "System")).Select(kv => (kv.Value.Item1, kv.Value.Item2))
             .DefaultIfEmpty((null!, 0)).MaxBy(x => x.Item2);
-        var (throttle, release) = _detector.Update(usage, game);
+        var eligible = usage.Where(kv => !BackgroundWhitelist.IsListed(NeverTouch, kv.Value.Item1)).ToDictionary(kv => kv.Key, kv => kv.Value);
+        var (throttle, release) = _detector.Update(eligible, game);
         foreach (var pid in throttle)
         {
             try

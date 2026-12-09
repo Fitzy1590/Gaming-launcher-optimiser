@@ -22,10 +22,19 @@ public sealed class SetupSnapshot
     /// <summary>Resource guard switches the session ran with. Global settings, so they are only ever turned on, never off, when restored. Null = not recorded.</summary>
     public bool? GuardEnabled { get; set; }
     public bool? GuardLive { get; set; }
+    /// <summary>What the guard did to other apps at this session's launch ("app|Action"). Shown as a note; the guard itself re-learns what helps.</summary>
+    public List<string> GuardSteps { get; set; } = [];
 
     /// <summary>"None", "OptiScaler" or "AMD NR" as installed in the game; null = not recorded. Restoring it needs a download, so it is advice only.</summary>
     public string? Upscaler { get; set; }
     public string? UpscalerMode { get; set; }
+
+    private static string Describe(string step)
+    {
+        var parts = step.Split('|');
+        return parts.Length == 2 && Enum.TryParse<FreeAction>(parts[1], out var a)
+            ? $"{ResourcePlanner.Verb(a).ToLowerInvariant()} {parts[0]}" : step;
+    }
 
     public static string UpscalerKind(IEnumerable<AppliedChange> ledger) =>
         OptiScalerStatus.IsAmdNr(ledger) ? "AMD NR" : OptiScalerStatus.IsInstalled(ledger) ? "OptiScaler" : "None";
@@ -51,6 +60,7 @@ public sealed class SetupSnapshot
             if (GuardEnabled == true && !guard.Enabled) { guard.Enabled = true; changed.Add("resource guard: on"); }
             if (GuardEnabled == true && GuardLive == true && !guard.LiveGuard) { guard.LiveGuard = true; changed.Add("live resource guard: on"); }
         }
+        if (GuardSteps.Count > 0) changed.Add("that session's resource guard steps: " + string.Join(", ", GuardSteps.Select(Describe)));
         var now = UpscalerKind(g.AppliedChanges);
         if (Upscaler is { } u && u != now)
             changed.Add(u == "None" ? $"that session ran without {now}: remove it on the game page to match"

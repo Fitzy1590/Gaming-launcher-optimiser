@@ -182,3 +182,18 @@ public class SetupSnapshotGuardUpscalerTests
     public void OldSnapshot_WithoutGuardOrUpscaler_ChangesNothing() =>
         Assert.Empty(new SetupSnapshot().ApplyTo(new FitzLauncher.Core.Models.Game(), new ResourceGuardOptions()));
 }
+
+public class SetupSnapshotGuardStepsTests
+{
+    [Fact]
+    public void GuardSteps_ShownInPlainEnglish()
+    {
+        var snap = new SetupSnapshot { GuardSteps = ["chrome|Restrain", "onedrive|Pause"] };
+        var lines = snap.ApplyTo(new FitzLauncher.Core.Models.Game(), null);
+        Assert.Contains(lines, l => l.Contains("holding back chrome") && l.Contains("pausing onedrive"));
+    }
+
+    [Fact]
+    public void NoSteps_NoLine() =>
+        Assert.DoesNotContain(new SetupSnapshot().ApplyTo(new FitzLauncher.Core.Models.Game(), null), l => l.Contains("guard steps"));
+}
