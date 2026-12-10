@@ -138,7 +138,9 @@ public sealed partial class RyzenAdjClient(string exePath, AppPaths paths)
     {
         offset = FitzLauncher.Core.Optimization.UndervoltProfile.Clamp(offset);
         File.WriteAllText(UndervoltMarker, FitzLauncher.Core.Optimization.UndervoltProfile.FormatMarker(offset, gameId));
-        return Run($"--set-coall={FitzLauncher.Core.Optimization.UndervoltLadder.Encode(offset)}").code == 0;
+        var r = Run($"--set-coall={FitzLauncher.Core.Optimization.UndervoltLadder.Encode(offset)}");
+        LastError = r.code == 0 ? "" : $"exit {r.code} {Trim(r.output)}";
+        return r.code == 0;
     }
 
     public void ClearUndervolt()
