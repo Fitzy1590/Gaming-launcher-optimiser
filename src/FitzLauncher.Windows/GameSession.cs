@@ -625,7 +625,7 @@ public sealed class GameSession(
         if (RyzenAdj is not null && UndervoltOffset is { } uvOffset and < 0)
         {
             UndervoltApplied = RyzenAdj.ApplyUndervolt(uvOffset, game.Id);
-            Status?.Invoke(UndervoltApplied ? $"Undervolt {uvOffset} (Curve Optimizer)" : "Couldn't apply the undervolt; this APU or BIOS may not allow it");
+            Status?.Invoke(UndervoltApplied ? $"Undervolt {uvOffset} (Curve Optimizer)" : "Couldn't apply the undervolt; this APU or BIOS may not allow it" + (RyzenAdj.LastError is { Length: > 0 } uvError ? $". RyzenAdj said: {uvError}" : ""));
             if (!UndervoltApplied) RyzenAdj.ClearCrashMarker();
         }
         if (settings.ThermalGuard.Enabled && game.ThermalGuard && rtss is null && game.FpsTarget is not null)
