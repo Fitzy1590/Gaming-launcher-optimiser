@@ -87,6 +87,14 @@ public sealed class AutoTdpGovernor
     // (5-6 Dec 2026): 52 W held 62-74 FPS for 10 minutes; at 88 °C+ the game ran 82 FPS at 52 W, 89 at 56 W, 95 at 60 W, and 16 raises made at
     // 84 °C+ were never followed by a collapse. So a real reading more than this far under the trigger, with FPS not collapsing, may still climb 5 W when the average (not just the 1% low) is short and no heat cut is under way or within the last 5 minutes.
     private const double WarmRaiseMarginC = 2;
+    // From a real log (Witcher 3, 100 FPS cap, trigger 95 °C, 11 Dec 2026): at 89-90 °C with the average on the cap and a 1% low of 85, it raised
+    // 49 → 54 → 59 → 61 W for the 1% low, then cut 12 W back as hitching. Extra watts for a hitch only add heat, so none within this far of the trigger.
+    private const double HitchWarmMarginC = 6;
+    // From the same log: +8 W at 84 °C, then +8 W again 4 s later, took the chip 84 → 90 °C in 6 s. Within this far of the trigger a raise is at most 5 W.
+    private const double GentleStepMarginC = 12;
+    // From the same log: heat at 65 W, ceiling 60 W after cooling, the climb reached 59-61 W and overheated again, six times in 12 minutes.
+    // If the heat began at (within this far of) the ceiling, the ceiling itself was too high, so the next one is this much lower.
+    private const int ReheatNearCeilingW = 2, ReheatBackoffW = 3;
     // A draw that fell under this share of the last minute's peak while the average still holds the target is a load or a transition, not an
     // under-reporting sensor: no test raise. From a real log: 57 → 23 W during a load, "tested" +5 W, taken back 8 s later as hitching.
     private const double DrawCollapseFraction = 0.60;
@@ -273,10 +281,13 @@ public sealed class AutoTdpGovernor
             // Cooled down: don't climb straight back to the power that heated it. But the ceiling follows where the heat started (a little
             // under it), not where the cuts ended: "+4 W above the 26 W floor" held a cool chip at 30 W for 4 minutes at 90 FPS.
             _hotEpisode = false;
+            var reheated = now < _coolCeilingUntil && _hotStart >= _coolCeiling - ReheatNearCeilingW;
             // A second warm-up soon after (inside the window) starts from the cut-down limit, so it must not lower the ceiling the first one set.
             // From a real log: heat at 49 W was cut to 26 W, a brief re-warm at 26 W set the ceiling to 29-30 W, held for minutes at 67 °C and 70 FPS.
             var ceilingAfter = Math.Min(_max, Math.Max(Current + 4, _hotStart - 5));
-            _coolCeiling = now < _coolCeilingUntil ? Math.Max(_coolCeiling, ceilingAfter) : ceilingAfter;
+            _coolCeiling = now < _coolCeilingUntil
+                ? (reheated ? Math.Min(_max, Math.Max(Current + 4, _coolCeiling - ReheatBackoffW)) : Math.Max(_coolCeiling, ceilingAfter))
+                : ceilingAfter;
             _coolCeilingUntil = now.AddMinutes(5);
         }
 
@@ -316,6 +327,8 @@ public sealed class AutoTdpGovernor
         if (distress)
         {
             _healthySince = null;
+            if (!_simulated && temp > 0 && s.Fps >= _target * HitchAvg && smooth >= _trigger - HitchWarmMarginC)
+                return Note($"the 1% low dipped but the average is on target and the chip is at {smooth:0} °C: not adding power for a hitch");
             if ((s.ThermalHold && !deepCool) || (warm && !severe && !(temp > 0 && !collapsing && s.Fps < _target * AvgFloor && !_hotEpisode && now >= _coolCeilingUntil && smooth < _trigger - WarmRaiseMarginC))) return Note("dipping, but it's warm: not adding power");
             if (warm && temp >= _trigger - CollapseWarmMarginC && collapsing) return Note($"FPS fell to {s.Fps:0} with the chip at {temp:0} °C: that's heat, not a power shortage, so no extra power");
             if (!binding)
@@ -405,7 +418,7 @@ public sealed class AutoTdpGovernor
         if (_simulated) return 5;
         if (s.TempC is { } tc && tc >= _trigger - 5) return 5;   // warm: climb gently
         if (s.Fps < _target * 0.70) return 10;
-        return s.LowFps < _target * 0.80 ? 8 : 5;
+        return s.LowFps < _target * 0.80 && !(s.TempC is { } hc && hc >= _trigger - GentleStepMarginC) ? 8 : 5;
     }
 
     /// <summary>Extra watts didn't help: go back, and hold off asking again for 30, 60, then 120 s (retried soon, never parked for minutes).</summary>
