@@ -199,14 +199,14 @@ public class AutoTdpTests
     [Fact]
     public void AHitchAtTheCapThatComesBackJustAsDeepAfterARaiseGivesTheWattsBack()
     {
-        // From a real Witcher 3 log (100 FPS cap, trigger 87 °C): 1% low 47 with the average on the cap raised 49 → 57 W. Six seconds later
+        // From a real Witcher 3 log (100 FPS cap, trigger 87 °C; the raise itself was at 81.8 °C, now refused and gentler, so 73 °C here): 1% low 47 with the average on the cap raised 49 → 57 W. Six seconds later
         // the hitch had passed by itself (1% low 89), which counted as "helped"; 14 s after the raise it dipped to 49 again at 57 W,
         // the CPU went to 95 °C and the thermal guard took the cap down to 80. The same pattern came before 10 of 13 heat spikes.
         var g = new AutoTdpGovernor(100, 25, 60, startWatts: 49, thermalTriggerC: 87);
         var t = 0;
-        for (; t < 30; t += 2) g.Update(new AutoTdpSample(600, 100, 92, 49, TempC: 81), T0.AddSeconds(t));
+        for (; t < 30; t += 2) g.Update(new AutoTdpSample(600, 100, 92, 49, TempC: 73), T0.AddSeconds(t));
         Assert.Equal(49, g.Current);
-        Assert.Equal(57, g.Update(new AutoTdpSample(600, 100, 47.0, 49, TempC: 81.8), T0.AddSeconds(t))?.Watts); t += 2;   // the raise in the log
+        Assert.Equal(57, g.Update(new AutoTdpSample(600, 100, 47.0, 49, TempC: 73.8), T0.AddSeconds(t))?.Watts); t += 2;   // the raise in the log
         // At 57 W, as logged: the hitch passes, then comes back as deep as before.
         foreach (var (low, temp) in new[] { (47.0, 83.0), (81.6, 83), (88.8, 83), (92.0, 83), (91.0, 85), (61.2, 85), (49.1, 92) })
         {
@@ -773,6 +773,48 @@ public class AutoTdpTests
             g.Update(new AutoTdpSample(600, 56, 28, g.Current, 75), T0.AddSeconds(t)); // cooled to 75 °C, new scene needs more than the limit
             Assert.True(g.Current >= atCooling, $"cut to {g.Current} W at 75 °C on a stale heat average");
         }
+    }
+
+    [Fact]
+    public void AHitchRaiseIsNotMadeWhileTheChipIsNearTheTrigger()
+    {
+        // From a real session log (Witcher 3, 100 FPS cap, trigger 95 °C, 11 Dec 2026): at 49 W the average sat on the cap with a 1% low of 85 and
+        // the chip at 89-90 °C. It raised 49 → 54 → 59 → 61 W for the 1% low, then cut 12 W back as "hitching, not a power shortage"; the chip
+        // reached 92-93 °C in between. Extra watts for a hitch only add heat once the chip is close to the trigger.
+        var g = new AutoTdpGovernor(100, 25, 75, startWatts: 49, thermalTriggerC: 95);
+        g.Update(new AutoTdpSample(600, 100, 84.7, 49, 89), T0);
+        Assert.Equal(49, g.Current);
+    }
+
+    [Fact]
+    public void ALowOnlyRaiseNearTheTriggerIsGentle()
+    {
+        // From the same log: at 45 W and 84 °C the average was 98 and the 1% low 66, so it raised +8 W, then +8 W again 4 s later, to 61 W.
+        // The chip went 84 → 90 °C in 6 s. Near the trigger a raise is 5 W, so the first one can be judged before the next.
+        var g = new AutoTdpGovernor(100, 25, 75, startWatts: 45, thermalTriggerC: 95);
+        g.Update(new AutoTdpSample(600, 97.6, 66.5, 45, 84), T0);
+        Assert.Equal(50, g.Current);
+    }
+
+    [Fact]
+    public void AfterReheatingAtTheCeilingTheNextCeilingIsLower()
+    {
+        // From the same log: heat at 65 W cut it to 45 W; after cooling the ceiling was 60 W; the climb went back to 59-61 W and the chip hit 95 °C
+        // again, six times in 12 minutes. A climb that reached the ceiling and overheated again means the ceiling itself was too high.
+        var g = new AutoTdpGovernor(Target, 25, 75, startWatts: 65, thermalTriggerC: 95);
+        double t = 0;
+        void Feed(double seconds, double needed, double temp)
+        {
+            for (var end = t + seconds; t < end; t += 2) g.Update(Plant(g.Current, needed) with { TempC = temp }, T0.AddSeconds(t));
+        }
+        Feed(60, 50, 97);   // hot at 65 W: cut towards 53 W
+        Feed(40, 50, 80);   // cooled: the ceiling is set from where the heat started
+        Feed(120, 80, 84);  // the scene needs more: climbs to the ceiling
+        var first = g.Current;
+        Feed(60, 50, 97);   // hot again at the ceiling
+        Feed(40, 50, 80);   // cooled again
+        Feed(120, 80, 84);  // the same scene again: climbs
+        Assert.True(g.Current < first, $"the second climb went to {g.Current} W, the first to {first} W");
     }
 
     [Fact]
