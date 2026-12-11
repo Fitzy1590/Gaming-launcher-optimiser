@@ -331,6 +331,10 @@ public sealed class AutoTdpGovernor
                 return Note($"the 1% low dipped but the average is on target and the chip is at {smooth:0} °C: not adding power for a hitch");
             if ((s.ThermalHold && !deepCool) || (warm && !severe && !(temp > 0 && !collapsing && s.Fps < _target * AvgFloor && !_hotEpisode && now >= _coolCeilingUntil && smooth < _trigger - WarmRaiseMarginC))) return Note("dipping, but it's warm: not adding power");
             if (warm && temp >= _trigger - CollapseWarmMarginC && collapsing) return Note($"FPS fell to {s.Fps:0} with the chip at {temp:0} °C: that's heat, not a power shortage, so no extra power");
+            // From a real log (Witcher 3, 12 Dec 2026): FPS sat near 27 at start-up with the GPU 1-8% busy and it raised 56 → 75 W; the game recovered
+            // by itself and the extra watts later ran the chip to 95 °C. A collapse with the GPU this idle is a stall, so no extra power.
+            if (!_simulated && collapsing && s.GpuLoad is < StallGpuLoadPct)
+                return Note($"FPS fell to {s.Fps:0} with the GPU only {s.GpuLoad:0}% busy: that's a load or stall, not a power shortage, so no extra power");
             if (!binding)
             {
                 var cap = Math.Min(_max, ceiling);
