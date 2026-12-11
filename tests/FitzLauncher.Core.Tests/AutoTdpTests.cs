@@ -492,6 +492,27 @@ public class AutoTdpTests
     }
 
     [Fact]
+    public void AFpsCollapseWithTheGpuNearlyIdleDoesNotRaisePower()
+    {
+        // From a real session log (Witcher 3, 100 FPS cap, 56-75 W, 12 Dec 2026): FPS sat near 27 for 20 s at start-up with the GPU 1-8% busy
+        // and it raised 56 -> 61 -> 66 -> 75 W; the game recovered by itself and the extra watts then ran the chip to 95 °C.
+        var g = new AutoTdpGovernor(100, 25, 75, startWatts: 56, thermalTriggerC: 95);
+        var rows = new (int t, int frames, double fps, double low, double drawn, double temp, double gpu)[]
+        {
+            (14, 460, 76.3, 26.0, 34.9, 92, 1), (15, 372, 65.6, 25.8, 39.5, 90, 1), (16, 306, 51.3, 25.8, 46.1, 91, 1), (17, 218, 40.6, 22.2, 53.6, 92, 8),
+            (18, 180, 30.2, 22.2, 50.1, 91, 8), (19, 162, 26.7, 26.1, 52.2, 93, 8), (20, 161, 26.8, 26.2, 55.0, 93, 8), (21, 171, 26.7, 24.1, 48.5, 93, 8),
+            (22, 163, 26.7, 24.1, 57.1, 94, 2), (23, 179, 26.7, 24.1, 57.0, 94, 2), (24, 162, 26.7, 24.1, 57.8, 94, 2), (25, 160, 26.8, 24.1, 55.5, 95, 2),
+            (26, 164, 26.8, 25.6, 45.0, 94, 2), (27, 154, 26.9, 26.4, 44.0, 93, 3), (28, 159, 26.9, 26.5, 43.3, 93, 3), (29, 153, 26.9, 26.5, 43.6, 93, 3),
+            (30, 161, 26.9, 26.5, 46.6, 93, 3), (31, 163, 26.9, 26.1, 46.0, 94, 3), (32, 165, 27.3, 26.1, 47.2, 94, 4), (33, 171, 27.6, 26.1, 46.7, 94, 4),
+            (34, 172, 28.1, 26.1, 44.0, 94, 4), (35, 181, 28.5, 26.4, 46.1, 94, 4), (36, 177, 29.0, 26.4, 43.0, 93, 4), (38, 172, 29.6, 28.7, 41.0, 93, 3),
+            (39, 172, 29.7, 28.7, 65.1, 90, 3), (40, 204, 33.6, 28.3, 71.3, 88, 3), (41, 286, 46.8, 28.3, 65.3, 88, 3), (42, 363, 59.6, 28.7, 66.0, 86, 3),
+        };
+        foreach (var r in rows)
+            g.Update(new AutoTdpSample(r.frames, r.fps, r.low, r.drawn, TempC: r.temp, GpuLoad: r.gpu), T0.AddSeconds(r.t));
+        Assert.Equal(56, g.Current);
+    }
+
+    [Fact]
     public void AFpsCollapseWithTheGpuBusyStillCutsHard()
     {
         var g = new AutoTdpGovernor(100, 25, 70, startWatts: 45, thermalTriggerC: 85);
