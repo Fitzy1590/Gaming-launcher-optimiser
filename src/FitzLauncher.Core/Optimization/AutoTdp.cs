@@ -89,7 +89,17 @@ public sealed class AutoTdpGovernor
     private const double WarmRaiseMarginC = 2;
     // From a real log (Witcher 3, 100 FPS cap, trigger 95 °C, 11 Dec 2026): at 89-90 °C with the average on the cap and a 1% low of 85, it raised
     // 49 → 54 → 59 → 61 W for the 1% low, then cut 12 W back as hitching. Extra watts for a hitch only add heat, so none within this far of the trigger.
-    private const double HitchWarmMarginC = 6;
+    private const double HitchWarmMarginC = 8;
+    // From real Witcher 3 logs (12 Dec 2026, trigger set to 95 °C): the chip's own firmware throttles at about 95 °C and holds FPS near 30 for
+    // 25-45 s until it has cooled to about 80 °C (three times in 3.9 hours; Windows' thermal counters stayed at "100 %, no throttle" throughout).
+    // A trigger at or above that point only starts cutting once the throttle has begun, so the governor never works to a trigger above this.
+    private const double MaxTriggerC = 92;
+    // From the same log: a raise made at 86 °C or more was followed by 95 °C within 30 s in 12 of 31 cases (6 % for a random moment at 86-94 °C),
+    // and the 16 s average read 3-6 °C under a chip that was climbing 0.5 °C a second. So raises are judged on the hotter of the average and the
+    // latest reading, and a chip that has climbed this far in the window counts as warm even before the average catches up.
+    private const double RisingC = 3;
+    // One degree under the firmware throttle: cut 5 W every 10 s here (the ordinary 3 W / 20 s cannot outrun a 0.5 °C/s climb).
+    private const double NearThrottleC = 94;
     // From the same log: +8 W at 84 °C, then +8 W again 4 s later, took the chip 84 → 90 °C in 6 s. Within this far of the trigger a raise is at most 5 W.
     private const double GentleStepMarginC = 12;
     // From the same log: heat at 65 W, ceiling 60 W after cooling, the climb reached 59-61 W and overheated again, six times in 12 minutes.
@@ -150,7 +160,7 @@ public sealed class AutoTdpGovernor
     public AutoTdpGovernor(int target, int minWatts, int maxWatts, int startWatts, bool simulated = false, double thermalTriggerC = 90, int? learnedTypical = null)
     {
         _knownTypical = learnedTypical;
-        (_target, _min, _max, _simulated, _trigger) = (target, minWatts, Math.Max(maxWatts, minWatts), simulated, thermalTriggerC);
+        (_target, _min, _max, _simulated, _trigger) = (target, minWatts, Math.Max(maxWatts, minWatts), simulated, Math.Min(thermalTriggerC, MaxTriggerC));
         Current = Math.Clamp(startWatts, _min, _max);
         _floor = _min;
         _ceiling = _max;
@@ -235,7 +245,10 @@ public sealed class AutoTdpGovernor
         var lowOnlyCollapse = collapsing && !severe && s.Fps >= _target * AvgFloor;
         var cooledNow = temp > 0 && temp < _trigger - CooledNowMarginC;
         var hot = temp > 0 && !cooledNow && (smooth >= _trigger || temp >= _trigger + 8 || (collapsing && (lowOnlyCollapse ? smooth : temp) >= _trigger - CollapseWarmMarginC));
-        var warm = temp > 0 && smooth >= _trigger - 5;
+        // The average lags a climb, so for raises the chip counts as as hot as its latest reading, or as warm if it has climbed RisingC in the window.
+        var heatNow = Math.Max(smooth, temp);
+        var rising = _temps.Count > 1 && temp - _temps.Peek().c >= RisingC && temp >= _trigger - 8;
+        var warm = temp > 0 && (heatNow >= _trigger - 5 || rising);
         // From a real log: the readings went blank at 92-96 °C and a missing temperature counted as "cool", so power was raised 42 → 60 W.
         // No reading after heat is treated as still warm for a few minutes; a real cool reading clears it.
         if (warm) _warmAt = now;
@@ -266,10 +279,11 @@ public sealed class AutoTdpGovernor
                 // The chip reacts to a cut over 20-30 s. Cutting every 12 s drove the limit from 47 W to 26 W in a log, long after the heat had
                 // already turned; so cuts are 20 s apart (12 s when very hot) and stay within 12 W of where the heat started unless it is very hot.
                 var veryHot = smooth >= _trigger + 6;
-                if ((now - _lastChange).TotalSeconds < (veryHot ? 12 : 20)) return null;
+                var nearThrottle = temp >= NearThrottleC;
+                if ((now - _lastChange).TotalSeconds < (veryHot ? 12 : nearThrottle ? 10 : 20)) return null;
                 var floor = veryHot ? _min : Math.Max(_min, _hotStart - HotCutSpanW);
                 if (Current <= floor) return Note($"{smooth:0} °C: already {_hotStart - Current} W below where the heat started, waiting for it to cool");
-                var next = Math.Max(floor, Current - (smooth >= _trigger + 4 ? 5 : 3));
+                var next = Math.Max(floor, Current - (smooth >= _trigger + 4 || nearThrottle ? 5 : 3));
                 var cut = Change(next, now, raised: false, $"{smooth:0} °C: lowering power to cool it, keeping the FPS target");
                 _healthySince = null;
                 return cut;
@@ -327,9 +341,9 @@ public sealed class AutoTdpGovernor
         if (distress)
         {
             _healthySince = null;
-            if (!_simulated && temp > 0 && s.Fps >= _target * HitchAvg && smooth >= _trigger - HitchWarmMarginC)
+            if (!_simulated && temp > 0 && s.Fps >= _target * HitchAvg && heatNow >= _trigger - HitchWarmMarginC)
                 return Note($"the 1% low dipped but the average is on target and the chip is at {smooth:0} °C: not adding power for a hitch");
-            if ((s.ThermalHold && !deepCool) || (warm && !severe && !(temp > 0 && !collapsing && s.Fps < _target * AvgFloor && !_hotEpisode && now >= _coolCeilingUntil && smooth < _trigger - WarmRaiseMarginC))) return Note("dipping, but it's warm: not adding power");
+            if ((s.ThermalHold && !deepCool) || (warm && !severe && !(temp > 0 && !collapsing && s.Fps < _target * AvgFloor && !_hotEpisode && now >= _coolCeilingUntil && heatNow < _trigger - WarmRaiseMarginC && !rising))) return Note("dipping, but it's warm: not adding power");
             if (warm && temp >= _trigger - CollapseWarmMarginC && collapsing) return Note($"FPS fell to {s.Fps:0} with the chip at {temp:0} °C: that's heat, not a power shortage, so no extra power");
             // From a real log (Witcher 3, 12 Dec 2026): FPS sat near 27 at start-up with the GPU 1-8% busy and it raised 56 → 75 W; the game recovered
             // by itself and the extra watts later ran the chip to 95 °C. A collapse with the GPU this idle is a stall, so no extra power.
