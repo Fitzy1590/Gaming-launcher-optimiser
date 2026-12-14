@@ -369,6 +369,7 @@ public sealed class GameSession(
 
     /// <summary>When the last CSV row was written: a long gap between rows means the whole system stalled (a freeze), which the sensor columns can't show.</summary>
     private DateTimeOffset? _autoCsvLastRow;
+    private DateTime _autoLastTick = DateTime.MinValue;
 
     private void WriteAutoCsv(DateTimeOffset start, int limit, AutoTdpSample s, AutoTdpDecision? d, int target, int? cap, double? cpuC = null, double? gpuC = null, double? watts = null, SensorReading? extra = null)
     {
@@ -376,7 +377,7 @@ public sealed class GameSession(
         {
             var gap = _autoCsvLastRow is { } prevRow ? (DateTimeOffset.Now - prevRow).TotalSeconds : 0;
             _autoCsvLastRow = DateTimeOffset.Now;
-            _autoCsv?.WriteLine(string.Join(',', ((DateTimeOffset.Now - start).TotalSeconds).ToString("0", System.Globalization.CultureInfo.InvariantCulture), limit, s.Frames,
+            _autoCsv?.WriteLine(string.Join(',', ((DateTimeOffset.Now - start).TotalSeconds).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), limit, s.Frames,
                 s.Fps.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), s.LowFps.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture),
                 s.DrawnWatts?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) ?? "", s.TempC?.ToString("0", System.Globalization.CultureInfo.InvariantCulture) ?? "",
                 s.ThermalHold ? 1 : 0, d?.Watts?.ToString() ?? "", d is null ? "" : "\"" + d.Reason.Replace("\"", "'") + "\"", target, cap?.ToString() ?? "",
@@ -880,8 +881,11 @@ public sealed class GameSession(
                     }
 
                     // Auto TDP: raise fast when frames dip at the limit, creep down while the target is held with room to spare.
-                    if (_auto is { } ag && idleGov is not { Idle: true } && BenchmarkSecondsLeft() is null)
+                    // A slow tick (RyzenAdj takes 0.4-0.6 s, the process scan) makes PeriodicTimer fire the next one at once: a second reading 0.1 s later
+                    // counted the same frames and temperature twice (logged as repeated seconds with gaps of 2.0 and 0.1), so that one is skipped.
+                    if (_auto is { } ag && idleGov is not { Idle: true } && BenchmarkSecondsLeft() is null && (DateTime.UtcNow - _autoLastTick).TotalSeconds >= 0.5)
                     {
+                        _autoLastTick = DateTime.UtcNow;
                         var (frames, avg, low) = fps.PrimaryRecorder?.RecentStats(6) ?? (0, 0, 0);
                         // Frames counted above the cap (110 held, 121 counted in the logs) are not real headroom: count the game as at its cap.
                         if ((currentGuard?.CurrentCap ?? Cap) is { } capNow and > 0 && avg > capNow) avg = capNow;

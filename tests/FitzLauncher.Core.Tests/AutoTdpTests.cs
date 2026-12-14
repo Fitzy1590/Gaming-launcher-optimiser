@@ -509,7 +509,7 @@ public class AutoTdpTests
         };
         foreach (var r in rows)
             g.Update(new AutoTdpSample(r.frames, r.fps, r.low, r.drawn, TempC: r.temp, GpuLoad: r.gpu), T0.AddSeconds(r.t));
-        Assert.Equal(56, g.Current);
+        Assert.True(g.Current <= 56, $"raised to {g.Current} W"); // at 93-95 °C it may cut (near the firmware throttle) but never add
     }
 
     [Fact]
@@ -722,7 +722,25 @@ public class AutoTdpTests
         var cooled = g.Current;
         // A heavy scene now asks for more, with the chip cool: it may rise a little, not back to 60.
         for (var t = 120; t < 240; t += 2) g.Update(Plant(g.Current, 70) with { TempC = 70 }, T0.AddSeconds(t));
-        Assert.True(g.Current <= cooled + 5, $"went from {cooled} to {g.Current}");
+        // +8 W once is fine; it used to be +5 only because a hitch raise at 81 °C had just been made, which is now held back (heat margin 8 °C).
+        Assert.True(g.Current <= cooled + 8 && g.Current < 60, $"went from {cooled} to {g.Current}");
+    }
+
+    [Fact]
+    public void ARaiseWaitsForTheLatestReadingNotTheLaggingAverageWhileTheChipClimbs()
+    {
+        // From a real log (Witcher 3, 100 FPS cap, trigger 95 °C): 42 → 71 W in six +5 W steps over 22 s for an average of 96 FPS while the chip went
+        // 77 → 96 °C at about 0.8 °C a second. The 16 s average read 3-6 °C under the chip all the way up, so it never counted as warm.
+        var g = new AutoTdpGovernor(100, 25, 75, startWatts: 42, thermalTriggerC: 92);
+        for (var t = 0; t <= 20; t += 2) g.Update(new AutoTdpSample(600, 100, 95, 42, 77), T0.AddSeconds(t));
+        var raisedWhileHot = 0;
+        for (var i = 0; i < 12; i++)
+        {
+            var temp = 78 + 1.6 * i; // 78 → 95.6 °C in 24 s
+            var d = g.Update(new AutoTdpSample(600, 96, 85, g.Current, temp), T0.AddSeconds(22 + 2 * i));
+            if (d?.Watts is { } w && w > g.Current - 1 && temp >= 88 && d.Reason.StartsWith('+')) raisedWhileHot++;
+        }
+        Assert.Equal(0, raisedWhileHot);
     }
 
     [Fact]
