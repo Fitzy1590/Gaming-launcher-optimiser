@@ -276,3 +276,8 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 - [x] Vote: A (`SPEC.md` §21.1)
 - [x] Built (`SPEC.md` §21.5): `UndervoltProfile` + tests, `Game` fields, session wiring, per-game crash back-off, game-page card. Build 0 errors, 0 warnings, 776 Core tests pass (Linux cross-compile); not run on Windows.
 - [ ] Device test (Windows, Ryzen APU): `--set-coall` accepted, value read back, crash back-off of a per-game value
+
+## 18. Governance docs audit (2026-12-14)
+- [x] Audited `CLAUDE.md` (111 lines), `SPEC.md`, `FEATURE_PROGRESS.md`, `.claude/rules/*.md` (all carry `paths:`), `.claude/settings.json`. Docs already matched the code; only settings changed.
+- [x] `.claude/settings.json`: deny now uses `Read(./.env*)`; Stop build hook output capped with `2>&1 | head -50` (exit code kept).
+- [ ] Build/typecheck NOT run this session: no `dotnet` in the cloud container and the SDK host (`builds.dotnet.microsoft.com`) is blocked by the network policy. Last recorded result stays: 0 errors, 776 Core tests pass (§17); CI on `main` is the check.

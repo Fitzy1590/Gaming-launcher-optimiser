@@ -17,8 +17,7 @@
       "Read(**/title.keys)",
       "Read(**/*.key)",
       "Read(signing/*.p12)",
-      "Read(./.env)",
-      "Read(./.env.local)",
+      "Read(./.env*)",
       "Read(**/bin/**)",
       "Read(**/obj/**)",
       "Read(./publish/**)",
@@ -56,7 +55,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v dotnet >/dev/null 2>&1 || exit 0; cd \"$CLAUDE_PROJECT_DIR\" && dotnet build FitzLauncher.slnx -v q -nologo 1>&2 || exit 2",
+            "command": "command -v dotnet >/dev/null 2>&1 || exit 0; cd \"$CLAUDE_PROJECT_DIR\" && out=$(dotnet build FitzLauncher.slnx -v q -nologo 2>&1); rc=$?; echo \"$out\" | head -50 >&2; [ $rc -eq 0 ] || exit 2",
             "timeout": 300
           },
           {
