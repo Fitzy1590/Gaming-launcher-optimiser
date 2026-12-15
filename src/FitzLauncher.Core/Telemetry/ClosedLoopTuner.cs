@@ -277,9 +277,9 @@ public sealed class ClosedLoopTuner
             effects |= TunerEffect.FrameCap;
             cap = Math.Max(MinFrameCapFps, ctx.MonitorHz - FrameCapBelowHz);
         }
-        if (!ctx.AntiCheat) effects |= TunerEffect.TrimWorkingSets;
-        var text = why + (cap is { } c ? $" Capping the frame rate at {c} FPS" : " No screen refresh rate known, so no frame cap")
-                       + (ctx.AntiCheat ? "; memory is left alone because of anti-cheat." : " and trimming spare memory.");
+        // No working-set trim here: emptying other apps' memory mid-game (RTSS, drivers, trainers included) made the game
+        // stall for 20-40 s and then crash twice in Witcher 3 logs, and a stutter is not a memory-shortage signal.
+        var text = why + (cap is { } c ? $" Capping the frame rate at {c} FPS." : " No screen refresh rate known, so no frame cap.");
         return new TunerAction(TunerRule.MicroStutter, effects == TunerEffect.None ? TunerActionType.Advise : TunerActionType.Apply, effects, cap, text);
     }
 

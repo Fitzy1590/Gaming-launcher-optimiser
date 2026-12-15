@@ -123,13 +123,14 @@ public class ClosedLoopTunerTests
     }
 
     [Fact]
-    public void Micro_stutter_caps_at_monitor_hz_minus_3_and_trims_memory()
+    public void Micro_stutter_caps_at_monitor_hz_minus_3_and_never_trims_memory()
     {
         var t = new ClosedLoopTuner();
         var a = Assert.Single(Run(t, 0, 3, _ => S(avg: 60, low: 40))).a; // 66 %
         Assert.Equal(TunerRule.MicroStutter, a.Rule);
         Assert.Equal(57, a.FrameCapFps);
-        Assert.True(a.Effects.HasFlag(TunerEffect.FrameCap | TunerEffect.TrimWorkingSets));
+        Assert.True(a.Effects.HasFlag(TunerEffect.FrameCap));
+        Assert.False(a.Effects.HasFlag(TunerEffect.TrimWorkingSets));
     }
 
     [Fact]
