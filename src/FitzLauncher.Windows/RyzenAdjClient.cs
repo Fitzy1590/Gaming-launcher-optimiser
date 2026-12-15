@@ -137,11 +137,22 @@ public sealed partial class RyzenAdjClient(string exePath, AppPaths paths)
     public bool ApplyUndervolt(int offset, Guid? gameId = null)
     {
         offset = FitzLauncher.Core.Optimization.UndervoltProfile.Clamp(offset);
+        if (File.Exists(UndervoltUnsupported))
+        {
+            LastError = "RyzenAdj crashed on this chip last time, so it isn't asked again (delete undervolt-unsupported in the Fitz data folder to retry)";
+            return false;
+        }
         File.WriteAllText(UndervoltMarker, FitzLauncher.Core.Optimization.UndervoltProfile.FormatMarker(offset, gameId));
         var r = Run($"--set-coall={FitzLauncher.Core.Optimization.UndervoltLadder.Encode(offset)}");
         LastError = r.code == 0 ? "" : $"exit {r.code} {Trim(r.output)}";
+        if (FitzLauncher.Core.Optimization.UndervoltProfile.IsToolCrash(r.code))
+        {
+            try { File.WriteAllText(UndervoltUnsupported, DateTime.UtcNow.ToString("O")); } catch (IOException) { }
+        }
         return r.code == 0;
     }
+
+    private string UndervoltUnsupported => Path.Combine(paths.Root, "undervolt-unsupported");
 
     public void ClearUndervolt()
     {
