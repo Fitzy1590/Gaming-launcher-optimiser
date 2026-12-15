@@ -120,4 +120,12 @@ public class UndervoltProfileTests
         Assert.Equal((-15, (Guid?)null), UndervoltProfile.ParseMarker("-15"));   // old marker format
         Assert.Equal((0, (Guid?)null), UndervoltProfile.ParseMarker("junk"));
     }
+
+    [Fact]
+    public void Ryzenadj_access_violation_exit_is_a_tool_crash()
+    {
+        Assert.True(UndervoltProfile.IsToolCrash(-1073741819));
+        Assert.False(UndervoltProfile.IsToolCrash(0));
+        Assert.False(UndervoltProfile.IsToolCrash(-2));
+    }
 }

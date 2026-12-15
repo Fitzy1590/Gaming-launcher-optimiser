@@ -523,8 +523,8 @@ public sealed class ResourceGuardLive(ResourceMemory memory, string? gameName)
             apply.Add(new PlannedAction(app, FreeAction.Restrain, $"Held back {app.Name} ({ResourcePlanner.Describe(app)})"));
         }
 
-        // Memory running out: under 1 GB or 8 % free.
-        if (_trial is null && machine.TotalRamMb > 0 && machine.FreeRamMb < Math.Max(1024, machine.TotalRamMb * 0.08) && Window(now - BeforeWindow, now) is { } beforeTrim)
+        // Memory really running out mid-game: under 512 MB or 4 % free. A trim makes the app page back in later, which stalled the game in a logged crash run.
+        if (_trial is null && machine.TotalRamMb > 0 && machine.FreeRamMb < Math.Max(512, machine.TotalRamMb * 0.04) && Window(now - BeforeWindow, now) is { } beforeTrim)
         {
             var app = apps.Where(a => a.RamMb >= 300 && AppClassifier.Classify(a.Name) == AppClass.Background
                                       && !memory.IsNever(a.Name)

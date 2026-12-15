@@ -53,6 +53,9 @@ public static class UndervoltProfile
     }
 
     /// <summary>AMD does not publish this; about 3 mV per count is a community figure. Display only.</summary>
+    /// <summary>True when RyzenAdj itself crashed (0xC0000005 access violation, as exit -1073741819): this chip does not support Curve Optimizer through it, so asking again only crashes it again.</summary>
+    public static bool IsToolCrash(int exitCode) => unchecked((uint)exitCode) == 0xC0000005u;
+
     public static int EstimateMv(int offset) => Math.Abs(Clamp(offset)) * 3;
 
     public static string FormatMarker(int offset, Guid? gameId) =>
