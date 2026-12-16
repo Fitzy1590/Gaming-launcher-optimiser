@@ -78,6 +78,21 @@ public static class SystemAdvisor
             });
         }
 
+        // MPO: OverlayTestMode=5 is the documented way to turn Multiplane Overlay off (NVIDIA support article). Opt-in only.
+        list.Add(new Tweak
+        {
+            Id = "mpo-off",
+            Title = "Turn off Multiplane Overlay (MPO)",
+            Description = "Only try this if you see flicker or micro-stutter in borderless games. It makes Windows composite every frame itself. Undo restores the previous value.",
+            Category = TweakCategory.System,
+            VisualImpact = VisualImpact.None,
+            Risk = TweakRisk.Experimental,
+            NeedsRestart = true,
+            OneClickEligible = false,
+            ExpectedGain = "Fewer flicker/stutter cases (varies)",
+            Actions = [new RegistrySetAction { Hive = RegistryHive.LocalMachine, KeyPath = @"SOFTWARE\Microsoft\Windows\Dwm", ValueName = "OverlayTestMode", Value = "5", ValueType = RegistryValueType.DWord }],
+        });
+
         if (hw.MemoryIntegrityEnabled == true)
         {
             list.Add(new Tweak

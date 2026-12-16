@@ -531,3 +531,19 @@ Preview: `PREVIEW.html` (root). Rules: `.claude/rules/amd-undervolt.md`. Map: `A
 - Game page card (APUs only): slider, readout with mV estimate, "Apply recommended (N)", "Save as game baseline", "Use my global setting". Slider binding delayed 400 ms (debounced save). No new nav page.
 - Not built: `ryzenadj.dll`, PresentMon graph, stress-test button, 7-35 W clamp (see §21 audit).
 - Unconfirmed on device: `--set-coall` acceptance per APU, the 3 mV per count figure, the tier table, slider layout at 150-200 % scale.
+
+## 22. Game Optimizer and Auto-Patcher engine: audit (requested 2026-12-16; built as gap-fill, not voted)
+Rules: `.claude/rules/engine-rewriter.md`. The request named a new `FitzLauncher.Optimizer` project; CLAUDE.md forbids new top-level projects and second paths, so only gaps were built. Target is .NET 10 (not 8).
+
+| Request | Status | Where / finding |
+|---|---|---|
+| CPU topology, P/E, V-Cache CCD | **Built** | `Windows/CpuTopologyReader` (`GetLogicalProcessorInformationEx`), `CpuAffinityPlanner`. |
+| Timer resolution query / 0.5 ms | **Built** | `NtQueryTimerResolution` in `DiagnosticSnapshot`; `NtSetTimerResolution(5000)` in `GameModeController`. |
+| Affinity, standby purge | **Built** | `CpuAffinityPlanner`, `MemoryCleaner.PurgeStandbyList`, standby guard in `GameModeController`. |
+| Engine.ini / boot.config tuning | **Built** | `OptimizationPlanner` (`r.CreateShadersOnLoad`, boot.config keys), `.bak` via `TweakEngine`. No `ConfigRewriter.cs`. |
+| DXVK drop + dxvk.conf | **Built** | `DxvkPlanner`, `DxvkService`. |
+| Shader cache clean | **Built** | `ShaderCacheTool`. |
+| LAA 4 GB patch | **Built now** | `Core/Patcher/PeLaaPatcher` (inspect, patch, checksum, `.fitz-laa.bak`, restore) + 5 tests. **Not yet wired to a UI action**; needs a restore record and anti-cheat skip when wired. |
+| MPO / DWM fix | **Built now (partial)** | `mpo-off` tweak (`OverlayTestMode=5`, Experimental, never one-click). `DisableHWOverlay` / `OverlayMinFPS`: unverified, not shipped. |
+| `PresentMonTracker` | **Conflicts** | Voted "No PresentMon" (§13). `EtwFpsTracker` + `ClosedLoopTuner` (§12) already do frame pacing, 1% / 0.1% lows and the closed loop. |
+| Model routing / Stop hook | **Already set** | `.claude/settings.json` has `CLAUDE_CODE_SUBAGENT_MODEL=haiku`, deny list, and a bash Stop hook (`head -50`, exit code kept, skipped without `dotnet`). `opusplan` is a local `--model` flag, not a settings key. |
