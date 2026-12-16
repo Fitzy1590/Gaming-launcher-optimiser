@@ -37,11 +37,42 @@ public sealed class OptimizationPlanner
         AddInjectors(plan, scan);
         AddStorage(plan, game, hw);
         AddLatency(plan, scan, hw);
+        AddLargeAddressAware(plan, game);
         AddSessionInsights(plan, last, target, hw);
         if (extra is not null) plan.Tweaks.AddRange(extra);
 
         foreach (var note in scan.Notes) plan.Notes.Add(note);
         return plan;
+    }
+
+    // ---------------------------------------------------------------- 4 GB unlock (SPEC section 22)
+
+    private static void AddLargeAddressAware(OptimizationPlan plan, Game game)
+    {
+        if (string.IsNullOrEmpty(game.ExePath) || !File.Exists(game.ExePath)) return;
+        if (Mods.GameModLayout.Detect(game.InstallDir, game.ExePath).HasAntiCheat) return;
+        try
+        {
+            var patched = Patcher.PeLaaPatcher.Patch(File.ReadAllBytes(game.ExePath));
+            if (patched is null) return;
+            var tmp = Path.Combine(Path.GetTempPath(), "fitz-laa", game.Id.ToString());
+            Directory.CreateDirectory(tmp);
+            var src = Path.Combine(tmp, Path.GetFileName(game.ExePath));
+            File.WriteAllBytes(src, patched);
+            plan.Tweaks.Add(new Tweak
+            {
+                Id = "laa-4gb",
+                Title = "Let this 32-bit game use 4 GB of memory",
+                Description = "Sets the game's 'large address aware' flag so it can use more than 2 GB of RAM, which prevents out-of-memory crashes in heavily modded older games. The original exe is backed up and Undo puts it back. Patching a game file can get you banned in online games and can be undone by game updates; this game has no anti-cheat files, but check before using it online.",
+                Category = TweakCategory.System,
+                VisualImpact = VisualImpact.None,
+                Risk = TweakRisk.Experimental,
+                OneClickEligible = false,
+                ExpectedGain = "Fewer out-of-memory crashes",
+                Actions = [new FileReplaceAction { TargetPath = game.ExePath, SourcePath = src, NewVersion = "4GB-patched" }],
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     // ---------------------------------------------------------------- frame cap
