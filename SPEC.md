@@ -543,7 +543,7 @@ Rules: `.claude/rules/engine-rewriter.md`. The request named a new `FitzLauncher
 | Engine.ini / boot.config tuning | **Built** | `OptimizationPlanner` (`r.CreateShadersOnLoad`, boot.config keys), `.bak` via `TweakEngine`. No `ConfigRewriter.cs`. |
 | DXVK drop + dxvk.conf | **Built** | `DxvkPlanner`, `DxvkService`. |
 | Shader cache clean | **Built** | `ShaderCacheTool`. |
-| LAA 4 GB patch | **Built now** | `Core/Patcher/PeLaaPatcher` (inspect, patch, checksum, `.fitz-laa.bak`, restore) + 5 tests. **Not yet wired to a UI action**; needs a restore record and anti-cheat skip when wired. |
+| LAA 4 GB patch | **Built now** | `Core/Patcher/PeLaaPatcher` (inspect, patch, checksum, `.fitz-laa.bak`, restore) + 5 tests. Offered as the `laa-4gb` tweak by `OptimizationPlanner` (Experimental, never one-click, skipped when `GameModLayout` finds anti-cheat). Apply and Undo reuse `FileReplaceAction` (backup + ledger). |
 | MPO / DWM fix | **Built now (partial)** | `mpo-off` tweak (`OverlayTestMode=5`, Experimental, never one-click). `DisableHWOverlay` / `OverlayMinFPS`: unverified, not shipped. |
 | `PresentMonTracker` | **Conflicts** | Voted "No PresentMon" (§13). `EtwFpsTracker` + `ClosedLoopTuner` (§12) already do frame pacing, 1% / 0.1% lows and the closed loop. |
 | Model routing / Stop hook | **Already set** | `.claude/settings.json` has `CLAUDE_CODE_SUBAGENT_MODEL=haiku`, deny list, and a bash Stop hook (`head -50`, exit code kept, skipped without `dotnet`). `opusplan` is a local `--model` flag, not a settings key. |

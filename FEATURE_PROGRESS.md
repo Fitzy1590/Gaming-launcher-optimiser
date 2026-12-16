@@ -285,5 +285,6 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 ## 19. Game Optimizer and Auto-Patcher engine (2026-12-16; spec `SPEC.md` §22; gap-fill, not voted)
 - [x] Audit: most pillars already built (see §22 table); PresentMon and a new project rejected per existing votes/CLAUDE.md.
 - [x] `.claude/rules/engine-rewriter.md`; `Core/Patcher/PeLaaPatcher` + `PeLaaPatcherTests`; `mpo-off` tweak in `SystemAdvisor`.
-- [x] Build 0 errors, 0 warnings; 794 Core tests pass (Linux, .NET 10.0.405). Not run on Windows.
-- [ ] Wire LAA to a game-page action with restore record + anti-cheat skip; device test of `OverlayTestMode=5` and LAA on a real 32-bit game.
+- [x] Build 0 errors, 0 warnings; 796 Core tests pass (Linux, .NET 10.0.405). Not run on Windows.
+- [x] LAA offered as `laa-4gb` tweak (anti-cheat skipped, reuses FileReplaceAction backup/undo); 796 Core tests pass.
+- [ ] Device test of LAA and `OverlayTestMode=5` on a real 32-bit game.

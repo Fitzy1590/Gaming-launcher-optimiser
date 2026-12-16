@@ -67,3 +67,39 @@ public class PeLaaPatcherTests
         finally { File.Delete(path); File.Delete(PeLaaPatcher.BackupPath(path)); }
     }
 }
+
+public class LaaPlannerTests
+{
+    private static (string Dir, string Exe) Install(bool antiCheat)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "laa-" + Guid.NewGuid());
+        Directory.CreateDirectory(dir);
+        var exe = Path.Combine(dir, "g.exe");
+        var b = new byte[0x200];
+        b[0] = (byte)'M'; b[1] = (byte)'Z'; b[0x3C] = 0x80; b[0x80] = (byte)'P'; b[0x81] = (byte)'E';
+        b[0x80 + 22] = 0x02; b[0x80 + 24] = 0x0B; b[0x80 + 25] = 0x01;
+        File.WriteAllBytes(exe, b);
+        if (antiCheat) Directory.CreateDirectory(Path.Combine(dir, "EasyAntiCheat"));
+        return (dir, exe);
+    }
+
+    [Fact] public void Offers_Laa_WhenPatchable_AndNoAntiCheat()
+    {
+        var (dir, exe) = Install(false);
+        var plan = new FitzLauncher.Core.Optimization.OptimizationPlanner().Build(
+            new FitzLauncher.Core.Models.Game { Name = "G", ExePath = exe, InstallDir = dir }, new FitzLauncher.Core.Models.GameScanResult(), null, 117);
+        var t = Assert.Single(plan.Tweaks, x => x.Id == "laa-4gb");
+        Assert.False(t.PartOfOneClick);
+        var a = Assert.IsType<FitzLauncher.Core.Models.FileReplaceAction>(Assert.Single(t.Actions));
+        Assert.Equal(LaaState.AlreadyAware, PeLaaPatcher.Inspect(File.ReadAllBytes(a.SourcePath)));
+        Assert.Equal(LaaState.CanPatch, PeLaaPatcher.Inspect(File.ReadAllBytes(exe)));
+    }
+
+    [Fact] public void Skips_Laa_ForAntiCheat()
+    {
+        var (dir, exe) = Install(true);
+        var plan = new FitzLauncher.Core.Optimization.OptimizationPlanner().Build(
+            new FitzLauncher.Core.Models.Game { Name = "G", ExePath = exe, InstallDir = dir }, new FitzLauncher.Core.Models.GameScanResult(), null, 117);
+        Assert.DoesNotContain(plan.Tweaks, x => x.Id == "laa-4gb");
+    }
+}
