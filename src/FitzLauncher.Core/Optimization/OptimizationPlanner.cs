@@ -38,6 +38,7 @@ public sealed class OptimizationPlanner
         AddStorage(plan, game, hw);
         AddLatency(plan, scan, hw);
         AddLargeAddressAware(plan, game);
+        KnownGameTweaks.Add(plan, game, scan, hw);
         AddSessionInsights(plan, last, target, hw);
         if (extra is not null) plan.Tweaks.AddRange(extra);
 
