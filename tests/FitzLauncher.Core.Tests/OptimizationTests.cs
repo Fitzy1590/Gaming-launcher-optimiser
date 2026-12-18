@@ -179,7 +179,7 @@ public class SystemAdvisorTests
     [Fact]
     public void Low_ram_machines_get_aggressive_memory_guard()
     {
-        var tuning = SystemAdvisor.Tune(new HardwareProfile { RamBytes = 8L << 30 });
+        var tuning = SystemAdvisor.Tune(new HardwareProfile { RamBytes = 8L << 30 }, trimBackgroundMemory: true);
         Assert.Equal(2048, tuning.FreeMemoryThresholdMb);
         Assert.True(tuning.TrimBackgroundWorkingSets);
     }

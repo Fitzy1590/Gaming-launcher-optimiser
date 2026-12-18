@@ -1,0 +1,61 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace FitzLauncher.Core.Optimization;
+
+/// <summary>How often the controller remap thread wakes. Fast while the sticks and buttons move, slower while they sit still, so the chip can idle.</summary>
+public static class ControllerPolling
+{
+    public const int ActiveMs = 1;
+    public const int CalmMs = 4;
+    public static readonly TimeSpan CalmAfter = TimeSpan.FromMilliseconds(250);
+
+    public static int SleepMs(bool calmPolling, TimeSpan sinceLastChange) =>
+        calmPolling && sinceLastChange > CalmAfter ? CalmMs : ActiveMs;
+}
+
+/// <summary>When the resource guard may look at every process less often: nothing is wrong, nothing is being held back.</summary>
+public static class GuardSampling
+{
+    public const int BusySeconds = 4;
+    public const int CalmSeconds = 8;
+    public const double CalmTempC = 80;
+    public const double CalmFreeMemoryPercent = 15;
+    public const double WarmUpSeconds = 60;
+
+    public static bool IsCalm(double elapsedS, int newStutters, double? tempC, double freeMemoryPercent, int restrainedApps) =>
+        elapsedS >= WarmUpSeconds && newStutters == 0 && restrainedApps == 0
+        && (tempC is null || tempC < CalmTempC) && freeMemoryPercent >= CalmFreeMemoryPercent;
+
+    public static int IntervalSeconds(bool calm) => calm ? CalmSeconds : BusySeconds;
+}
+
+/// <summary>Game priority: AboveNormal by default; High only when the user asks for it (High can starve audio and the overlay on a shared power budget).</summary>
+public static class GamePriorityPolicy
+{
+    public static ProcessPriorityClass Target(bool useHigh) => useHigh ? ProcessPriorityClass.High : ProcessPriorityClass.AboveNormal;
+}
+
+/// <summary>RyzenAdj --tctl-temp: the temperature the chip's firmware starts backing off at, so it eases down instead of hitting the hard throttle near 95 C.</summary>
+public static partial class TctlCap
+{
+    public const int Min = 80;
+    public const int Max = 95;
+    public const int Default = 92;
+
+    public static int Clamp(int c) => Math.Clamp(c, Min, Max);
+    public static string Arg(int c) => $"--tctl-temp={Clamp(c)}";
+
+    [GeneratedRegex(@"\|\s*THM LIMIT CORE\s*\|\s*([\d.]+)\s*\|", RegexOptions.IgnoreCase)]
+    private static partial Regex LimitLine();
+
+    /// <summary>The chip's current limit from <c>ryzenadj -i</c> output, or null when the line is missing or out of range.</summary>
+    public static int? ParseLimit(string info)
+    {
+        var m = LimitLine().Match(info);
+        if (!m.Success) return null;
+        var v = (int)Math.Round(double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture));
+        return v is >= 40 and <= 125 ? v : null;
+    }
+}

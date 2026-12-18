@@ -98,7 +98,7 @@ public sealed class ClosedLoopApplier(AppPaths paths, ClosedLoopHooks hooks, Res
                     _state.Priorities.Add(new() { Rule = rule, Pid = pid, Name = p.ProcessName, Previous = p.PriorityClass });
                     Persist(); // record first, so a crash mid-change still restores
                 }
-                GameModeController.RaiseGamePriority([pid]);
+                GameModeController.RaiseGamePriority([pid], high: true); // the tuner's own rule asks for High
                 any = true;
             }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException or Win32Exception) { }
