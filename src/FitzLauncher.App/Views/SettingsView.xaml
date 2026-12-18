@@ -63,7 +63,9 @@
                         <CheckBox Content="Memory guard: purge standby memory during play when free RAM runs low" IsChecked="{Binding G.StandbyListGuard}" />
                         <CheckBox Content="Pause Windows Update, background downloads, indexing and telemetry services" IsChecked="{Binding G.StopServices}" />
                         <CheckBox Content="Close updaters and pause sync apps (OneDrive) during play" IsChecked="{Binding G.CloseBackgroundApps}" />
-                        <CheckBox Content="Run the game at High priority" IsChecked="{Binding G.RaiseGamePriority}" />
+                        <CheckBox Content="Raise the game's priority (Above normal)" IsChecked="{Binding G.RaiseGamePriority}" />
+                        <CheckBox Content="Use High instead of Above normal (can starve audio and the overlay on handhelds)" IsChecked="{Binding G.HighGamePriority}" IsEnabled="{Binding G.RaiseGamePriority}" Margin="26,0,0,0" />
+                        <CheckBox Content="Push idle background apps out of memory at game start (PCs under 20 GB; they load back slower)" IsChecked="{Binding G.TrimBackgroundMemory}" />
                         <CheckBox Content="Give the game's disk reads top priority (needs admin; ends when the game closes)" IsChecked="{Binding G.RaiseIoPriority}" />
                         <CheckBox Content="Lower the priority of browsers and other background apps" IsChecked="{Binding G.LowerBackgroundPriority}" />
                         <CheckBox Content="Background CPU limiter: throttle any app that grabs a lot of CPU while you play, until it calms down" IsChecked="{Binding S.BackgroundLimiter}" />
@@ -456,6 +458,30 @@
                         <Button Content="Windows sleep timers" Command="{Binding OpenSleepSettingsCommand}" />
                         <Button Content="Sign-in options" Command="{Binding OpenSignInSettingsCommand}" Margin="8,0,0,0" />
                     </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Heat and efficiency" Style="{StaticResource H2}" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox Content="Heat cap: the chip eases off at a set temperature instead of hard-throttling near 95 °C (RyzenAdj, Ryzen only)" IsChecked="{Binding S.TctlCapEnabled}" />
+                    <TextBlock Text="The chip's own limit is saved first and put back after the game, and at the next start if the PC crashed. Lower values run cooler but cut speed sooner. Untested on real hardware: try 92 first." Style="{StaticResource Wrap}" Margin="0,8,0,8" />
+                    <StackPanel Orientation="Horizontal" IsEnabled="{Binding S.TctlCapEnabled}">
+                        <TextBlock Text="Back off at (°C)" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox SelectedItem="{Binding S.TctlCapC}" Width="72">
+                            <ComboBox.ItemsSource>
+                                <x:Array Type="sys:Int32">
+                                    <sys:Int32>85</sys:Int32>
+                                    <sys:Int32>88</sys:Int32>
+                                    <sys:Int32>90</sys:Int32>
+                                    <sys:Int32>92</sys:Int32>
+                                    <sys:Int32>94</sys:Int32>
+                                </x:Array>
+                            </ComboBox.ItemsSource>
+                        </ComboBox>
+                    </StackPanel>
+                    <CheckBox Content="Check the controller less often while nothing is pressed (cooler; 4 ms instead of 1 ms)" IsChecked="{Binding S.CalmControllerPolling}" Margin="0,12,0,0" />
+                    <CheckBox Content="Check background apps every 8 s instead of 4 s while the game runs smoothly and cool" IsChecked="{Binding S.CalmGuardSampling}" />
                 </StackPanel>
             </Border>
 

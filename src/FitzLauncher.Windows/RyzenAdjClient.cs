@@ -16,6 +16,8 @@ public sealed record PowerLimits(double StapmW, double FastW, double SlowW)
 /// and on the next start if the PC crashed. Vendor apps like OneXConsole may re-apply their own limit; if
 /// so, turn off TDP control there while the launcher manages it.
 /// </summary>
+public sealed record TctlRestore(int LimitC);
+
 public sealed partial class RyzenAdjClient(string exePath, AppPaths paths)
 {
     private string RestoreFile => Path.Combine(paths.Root, "power-restore.json");
@@ -189,10 +191,34 @@ public sealed partial class RyzenAdjClient(string exePath, AppPaths paths)
         if (original is not null && Apply(original)) File.Delete(RestoreFile);
     }
 
-    /// <summary>At launcher start: put the power limits back if a crash left them lowered.</summary>
+    private string TctlRestoreFile => Path.Combine(paths.Root, "tctl-restore.json");
+
+    /// <summary>
+    /// Lowers the temperature the chip's firmware backs off at (--tctl-temp). The chip's own limit is read and saved first; if it can't be read
+    /// nothing is changed. An older save from a crash is kept, so the real original is never overwritten by our own value.
+    /// </summary>
+    public bool ApplyTctlCap(int limitC)
+    {
+        var current = FitzLauncher.Core.Optimization.TctlCap.ParseLimit(Run("-i").output);
+        if (current is null) { LastError = "RyzenAdj didn't report the chip's temperature limit, so it was left alone"; return false; }
+        if (!File.Exists(TctlRestoreFile)) Json.Save(TctlRestoreFile, new TctlRestore(current.Value));
+        var r = Run(FitzLauncher.Core.Optimization.TctlCap.Arg(limitC));
+        LastError = r.code == 0 ? "" : $"exit {r.code} {Trim(r.output)}";
+        return r.code == 0;
+    }
+
+    public void RestoreTctl()
+    {
+        var original = Json.Load<TctlRestore>(TctlRestoreFile);
+        if (original is null) return;
+        if (Run($"--tctl-temp={original.LimitC}").code == 0) try { File.Delete(TctlRestoreFile); } catch (IOException) { }
+    }
+
+    /// <summary>At launcher start: put the power limits and temperature limit back if a crash left them changed.</summary>
     public void RecoverIfNeeded()
     {
         if (File.Exists(RestoreFile)) Restore();
+        if (File.Exists(TctlRestoreFile)) RestoreTctl();
     }
 
     private DateTime _pausedUntil = DateTime.MinValue;

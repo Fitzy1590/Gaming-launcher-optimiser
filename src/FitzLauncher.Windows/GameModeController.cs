@@ -177,7 +177,7 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
             report.AddRange(await Task.Run(() => new SessionHolds(log).Apply(o, state, Persist), ct).ConfigureAwait(false));
         }
 
-        if (o.RaiseGamePriority) report.AddRange(RaiseGamePriority(gamePids));
+        if (o.RaiseGamePriority) report.AddRange(RaiseGamePriority(gamePids, o.HighGamePriority));
         if (o.RaiseIoPriority) report.AddRange(Optimization.ProcessIoPriority.RaiseToHigh(gamePids));
 
         if (o.LowerBackgroundPriority)
@@ -208,7 +208,7 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
         return report;
     }
 
-    public static List<string> RaiseGamePriority(IEnumerable<int> pids)
+    public static List<string> RaiseGamePriority(IEnumerable<int> pids, bool high = false)
     {
         var report = new List<string>();
         foreach (var pid in pids)
@@ -218,8 +218,9 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
                 using var p = Process.GetProcessById(pid);
                 if (p.PriorityClass is ProcessPriorityClass.Normal or ProcessPriorityClass.BelowNormal)
                 {
-                    p.PriorityClass = ProcessPriorityClass.High;
-                    report.Add($"{p.ProcessName}: priority High");
+                    var target = FitzLauncher.Core.Optimization.GamePriorityPolicy.Target(high);
+                    p.PriorityClass = target;
+                    report.Add($"{p.ProcessName}: priority {target}");
                 }
             }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }

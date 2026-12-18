@@ -85,7 +85,7 @@ public sealed class ProcessResourceSampler
 
     /// <summary>Usage since the previous call. The first call has no CPU or GPU percentages yet.</summary>
     /// <param name="findWindows">Also note which apps have a visible window (needed before offering to close one).</param>
-    public List<ProcessUsage> Sample(bool findWindows = false)
+    public List<ProcessUsage> Sample(bool findWindows = false, Process[]? snapshot = null)
     {
         var now = DateTime.UtcNow;
         var wall = _lastSample == DateTime.MinValue ? 0 : (now - _lastSample).TotalMilliseconds * Environment.ProcessorCount;
@@ -94,9 +94,9 @@ public sealed class ProcessResourceSampler
         var windows = findWindows ? WindowOwners() : [];
         var list = new List<ProcessUsage>();
         var seen = new HashSet<int>();
-        foreach (var p in Process.GetProcesses())
+        var all = snapshot ?? Process.GetProcesses();
+        foreach (var p in all)
         {
-            using (p)
             {
                 try
                 {
@@ -112,6 +112,7 @@ public sealed class ProcessResourceSampler
                 catch (Exception e) when (e is InvalidOperationException or Win32Exception or NotSupportedException) { }
             }
         }
+        if (snapshot is null) foreach (var p in all) p.Dispose(); // a shared snapshot is the caller's to dispose
         foreach (var gone in _lastCpu.Keys.Where(k => !seen.Contains(k)).ToList()) _lastCpu.Remove(gone);
         return list;
     }

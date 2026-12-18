@@ -456,7 +456,7 @@ public sealed class GameSession(
     public async Task<SessionSummary> RunAsync(bool launchAsAdmin, CancellationToken ct)
     {
         var useGameMode = settings.GameMode.Enabled && game.UseGameMode;
-        var tuning = SystemAdvisor.Tune(hardware);
+        var tuning = SystemAdvisor.Tune(hardware, settings.GameMode.TrimBackgroundMemory);
         var installDir = GameScanner.ResolveInstallRoot(game);
         var renderExe = Path.GetFileName(game.LastScan?.RenderExePath ?? game.ExePath);
 
@@ -508,7 +508,7 @@ public sealed class GameSession(
         }
 
         // Controller tuning starts before the game, so the game only ever sees the tuned virtual pad.
-        using var remapper = Controller is { Enabled: true } cp ? new ControllerRemapper(cp, paths, line => Status?.Invoke(line), line => Trace?.Invoke(line)) : null;
+        using var remapper = Controller is { Enabled: true } cp ? new ControllerRemapper(cp, paths, line => Status?.Invoke(line), line => Trace?.Invoke(line)) { CalmPolling = settings.CalmControllerPolling } : null;
         remapper?.Start();
 
         // BlueStacks games: optional shader cache clear, and Lossless Scaling set to 2x (both put back after the session).
@@ -588,6 +588,12 @@ public sealed class GameSession(
             powerSet = RyzenAdj.Apply(watts, PowerMaxWatts);
             if (!powerSet) Trace?.Invoke($"RyzenAdj could not set {watts} W: {RyzenAdj.LastError}");
             Status?.Invoke(powerSet ? $"Power limit {watts} W" + (original is not null ? $" (was {original.StapmW:0} W)" : "") : "Couldn't set the power limit (RyzenAdj failed)");
+        }
+        var tctlSet = false;
+        if (RyzenAdj is not null && settings.TctlCapEnabled)
+        {
+            tctlSet = RyzenAdj.ApplyTctlCap(settings.TctlCapC);
+            Status?.Invoke(tctlSet ? $"Heat cap {TctlCap.Clamp(settings.TctlCapC)} C (chip eases off before it hard-throttles)" : "Couldn't set the heat cap: " + RyzenAdj.LastError);
         }
         if (powerSet) lock (_capLock) _livePower = PowerWatts;
         if (AutoTdpWhyNot is { } blocked)
@@ -741,6 +747,8 @@ public sealed class GameSession(
         (string? Name, double Cpu) guardTop = (null, 0);
         var guardStutters = 0;
         double? guardTemp = null;
+        var guardCalm = false;
+        var lastGuardAt = double.NegativeInfinity;
         var limiter = settings.BackgroundLimiter && resGuard is null ? new BackgroundLimiter { NeverTouch = settings.GameMode.NeverCloseProcesses } : null;
         if (limiter is not null) limiter.Throttled += msg => Status?.Invoke(msg);
         var idleGov = settings.AdaptiveCap && rtss is not null ? new IdleCapGovernor(settings.AdaptiveIdleSeconds, settings.AdaptiveIdleCap) : null;
@@ -762,19 +770,25 @@ public sealed class GameSession(
                     // Process list every 4 s; sensors every 2 s.
                     if (Every(4))
                     {
-                        var alive = tracker.Refresh();
+                        // One process scan feeds both the game tracker and the resource guard. While nothing is wrong the guard looks every 8 s, not 4 s.
+                        var guardDue = resGuard is not null && sampler is not null && applier is not null
+                            && !(settings.CalmGuardSampling && guardCalm && elapsedS - lastGuardAt < GuardSampling.CalmSeconds - 0.5);
+                        var scan = guardDue ? Process.GetProcesses() : null;
+                        var alive = tracker.Refresh(scan);
                         var graceOver = DateTimeOffset.Now - start > TimeSpan.FromSeconds(30);
                         emptyPolls = alive == 0 ? emptyPolls + 1 : 0;
-                        if (emptyPolls >= 2 && graceOver) break;
+                        if (emptyPolls >= 2 && graceOver) { if (scan is not null) foreach (var sp in scan) sp.Dispose(); break; }
                         Pin(tracker.Pids);
                         crashWatch.Track(tracker.Pids);
                         _gamePids = [.. tracker.Pids];
                         limiter?.Tick(tracker.Pids);
-                        if (resGuard is not null && sampler is not null && applier is not null)
+                        if (guardDue && resGuard is not null && sampler is not null && applier is not null)
                         {
+                            lastGuardAt = elapsedS;
                             var keep = new HashSet<int>(tracker.Pids) { Environment.ProcessId };
                             foreach (var extra in ResourceProtectedPids?.Invoke() ?? []) keep.Add(extra);
-                            var apps = ResourcePlanner.Group(sampler.Sample(), keep);
+                            var apps = ResourcePlanner.Group(sampler.Sample(snapshot: scan), keep);
+                            if (scan is not null) foreach (var sp in scan) sp.Dispose();
                             var busiest = apps.Where(a => AppClassifier.MayTouch(a.Name)).MaxBy(a => a.CpuPercent);
                             guardTop = (busiest?.Name, busiest?.CpuPercent ?? 0);
                             // Judge only real play: not the first half minute, a benchmark, or the idle cap.
@@ -788,7 +802,10 @@ public sealed class GameSession(
                                 lock (_capLock) capGuard = _guard;
                                 var result = resGuard.Tick(DateTimeOffset.UtcNow, apps, new MachineState(mem.TotalMb, mem.FreeMb),
                                     new PerfSample(frames > 0 ? avgFps : 0, lowFps, guardTemp, Math.Max(0, stutters - guardStutters), capGuard?.CurrentCap ?? Cap));
+                                var newStutters = Math.Max(0, stutters - guardStutters);
                                 guardStutters = stutters;
+                                guardCalm = GuardSampling.IsCalm(elapsedS, newStutters + result.Apply.Count + result.Undo.Count, guardTemp,
+                                    mem.TotalMb > 0 ? mem.FreeMb * 100.0 / mem.TotalMb : 100, resGuard.Restrained.Count);
                                 foreach (var a in result.Apply)
                                 {
                                     if (applier.Apply(a.App, a.Action) == 0) continue;
@@ -809,7 +826,7 @@ public sealed class GameSession(
                         if (useGameMode && settings.GameMode.RaiseGamePriority)
                         {
                             var fresh = tracker.Pids.Where(priorityRaised.Add).ToList();
-                            if (fresh.Count > 0) GameModeController.RaiseGamePriority(fresh);
+                            if (fresh.Count > 0) GameModeController.RaiseGamePriority(fresh, settings.GameMode.HighGamePriority);
                             if (fresh.Count > 0 && settings.GameMode.RaiseIoPriority) Optimization.ProcessIoPriority.RaiseToHigh(fresh);
                         }
                     }
@@ -1013,6 +1030,7 @@ public sealed class GameSession(
         lsfg?.Restore();
         FinishAutoTdp();
         if (powerSet) RyzenAdj!.Restore();
+        if (tctlSet) RyzenAdj!.RestoreTctl();
         cooling?.Restore();
         if (amdApplied) await Task.Run(() => AmdFeatures.RestoreAfterSession(paths));
         // Clear the undervolt; the crash marker stays only if we never get here (freeze / power loss).

@@ -69,13 +69,14 @@ public sealed class GameProcessTracker(int rootPid, string installDir)
 
     public bool Contains(int pid) { lock (_lock) return _alive.Contains(pid); }
 
-    /// <summary>Re-checks running processes. Returns the number of game processes alive.</summary>
-    public int Refresh()
+    /// <summary>Re-checks running processes (pass a snapshot to share one scan with the resource guard). Returns the number of game processes alive.</summary>
+    public int Refresh(Process[]? snapshot = null)
     {
         var seen = new HashSet<int>();
-        foreach (var p in Process.GetProcesses())
+        var all = snapshot ?? Process.GetProcesses();
+        try
         {
-            using (p)
+            foreach (var p in all)
             {
                 var pid = p.Id;
                 seen.Add(pid);
@@ -87,6 +88,7 @@ public sealed class GameProcessTracker(int rootPid, string installDir)
                 }
             }
         }
+        finally { if (snapshot is null) foreach (var p in all) p.Dispose(); } // a shared snapshot is the caller's to dispose
         foreach (var dead in _isGame.Keys.Where(k => !seen.Contains(k)).ToList()) _isGame.Remove(dead);
         lock (_lock)
         {

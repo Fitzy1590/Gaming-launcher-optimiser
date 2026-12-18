@@ -345,7 +345,7 @@ public static class SystemAdvisor
     }
 
     /// <summary>Hardware-tailored Game Mode parameters.</summary>
-    public static GameModeTuning Tune(HardwareProfile? hw)
+    public static GameModeTuning Tune(HardwareProfile? hw, bool trimBackgroundMemory = false)
     {
         var ramGb = hw?.RamGb ?? 16;
         return new GameModeTuning
@@ -358,7 +358,7 @@ public static class SystemAdvisor
             SwitchToHighPerformancePlan = !(hw?.CpuHasVCache ?? false) && !(hw?.OnBattery ?? false) && !(hw?.IsApu ?? false),
             // Windows 11 makes timer resolution requests per-process, so ours wouldn't reach the game.
             UseTimerResolution = !(hw?.IsWindows11 ?? true),
-            TrimBackgroundWorkingSets = ramGb < 20,
+            TrimBackgroundWorkingSets = trimBackgroundMemory && ramGb < 20,
             IsX3D = hw?.CpuHasVCache ?? false,
         };
     }

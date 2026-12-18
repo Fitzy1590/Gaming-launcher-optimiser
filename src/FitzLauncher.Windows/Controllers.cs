@@ -220,6 +220,9 @@ public sealed class ControllerRemapper(ControllerProfile profile, AppPaths paths
     private int _slot = -1;
     private bool _usesSony;
 
+    /// <summary>Wake every 4 ms instead of 1 ms while nothing on the pad has changed for a quarter of a second.</summary>
+    public bool CalmPolling { get; init; }
+
     [DllImport("winmm.dll")] private static extern uint timeBeginPeriod(uint ms);
     [DllImport("winmm.dll")] private static extern uint timeEndPeriod(uint ms);
 
@@ -267,6 +270,7 @@ public sealed class ControllerRemapper(ControllerProfile profile, AppPaths paths
     {
         timeBeginPeriod(1);
         Core.Input.PadSnapshot? last = null;
+        var lastChange = System.Diagnostics.Stopwatch.StartNew();
         var aLogged = 0; // diagnostic: A press/release with what each source reported (capped so a long session can't fill the log)
         try
         {
@@ -288,9 +292,10 @@ public sealed class ControllerRemapper(ControllerProfile profile, AppPaths paths
                             (x is { } xi ? $"A={xi.Has(Core.Input.PadSnapshot.A)} LX={xi.LX} LY={xi.LY}" : "none"));
                     }
                     last = m;
+                    lastChange.Restart();
                     Submit(new XInput.Gamepad { Buttons = m.Buttons, LX = m.LX, LY = m.LY, RX = m.RX, RY = m.RY, LeftTrigger = m.LT, RightTrigger = m.RT });
                 }
-                Thread.Sleep(1);
+                Thread.Sleep(Core.Optimization.ControllerPolling.SleepMs(CalmPolling, lastChange.Elapsed));
             }
         }
         finally { timeEndPeriod(1); }

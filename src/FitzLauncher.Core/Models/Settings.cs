@@ -184,6 +184,13 @@ public sealed class LauncherSettings
     /// <summary>Offset reached so far (0 = stock). Steps toward the target only after clean sessions.</summary>
     public int UndervoltCurrent { get; set; }
     public bool UndervoltSettled { get; set; }
+    /// <summary>Tell the chip's firmware to back off at this temperature (RyzenAdj --tctl-temp) instead of hitting the hard throttle near 95 C. Put back after the game.</summary>
+    public bool TctlCapEnabled { get; set; }
+    public int TctlCapC { get; set; } = FitzLauncher.Core.Optimization.TctlCap.Default;
+    /// <summary>Check the controller less often while the sticks and buttons sit still (4 ms instead of 1 ms), so the chip can idle.</summary>
+    public bool CalmControllerPolling { get; set; } = true;
+    /// <summary>Look at every process every 8 s instead of 4 s while nothing is wrong (no stutter, cool, enough memory).</summary>
+    public bool CalmGuardSampling { get; set; } = true;
 
     public bool SyncEnabled { get; set; }
     public string? SyncFolder { get; set; }
@@ -245,6 +252,10 @@ public sealed class GameModeOptions
     public bool StopServices { get; set; } = true;
     public bool CloseBackgroundApps { get; set; } = true;
     public bool RaiseGamePriority { get; set; } = true;
+    /// <summary>Raise the game to High instead of Above normal. Off by default: High can starve audio and the overlay on a shared power budget.</summary>
+    public bool HighGamePriority { get; set; }
+    /// <summary>On PCs with under 20 GB of RAM, push idle background apps out of memory at game start. Off by default: those apps page back in later.</summary>
+    public bool TrimBackgroundMemory { get; set; }
     /// <summary>Give the game's disk reads top priority over background indexing and downloads. Needs admin; ends with the game.</summary>
     public bool RaiseIoPriority { get; set; } = true;
     public bool LowerBackgroundPriority { get; set; } = true;
