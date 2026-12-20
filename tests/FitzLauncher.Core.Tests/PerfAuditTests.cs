@@ -176,3 +176,43 @@ public class MemoryIntegrityTweakTests
         Assert.False(tweak.PartOfOneClick);
     }
 }
+
+public class PlaybookTests
+{
+    private static readonly DateTimeOffset T = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void An_applied_change_is_auto_resolved_and_advice_needs_you()
+    {
+        var log = new[]
+        {
+            new ClosedLoopLogEntry(T, TunerRule.PowerLimited, TunerActionType.Apply, "balanced", true),
+            new ClosedLoopLogEntry(T.AddSeconds(1), TunerRule.VramBound, TunerActionType.Advise, "lower textures", false),
+        };
+        var items = Playbook.Build(log, false, false);
+        Assert.Equal(PlaybookStatus.AutoResolved, items.Single(i => i.Key == "PowerLimited").Status);
+        Assert.Equal(PlaybookStatus.NeedsYou, items.Single(i => i.Key == "VramBound").Status);
+    }
+
+    [Fact]
+    public void A_released_rule_leaves_the_card()
+    {
+        var log = new[]
+        {
+            new ClosedLoopLogEntry(T, TunerRule.DiskStall, TunerActionType.Advise, "x", false),
+            new ClosedLoopLogEntry(T.AddSeconds(30), TunerRule.DiskStall, TunerActionType.Release, "back to normal", false),
+        };
+        Assert.Empty(Playbook.Build(log, false, false));
+    }
+
+    [Fact]
+    public void Memory_integrity_gets_a_one_tap_button_that_flips_with_its_state()
+    {
+        var on = Assert.Single(Playbook.Build([], true, false));
+        Assert.Equal(PlaybookAction.ToggleMemoryIntegrity, on.Action);
+        Assert.Contains("off", on.ButtonLabel);
+        var off = Assert.Single(Playbook.Build([], false, true));
+        Assert.Contains("back on", off.ButtonLabel);
+        Assert.Empty(Playbook.Build([], false, false));
+    }
+}

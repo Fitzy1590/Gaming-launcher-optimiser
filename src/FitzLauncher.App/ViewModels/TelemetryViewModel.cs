@@ -19,6 +19,19 @@ public sealed partial class TunerRuleRow(TunerRule rule, string name, string wha
     [ObservableProperty] private bool _canRevert;
 }
 
+/// <summary>One line of the playbook card (SPEC §23). The button, when there is one, applies or undoes a change that is recorded and reversible.</summary>
+public sealed partial class PlaybookRow(PlaybookItem item) : ObservableObject
+{
+    public PlaybookItem Item { get; } = item;
+    public string Title => Item.Title;
+    public string Detail => Item.Detail;
+    public string StatusText => Item.Status == PlaybookStatus.AutoResolved ? "Fixed automatically" : "Needs you";
+    public bool NeedsYou => Item.Status == PlaybookStatus.NeedsYou;
+    public bool HasButton => Item.ButtonLabel is not null;
+    public string? ButtonLabel => Item.ButtonLabel;
+    [ObservableProperty] private string? _message;
+}
+
 public sealed record TelemetryLogRow(string Time, string Rule, string Text, string Outcome);
 
 /// <summary>
@@ -47,10 +60,14 @@ public sealed partial class TelemetryViewModel : ObservableObject
             new(TunerRule.DiskStall, "Drive struggling", "Long drive queue and slow reads cause loading hitches. Advice only: close downloads or move the game to a faster drive."),
         ];
         Apply(ClosedLoopSnapshot.Idle with { Mode = _mode });
+        RefreshPlaybook();
     }
 
     public ObservableCollection<TunerRuleRow> Rules { get; }
     public ObservableCollection<TelemetryLogRow> Log { get; } = [];
+    public ObservableCollection<PlaybookRow> PlaybookItems { get; } = [];
+    public bool HasPlaybook => PlaybookItems.Count > 0;
+    private IReadOnlyList<ClosedLoopLogEntry> _lastLog = [];
 
     /// <summary>Off, Watch only or On. Saved straight away and used from the next game you start.</summary>
     [ObservableProperty] private ClosedLoopMode _mode;
@@ -108,6 +125,9 @@ public sealed partial class TelemetryViewModel : ObservableObject
             row.CanRevert = st.Active && s.Mode == ClosedLoopMode.On;
         }
 
+        _lastLog = s.Log;
+        RefreshPlaybook();
+
         // The session keeps at most 200 lines, so once full the count stops changing: compare the newest line too.
         if (Log.Count != s.Log.Count || (s.Log.Count > 0 && Log[0].Text != s.Log[^1].Text) || (s.Log.Count > 0 && Log[0].Time != s.Log[^1].At.ToString("HH:mm:ss", CultureInfo.CurrentCulture)))
         {
@@ -119,6 +139,41 @@ public sealed partial class TelemetryViewModel : ObservableObject
     }
 
     [RelayCommand] private Task RevertAsync(TunerRule rule) => _revert(rule);
+
+    private const string MemoryIntegrityTweakId = "memory-integrity";
+
+    private bool MemoryIntegrityOffByFitz() => _s.Library.SystemChanges.Any(c => c.TweakId == MemoryIntegrityTweakId);
+
+    /// <summary>Rebuilds the playbook card. Skips the rebuild while nothing it shows has changed, so a pressed button keeps its message.</summary>
+    private void RefreshPlaybook()
+    {
+        var items = Playbook.Build(_lastLog, _s.Hardware?.MemoryIntegrityEnabled == true, MemoryIntegrityOffByFitz());
+        if (items.Select(i => (i.Key, i.Detail, i.Status, i.ButtonLabel)).SequenceEqual(PlaybookItems.Select(r => (r.Item.Key, r.Item.Detail, r.Item.Status, r.Item.ButtonLabel)))) return;
+        PlaybookItems.Clear();
+        foreach (var i in items) PlaybookItems.Add(new PlaybookRow(i));
+        OnPropertyChanged(nameof(HasPlaybook));
+    }
+
+    /// <summary>The playbook button for memory integrity: uses the same recorded, reversible tweak as the Optimise page.</summary>
+    [RelayCommand]
+    private async Task PlaybookActionAsync(PlaybookRow row)
+    {
+        if (row.Item.Action != PlaybookAction.ToggleMemoryIntegrity || _s.Hardware is not { } hw) return;
+        var tweak = FitzLauncher.Core.Optimization.SystemAdvisor.Analyse(hw, _s.Library.Games).FirstOrDefault(t => t.Id == MemoryIntegrityTweakId)
+            ?? FitzLauncher.Core.Optimization.SystemAdvisor.Analyse(new FitzLauncher.Core.Models.HardwareProfile { MemoryIntegrityEnabled = true }).First(t => t.Id == MemoryIntegrityTweakId);
+        if (MemoryIntegrityOffByFitz())
+        {
+            var errors = await Task.Run(() => _s.Tweaks.RevertAll(_s.Library.SystemChanges, null, tweak.Id));
+            row.Message = errors.Count == 0 ? "Put back. Restart Windows for it to take effect." : string.Join("; ", errors);
+        }
+        else
+        {
+            var r = await Task.Run(() => _s.Tweaks.Apply(_s.Library.SystemChanges, tweak));
+            row.Message = r.Success ? "Turned off. Restart Windows for it to take effect." : r.Message;
+        }
+        _s.SaveLibrary();
+        RefreshPlaybook();
+    }
 
     private static string Ms(double? v) => v is { } x ? x.ToString("0.0", CultureInfo.CurrentCulture) + " ms" : "–";
     private static string Deg(double? v) => v is { } x ? x.ToString("0", CultureInfo.CurrentCulture) + " °C" : "–";
