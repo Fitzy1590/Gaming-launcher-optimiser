@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fitz Launcher hardware diagnoser vote (mock)</title>
+<meta name="claude:search" content="Mock voting card for a gaming launcher feature. Three multiple-choice questions on scope, a security-related Windows setting and visual style, each with a recommended option. Selecting options builds a short vote line that can be copied. Dark theme with teal highlights.">
+<style>
+:root{color-scheme:dark;--bg:#0B0E14;--panel:#111722;--line:#1E2733;--fg:#E6EDF6;--mute:#8B98AD;--cyan:#00F2FE;--mint:#10B981;--amber:#F59E0B;--red:#EF4444;
+--ui:Inter,system-ui,"Segoe UI",sans-serif;--head:Outfit,Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--ui)}
+.wrap{max-width:1040px;margin:0 auto;padding:32px 16px 96px;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--head);margin:0}
+h1{font-size:2rem}h2{font-size:1.3rem}h3{font-size:1.05rem}
+p{margin:0;max-width:74ch}.mute{color:var(--mute)}
+.eyebrow{font:600 .72rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+section{display:flex;flex-direction:column;gap:14px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.tag{font:700 .68rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:4px;white-space:nowrap;display:inline-block}
+.ok{background:rgba(16,185,129,.14);color:var(--mint)}.gap{background:rgba(245,158,11,.14);color:var(--amber)}.no{background:rgba(239,68,68,.14);color:var(--red)}
+.tblwrap{overflow-x:auto}
+.hud{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.tile{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:4px;min-height:84px}
+.tile small{color:var(--mute);font:600 .66rem var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.tile b{font:700 1.35rem var(--mono)}.tile span{font-size:.78rem;color:var(--mute)}
+.tile.wide{grid-column:1/-1}
+.led{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--mint)}
+.led.a{background:var(--amber)}
+svg{width:100%;height:56px;display:block}
+.opts{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.opt{position:relative;display:flex;flex-direction:column;gap:10px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset}
+.opt:has(input:focus-visible){outline:3px solid var(--cyan);outline-offset:3px}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.radio{display:flex;align-items:center;gap:8px;font-weight:600;min-height:44px}
+.dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;flex:none}
+.opt:has(input:checked) .dot{border-color:var(--cyan)}
+.opt:has(input:checked) .dot::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--cyan)}
+ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.9rem}
+li.c{color:var(--amber)}li.x{color:var(--red)}
+.out{font:500 .85rem var(--mono);padding:12px;border:1px dashed var(--line);border-radius:8px;color:var(--mute)}
+code{font-family:var(--mono);font-size:.85em}
+
+button{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--cyan);background:transparent;color:var(--cyan);font:600 .95rem var(--ui);cursor:pointer}
+</style></head><body><div class="wrap">
+<header><div class="eyebrow">SPEC §23 · 2026-12-20 · Phase 1 of 2</div><h1>Hardware diagnoser vote</h1>
+<p class="mute">Mock card. Pick one option in each group, then copy the vote line and paste it in the thread. Nothing is built until you vote.</p></header>
+<section><h2>1. Scope</h2><div class="opts"><label class="opt"><input type="radio" name="s" value="A"><span class="radio"><i class="dot"></i>Option A <span class="tag ok">Recommended</span></span>
+<h3>Build the gaps only</h3><p>VRAM, power-limit and disk-stall rules in the existing tuner, power balance (EPP), never-stop list tests, playbook card, VBS opt-in.</p><ul><li>No new engine, all changes undoable</li><li>Small, testable diffs</li><li class="c">No machine-learning predictor yet</li></ul></label><label class="opt"><input type="radio" name="s" value="B"><span class="radio"><i class="dot"></i>Option B</span>
+<h3>Gaps plus ONNX predictor</h3><p>Everything in A, plus an ONNX Runtime stutter predictor.</p><ul><li>Prediction tested against real logs</li><li class="c">Adds a large native package</li><li class="c">No training data exists yet; accuracy is unproven</li></ul></label><label class="opt"><input type="radio" name="s" value="C"><span class="radio"><i class="dot"></i>Option C</span>
+<h3>Everything as originally written</h3><p>Includes UMA VRAM writes, SMT off, shader pre-warm and a second engine.</p><ul><li class="c">UMA, SMT off and pre-warm have no verified method</li><li class="c">Conflicts with CLAUDE.md rules</li></ul></label></div></section>
+<section><h2>2. Turn off Windows memory integrity (VBS/HVCI)</h2><div class="opts"><label class="opt"><input type="radio" name="w" value="A"><span class="radio"><i class="dot"></i>Option A <span class="tag ok">Recommended</span></span>
+<h3>Opt-in with undo</h3><p>Windows memory integrity (VBS/HVCI) can be turned off from the playbook card. Off by default, plain warning, value backed up, one-tap undo, reboot note.</p><ul><li>Can win frames on some handhelds</li><li class="c">Lowers security; some anti-cheat games need it on</li></ul></label><label class="opt"><input type="radio" name="w" value="B"><span class="radio"><i class="dot"></i>Option B</span>
+<h3>Advice only</h3><p>Fitz shows the status and the Windows steps but changes nothing.</p><ul><li>Zero security risk</li><li class="c">One extra manual step for you</li></ul></label></div></section>
+<section><h2>3. Look of the new card</h2><div class="opts"><label class="opt"><input type="radio" name="l" value="A"><span class="radio"><i class="dot"></i>Option A <span class="tag ok">Recommended</span></span>
+<h3>Keep the app's existing theme</h3><p>New card uses the current theme tokens, so it matches every other page.</p><ul><li>Consistent, no restyle</li></ul></label><label class="opt"><input type="radio" name="l" value="B"><span class="radio"><i class="dot"></i>Option B</span>
+<h3>Switch to the new palette</h3><p>Obsidian, cyber teal, emerald and amber from your message, applied to the new card only.</p><ul><li>Matches the preview page</li><li class="c">Two looks inside one app until the rest is restyled</li></ul></label></div></section>
+<section><h2>Your vote</h2><div class="out" id="out" aria-live="polite">Pick one option in each group.</div><div><button id="copy" type="button" disabled>Copy vote line</button> <span class="mute" id="msg"></span></div></section>
+</div>
+<script>
+const g=["s","w","l"],out=document.getElementById("out"),btn=document.getElementById("copy"),msg=document.getElementById("msg");
+function line(){const v=g.map(n=>(document.querySelector('input[name="'+n+'"]:checked')||{}).value);return v.every(Boolean)?"Vote: scope "+v[0]+" · VBS "+v[1]+" · look "+v[2]:null}
+document.addEventListener("change",()=>{const l=line();out.textContent=l||"Pick one option in each group.";btn.disabled=!l;msg.textContent=""});
+btn.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(line());msg.textContent="Copied."}catch(e){msg.textContent="Copy failed: select the line above and copy it."}});
+</script></body></html>

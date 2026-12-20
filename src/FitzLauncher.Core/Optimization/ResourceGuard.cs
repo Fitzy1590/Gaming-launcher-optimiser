@@ -259,7 +259,7 @@ public static class AppClassifier
     private static readonly string[] CompanionPrefixes =
     [
         "steam", "Galaxy", "GOG Galaxy", "Xbox", "GameBar", "GamingServices", "EasyAntiCheat", "OneX", "ArmouryCrate", "ArmourySocketServer",
-        "ROG", "Legion", "AMDRS", "Radeon", "NVIDIA", "nvcontainer", "NVDisplay", "MSI Center", "MSI_Center", "ViGEm", "AyaSpace", "GPD",
+        "ROG", "Legion", "AMDRS", "Radeon", "NVIDIA", "nvcontainer", "NVDisplay", "MSI Center", "MSI_Center", "ViGEm", "AyaSpace", "GPD", "RtkAud",
     ];
 
     private static readonly HashSet<string> UserActiveNames = new(StringComparer.OrdinalIgnoreCase)

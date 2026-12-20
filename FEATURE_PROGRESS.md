@@ -288,3 +288,9 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 - [x] Build 0 errors, 0 warnings; 796 Core tests pass (Linux, .NET 10.0.405). Not run on Windows.
 - [x] LAA offered as `laa-4gb` tweak (anti-cheat skipped, reuses FileReplaceAction backup/undo); 796 Core tests pass.
 - [ ] Device test of LAA and `OverlayTestMode=5` on a real 32-bit game.
+
+## 20. AI hardware diagnoser and AMD handheld suite (2026-12-20; spec `SPEC.md` §23; **vote recorded: scope A · VBS A · look A; Phase 2 built, 826 tests, not run on Windows**)
+- Rules written: `hardware-diagnostics.md`, `handheld-apu.md`, `ai-performance.md`. Preview: `PREVIEW.diagnostics.html` (the existing `PREVIEW.html` is kept).
+- Built: VRAM/power/disk tuner rules, EPP rebalancer (`PowerPlans.GetEpp/SetEpp`, `closed-loop-restore.json` Epp entries), `RtkAud` never-touch prefix + tests, VBS/HVCI registry tweak with undo.
+- Playbook card on the Telemetry page (`Core/Telemetry/Playbook.cs`): fixed-automatically vs needs-you lines, and a one-tap memory-integrity button that uses the recorded, reversible tweak. VRAM and drive advice has no button (no verified safe 1-click for it).
+- Blocked or deferred: UMA VRAM write, SMT off, shader pre-warm, ONNX.

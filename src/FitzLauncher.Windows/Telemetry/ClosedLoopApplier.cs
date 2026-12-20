@@ -14,11 +14,13 @@ public sealed class ClosedLoopRestoreState
     public List<PriorityEntry> Priorities { get; set; } = [];
     public List<AffinityEntry> Affinities { get; set; } = [];
     public List<PowerEntry> Power { get; set; } = [];
+    public List<EppEntry> Epp { get; set; } = [];
     public List<CapEntry> Caps { get; set; } = [];
     public List<HeldBackEntry> HeldBack { get; set; } = [];
 
     public sealed class PriorityEntry { public TunerRule Rule { get; set; } public int Pid { get; set; } public string Name { get; set; } = ""; public ProcessPriorityClass Previous { get; set; } }
     public sealed class AffinityEntry { public TunerRule Rule { get; set; } public int Pid { get; set; } public string Name { get; set; } = ""; public long PreviousMask { get; set; } }
+    public sealed class EppEntry { public TunerRule Rule { get; set; } public int PreviousAc { get; set; } public int PreviousDc { get; set; } }
     public sealed class PowerEntry { public TunerRule Rule { get; set; } public Guid? PreviousScheme { get; set; } public Guid? PreviousOverlay { get; set; } }
     /// <summary>The frame cap before the tuner's (0 = none). RtssPath and RenderExe let start-up recovery put it back.</summary>
     public sealed class CapEntry { public TunerRule Rule { get; set; } public int PreviousFps { get; set; } public string RtssPath { get; set; } = ""; public string RenderExe { get; set; } = ""; }
@@ -37,6 +39,8 @@ public sealed class ClosedLoopHooks
     public required Func<int, bool> SetCap { get; init; }
     /// <summary>Background apps right now, busiest first or not: the applier chooses.</summary>
     public required Func<IReadOnlyList<AppUsage>> BackgroundApps { get; init; }
+    /// <summary>Extra readings for the video memory, power and drive rules. Null or null values mean those rules do nothing.</summary>
+    public Func<TunerExtras>? Extras { get; init; }
     public string RtssPath { get; init; } = "";
     public string RenderExe { get; init; } = "";
     public Action<TempAlert>? Toast { get; init; }
@@ -72,6 +76,7 @@ public sealed class ClosedLoopApplier(AppPaths paths, ClosedLoopHooks hooks, Res
                 if (a.Effects.HasFlag(TunerEffect.HoldBackBackground)) changed |= HoldBack(rule);
                 if (a.Effects.HasFlag(TunerEffect.RaisePowerProfile)) changed |= RaisePower(rule);
                 if (a.Effects.HasFlag(TunerEffect.StockPowerProfile)) changed |= StockPower(rule);
+                if (a.Effects.HasFlag(TunerEffect.BalancePower)) changed |= BalanceEpp(rule);
                 if (a.Effects.HasFlag(TunerEffect.FrameCap) && a.FrameCapFps is { } cap) changed |= SetFrameCap(rule, cap);
                 if (a.Effects.HasFlag(TunerEffect.TrimWorkingSets)) changed |= Trim();
                 if (a.Effects.HasFlag(TunerEffect.Toast)) { Toast(a.Text); changed = true; }
@@ -186,6 +191,22 @@ public sealed class ClosedLoopApplier(AppPaths paths, ClosedLoopHooks hooks, Res
         return changed;
     }
 
+    /// <summary>EPP to Balanced (SPEC §23). The old AC and DC values are recorded first and put back on release, at session end and at start-up.</summary>
+    private bool BalanceEpp(TunerRule rule)
+    {
+        var (ac, dc) = PowerPlans.GetEpp();
+        if (ac is not { } a || dc is not { } d) return false;
+        var tAc = EppPolicy.Target(a);
+        var tDc = EppPolicy.Target(d);
+        if (tAc is null && tDc is null) return false; // already balanced or more frugal
+        lock (_lock)
+        {
+            _state.Epp.Add(new() { Rule = rule, PreviousAc = a, PreviousDc = d });
+            Persist();
+        }
+        return PowerPlans.SetEpp(tAc ?? a, tDc ?? d);
+    }
+
     private void RecordPower(TunerRule rule, Guid? scheme, Guid? overlay)
     {
         lock (_lock)
@@ -233,12 +254,14 @@ public sealed class ClosedLoopApplier(AppPaths paths, ClosedLoopHooks hooks, Res
                 Priorities = [.. _state.Priorities.Where(e => e.Rule == rule)],
                 Affinities = [.. _state.Affinities.Where(e => e.Rule == rule)],
                 Power = [.. _state.Power.Where(e => e.Rule == rule)],
+                Epp = [.. _state.Epp.Where(e => e.Rule == rule)],
                 Caps = [.. _state.Caps.Where(e => e.Rule == rule)],
                 HeldBack = [.. _state.HeldBack.Where(e => e.Rule == rule)],
             };
             _state.Priorities.RemoveAll(e => e.Rule == rule);
             _state.Affinities.RemoveAll(e => e.Rule == rule);
             _state.Power.RemoveAll(e => e.Rule == rule);
+            _state.Epp.RemoveAll(e => e.Rule == rule);
             _state.Caps.RemoveAll(e => e.Rule == rule);
             _state.HeldBack.RemoveAll(e => e.Rule == rule);
         }
@@ -253,7 +276,7 @@ public sealed class ClosedLoopApplier(AppPaths paths, ClosedLoopHooks hooks, Res
         List<TunerRule> rules;
         lock (_lock)
         {
-            rules = [.. _state.Priorities.Select(e => e.Rule).Concat(_state.Affinities.Select(e => e.Rule)).Concat(_state.Power.Select(e => e.Rule))
+            rules = [.. _state.Priorities.Select(e => e.Rule).Concat(_state.Affinities.Select(e => e.Rule)).Concat(_state.Power.Select(e => e.Rule)).Concat(_state.Epp.Select(e => e.Rule))
                 .Concat(_state.Caps.Select(e => e.Rule)).Concat(_state.HeldBack.Select(e => e.Rule)).Distinct()];
         }
         foreach (var r in rules) Revert(r);
@@ -322,6 +345,7 @@ public sealed class ClosedLoopApplier(AppPaths paths, ClosedLoopHooks hooks, Res
             if (e.PreviousScheme is { } scheme && PowerPlans.SetActive(scheme)) any = true;
             if (e.PreviousOverlay is { } overlay && PowerPlans.SetOverlay(overlay)) any = true;
         }
+        foreach (var e in Enumerable.Reverse(s.Epp)) if (PowerPlans.SetEpp(e.PreviousAc, e.PreviousDc)) any = true;
         if (s.HeldBack.Count > 0) { releaseApps(s.HeldBack); any = true; }
         if (setCap is not null)
             foreach (var c in s.Caps)

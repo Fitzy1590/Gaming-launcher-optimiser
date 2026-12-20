@@ -100,6 +100,7 @@ public sealed class GameSession(
     public event Action<ClosedLoopSnapshot>? ClosedLoopUpdated;
     private ClosedLoopSession? _telemetry;
     private (double? Cpu, double? Gpu) _lastTemps;
+    private double? _lastWatts;
     private readonly Lock _tempLock = new();
 
     /// <summary>The Telemetry page's Revert button.</summary>
@@ -649,6 +650,8 @@ public sealed class GameSession(
         {
             var (antiCheat, hasPowerProfile) = await Task.Run(() => (GameModLayout.Detect(installDir, game.ExePath).HasAntiCheat, PowerPlans.GetActive().guid is not null), ct).ConfigureAwait(false);
             var sampler2 = new ProcessResourceSampler();
+            var vramCounters = new GpuProcessCounters();
+            var diskCounters = new DiskActivity();
             sampler2.Sample(); // the first reading has no CPU figures; take it now so the next one does
             telemetryResources = applier ?? new ResourceApplier(paths, line => Trace?.Invoke(line));
             var hooks = new ClosedLoopHooks
@@ -664,6 +667,16 @@ public sealed class GameSession(
                     var keep = new HashSet<int>(_gamePids) { Environment.ProcessId };
                     foreach (var extra in ResourceProtectedPids?.Invoke() ?? []) keep.Add(extra);
                     return ResourcePlanner.Group(sampler2.Sample(), keep);
+                },
+                Extras = () =>
+                {
+                    var vramTotalMb = hardware?.PrimaryGpu?.VramBytes / (1024.0 * 1024);
+                    var used = vramTotalMb > 0 ? vramCounters.DedicatedVramMb(_gamePids) : null;
+                    var disk = diskCounters.QueueAndLatency();
+                    double? watts; int? cap;
+                    lock (_tempLock) watts = _lastWatts;
+                    lock (_capLock) cap = _livePower;
+                    return new TunerExtras(used / vramTotalMb * 100, watts, cap, disk?.Queue, disk?.ReadMs);
                 },
                 RtssPath = hardware?.RtssPath ?? "",
                 RenderExe = renderExe,
@@ -832,7 +845,7 @@ public sealed class GameSession(
                     }
 
                     var r = temps.Read();
-                    lock (_tempLock) _lastTemps = (r.CpuTempC, r.GpuTempC);
+                    lock (_tempLock) { _lastTemps = (r.CpuTempC, r.GpuTempC); _lastWatts = r.CpuPowerW; }
                     guardTemp = r.CpuTempC is null && r.GpuTempC is null ? null : Math.Max(r.CpuTempC ?? 0, r.GpuTempC ?? 0);
                     if (r.CpuTempC is { } c) { maxCpu = Math.Max(maxCpu ?? 0, c); sumCpu += c; cpuSamples++; }
                     if (r.GpuTempC is { } g) { maxGpu = Math.Max(maxGpu ?? 0, g); sumGpu += g; gpuSamples++; }

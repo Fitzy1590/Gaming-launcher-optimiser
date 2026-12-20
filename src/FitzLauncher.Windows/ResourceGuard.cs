@@ -23,6 +23,22 @@ public sealed partial class GpuProcessCounters
     private Dictionary<string, CounterSample> _lastEngine = [];
     private bool _failed;
 
+    /// <summary>Dedicated video memory (MB) used by these processes together, or null when the counter is missing.</summary>
+    public double? DedicatedVramMb(IReadOnlyCollection<int> pids)
+    {
+        if (_failed || pids.Count == 0) return null;
+        try
+        {
+            var memory = new PerformanceCounterCategory("GPU Process Memory").ReadCategory();
+            if (memory["Dedicated Usage"] is not { } col) return null;
+            double total = 0;
+            foreach (InstanceData d in col.Values)
+                if (PidName().Match(d.InstanceName) is { Success: true } m && pids.Contains(int.Parse(m.Groups[1].Value))) total += d.RawValue / (1024.0 * 1024);
+            return total;
+        }
+        catch (Exception e) when (e is InvalidOperationException or Win32Exception or UnauthorizedAccessException or FormatException or OverflowException) { return null; }
+    }
+
     /// <summary>False once the counters turned out to be missing (old Windows, broken counter registry).</summary>
     public bool Available => !_failed;
 

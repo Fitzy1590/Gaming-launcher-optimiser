@@ -120,7 +120,7 @@ public sealed class ClosedLoopSession
         IReadOnlyList<TunerRuleStatus> rules;
         lock (_lock)
         {
-            actions = [.. _tuner.Update(new TunerSample(bucket, cpu, gpu, ctx), now)];
+            actions = [.. _tuner.Update(new TunerSample(bucket, cpu, gpu, ctx, _hooks.Extras?.Invoke() ?? default), now)];
             rules = _tuner.Status(now);
         }
 

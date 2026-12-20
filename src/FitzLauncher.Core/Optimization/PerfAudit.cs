@@ -59,3 +59,12 @@ public static partial class TctlCap
         return v is >= 40 and <= 125 ? v : null;
     }
 }
+
+/// <summary>Energy performance preference (EPP, 0 = favour speed, 100 = favour saving power). Balanced is Windows' middle value.</summary>
+public static class EppPolicy
+{
+    public const int Balanced = 50;
+
+    /// <summary>The value to set, or null when the plan is already at Balanced or more frugal. Never lowers a value.</summary>
+    public static int? Target(int current) => current is >= 0 and < Balanced ? Balanced : null;
+}

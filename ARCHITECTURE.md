@@ -48,3 +48,12 @@ Settings and per-game data are JSON in the data root (`Core/Storage/JsonStore.cs
 ## Not used
 
 PresentMon, injection or hooks into games or emulators, WinUI, animated `Frame` navigation, `Services/` folders in `FitzLauncher.Windows`.
+
+## Hardware diagnoser (planned, SPEC §23)
+Extends the closed loop; adds no project and no second applier path.
+```
+EtwFpsTracker + samplers (CPU/GPU/VRAM/disk/thermal) → RollingFrameStats
+  └─ ClosedLoopTuner (+ VramBound, PowerLimited, DiskStall rules)
+       ├─ auto: GameModeController, CpuAffinityPlanner, ResourceGuard, AutoTdp/UndervoltLadder, AmdFeatures
+       └─ advice: BottleneckPlaybookCard (Telemetry page) → 1-click buttons → existing appliers + restore records
+```
