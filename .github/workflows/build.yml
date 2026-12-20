@@ -43,7 +43,7 @@ jobs:
       # Successful builds of main become a Release, which is what "Check for updates" looks at.
       - name: Publish release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ env.VERSION }}
           name: Fitz Launcher ${{ env.VERSION }}
