@@ -548,7 +548,7 @@ Rules: `.claude/rules/engine-rewriter.md`. The request named a new `FitzLauncher
 | `PresentMonTracker` | **Conflicts** | Voted "No PresentMon" (§13). `EtwFpsTracker` + `ClosedLoopTuner` (§12) already do frame pacing, 1% / 0.1% lows and the closed loop. |
 | Model routing / Stop hook | **Already set** | `.claude/settings.json` has `CLAUDE_CODE_SUBAGENT_MODEL=haiku`, deny list, and a bash Stop hook (`head -50`, exit code kept, skipped without `dotnet`). `opusplan` is a local `--model` flag, not a settings key. |
 
-## 23. AI hardware diagnoser and AMD handheld suite: audit (requested 2026-12-20; Phase 1 only, **vote pending**)
+## 23. AI hardware diagnoser and AMD handheld suite: audit (requested 2026-12-20; **vote recorded 2026-12-20: scope A · VBS A · look A**)
 Rules: `.claude/rules/hardware-diagnostics.md`, `handheld-apu.md`, `ai-performance.md` (kernel rules already in `win32-kernel.md`). Phase 1 changes no code. Most of the request already exists; the table is what is left.
 
 | Request | Status | Finding |
@@ -570,4 +570,4 @@ Rules: `.claude/rules/hardware-diagnostics.md`, `handheld-apu.md`, `ai-performan
 | Never-stop list (OneXConsole, HandheldCompanion, ViGEmBus, RtkAudioUniversalService) | **Gap** | Add to `FreezeSafety` tests. |
 | New project / ryzenadj.dll / ntdll hooks | **Rejected** | CLAUDE.md: no new top-level project, CLI only, no hooks or injection. |
 
-**Votes needed before Phase 2.** (1) Scope: A = build the gaps only (new tuner rules, EPP, never-list, playbook card, VBS opt-in) [recommended]; B = A plus ONNX; C = everything literally. (2) VBS/HVCI write path: opt-in with undo [recommended], or advice only. (3) Visual: keep the Fitz theme tokens [recommended] or the new palette in the request.
+**Voted (2026-12-20): scope A, VBS opt-in with undo, existing theme.** Built in Phase 2: `VramBound`, `PowerLimited`, `DiskStall` tuner rules (advice, except `PowerLimited` which sets EPP to Balanced with a restore entry), `Rtk*` audio services added to the never-touch prefixes, `memory-integrity` tweak is now a one-click-excluded registry change with undo (Microsoft Learn: HypervisorEnforcedCodeIntegrity\\Enabled). Not built, as voted: UMA write, SMT off, pre-warm, ONNX, a separate playbook card (the Telemetry page rules list and log carry the advice). Unverified on a device: `CpuPowerW` is package power, `PERFEPP` values, the heat of EPP Balanced. Votes that were needed: (1) Scope: A = build the gaps only (new tuner rules, EPP, never-list, playbook card, VBS opt-in) [recommended]; B = A plus ONNX; C = everything literally. (2) VBS/HVCI write path: opt-in with undo [recommended], or advice only. (3) Visual: keep the Fitz theme tokens [recommended] or the new palette in the request.

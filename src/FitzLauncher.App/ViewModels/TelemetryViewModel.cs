@@ -42,6 +42,9 @@ public sealed partial class TelemetryViewModel : ObservableObject
             new(TunerRule.GpuBound, "Graphics-bound", "The graphics chip is the limit. Raises the power profile (advice only while Auto TDP is on)."),
             new(TunerRule.MicroStutter, "Stutter", "A few slow frames stand out. Caps the frame rate just under the screen's refresh rate and trims spare memory."),
             new(TunerRule.Thermal, "Too hot", "Over 85 °C. Goes back to the standard power profile and shows a warning. Beats every other rule."),
+            new(TunerRule.VramBound, "Video memory full", "Over 95 % of video memory in use, which causes stutter. Advice only: lower texture quality one step."),
+            new(TunerRule.PowerLimited, "At the power limit", "The chip sits at its power limit while the graphics chip is the limit. Sets the power balance to Balanced (advice only while Auto TDP is on)."),
+            new(TunerRule.DiskStall, "Drive struggling", "Long drive queue and slow reads cause loading hitches. Advice only: close downloads or move the game to a faster drive."),
         ];
         Apply(ClosedLoopSnapshot.Idle with { Mode = _mode });
     }
@@ -126,6 +129,9 @@ public sealed partial class TelemetryViewModel : ObservableObject
         TunerRule.GpuBound => "Graphics-bound",
         TunerRule.MicroStutter => "Stutter",
         TunerRule.Thermal => "Too hot",
+        TunerRule.VramBound => "Video memory full",
+        TunerRule.PowerLimited => "At the power limit",
+        TunerRule.DiskStall => "Drive struggling",
         _ => "Note",
     };
 

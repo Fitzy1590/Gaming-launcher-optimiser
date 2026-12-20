@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace FitzLauncher.Core.Telemetry;
 
-public enum TunerRule { CpuBound, GpuBound, MicroStutter, Thermal }
+public enum TunerRule { CpuBound, GpuBound, MicroStutter, Thermal, VramBound, PowerLimited, DiskStall }
 
 /// <summary>Apply and Advise start a rule; Release and Undo put it back; Note is information only.</summary>
 public enum TunerActionType { Apply, Advise, Release, Undo, Note }
@@ -21,6 +21,8 @@ public enum TunerEffect
     TrimWorkingSets = 64,
     StockPowerProfile = 128,
     Toast = 256,
+    /// <summary>Energy performance preference to Balanced, so the CPU stops taking watts the graphics chip needs (SPEC §23).</summary>
+    BalancePower = 512,
 }
 
 /// <summary>One decision. Release and Undo carry the effects that were applied, so the applier knows what to put back.</summary>
@@ -42,7 +44,10 @@ public readonly record struct TunerContext(bool AutoTdpOn, bool ThermalGuardActi
 public readonly record struct TunerRuleStatus(TunerRule Rule, bool Active, bool GivenUp, int Applications, TimeSpan CooldownLeft);
 
 /// <summary>One second of input: the latest frame bucket, the temperatures, and the context. Temperatures are null when no sensor can tell.</summary>
-public readonly record struct TunerSample(FrameBucket Bucket, double? CpuTempC, double? GpuTempC, TunerContext Context);
+/// <summary>Optional readings for the SPEC §23 rules. Any value that no sensor can give stays null, and the rule that needs it does nothing.</summary>
+public readonly record struct TunerExtras(double? VramPercent = null, double? PowerW = null, double? PowerCapW = null, double? DiskQueue = null, double? DiskReadMs = null);
+
+public readonly record struct TunerSample(FrameBucket Bucket, double? CpuTempC, double? GpuTempC, TunerContext Context, TunerExtras Extras = default);
 
 /// <summary>
 /// The four closed-loop rules (SPEC §12.2, <c>.claude/rules/telemetry.md</c>). Pure state machine, tested with a fake clock.
@@ -65,6 +70,10 @@ public sealed class ClosedLoopTuner
     /// <summary>A change is "worse" when 1% low falls below this share of where it was, or the temperature rises by <see cref="WorseTempC"/>.</summary>
     public const double WorseFraction = 0.95, WorseTempC = 2;
     public const int FrameCapBelowHz = 3, MinFrameCapFps = 20;
+    // SPEC §23 starting points; tune them on a device log.
+    public const double VramHighPercent = 95, VramReleasePercent = 90;
+    public const double PowerAtCapFraction = 0.97, PowerReleaseFraction = 0.90;
+    public const double DiskQueueHigh = 4, DiskQueueRelease = 2, DiskReadMsHigh = 50;
 
     /// <summary>A rule may set a cap where there is none or lower one, never raise a cap that is already set (0 = no cap).</summary>
     public static bool MayChangeCap(int before, int target) => before != target && (before == 0 || target < before);
@@ -88,6 +97,7 @@ public sealed class ClosedLoopTuner
     [
         new(BoundCooldown, BoundReleaseAfter), new(BoundCooldown, BoundReleaseAfter),
         new(StutterCooldown, StutterReleaseAfter), new(ThermalCooldown, ThermalReleaseAfter),
+        new(BoundCooldown, BoundReleaseAfter), new(BoundCooldown, BoundReleaseAfter), new(BoundCooldown, BoundReleaseAfter),
     ];
     private readonly Queue<double> _lows = new(), _temps = new();
     private bool _busyNoted;
@@ -117,7 +127,7 @@ public sealed class ClosedLoopTuner
         // Too hot also holds the others, even when Rule 4 itself can't act (cooldown, or out of tries).
         if (thermal.Active || temp is > HotC)
         {
-            foreach (var r in new[] { TunerRule.CpuBound, TunerRule.GpuBound, TunerRule.MicroStutter }) State(r).Hold = 0;
+            foreach (var r in new[] { TunerRule.CpuBound, TunerRule.GpuBound, TunerRule.MicroStutter, TunerRule.VramBound, TunerRule.PowerLimited, TunerRule.DiskStall }) State(r).Hold = 0;
             return output;
         }
 
@@ -148,6 +158,14 @@ public sealed class ClosedLoopTuner
         var low = b.OnePercentLowFps;
         Step(TunerRule.MicroStutter, hasFrames && avg > 0 && low < StutterTrigger * avg, !hasFrames || avg <= 0 || low >= StutterRelease * avg, now, output,
             () => StutterAction(ctx, low, avg));
+
+        // SPEC §23 rules. A missing reading means the rule does nothing (it never guesses).
+        var x = s.Extras;
+        Step(TunerRule.VramBound, x.VramPercent is > VramHighPercent, x.VramPercent is null or < VramReleasePercent, now, output, () => VramAction(x.VramPercent ?? 0));
+        var atCap = x.PowerW is { } w && x.PowerCapW is > 0 && w >= PowerAtCapFraction * x.PowerCapW.Value;
+        var offCap = x.PowerW is null || x.PowerCapW is not > 0 || x.PowerW.Value < PowerReleaseFraction * x.PowerCapW.Value;
+        Step(TunerRule.PowerLimited, atCap && hasFrames && gpuOverCpu > 1, offCap || !hasFrames, now, output, () => PowerAction(ctx, x));
+        Step(TunerRule.DiskStall, x.DiskQueue is > DiskQueueHigh && x.DiskReadMs is > DiskReadMsHigh, x.DiskQueue is null or < DiskQueueRelease, now, output, () => DiskAction(x));
         return output;
     }
 
@@ -291,6 +309,21 @@ public sealed class ClosedLoopTuner
         return new TunerAction(TunerRule.Thermal, TunerActionType.Apply, TunerEffect.StockPowerProfile | TunerEffect.Toast, null,
             why + " Going back to the standard power profile to cool down.");
     }
+
+    private static TunerAction VramAction(double pct) => new(TunerRule.VramBound, TunerActionType.Advise, TunerEffect.None, null,
+        $"Video memory is nearly full ({pct.ToString("0", CultureInfo.InvariantCulture)} %), so textures swap in and out and cause stutter. Lowering texture quality one step usually fixes it.");
+
+    private static TunerAction PowerAction(TunerContext ctx, TunerExtras x)
+    {
+        var why = $"The chip is at its power limit ({(x.PowerW ?? 0).ToString("0", CultureInfo.InvariantCulture)} of {(x.PowerCapW ?? 0).ToString("0", CultureInfo.InvariantCulture)} W) while the graphics chip is the limit.";
+        if (ctx.AutoTdpOn) return new TunerAction(TunerRule.PowerLimited, TunerActionType.Advise, TunerEffect.None, null, why + " Auto TDP owns the watts, so this is advice only.");
+        if (!ctx.HasPowerProfile) return new TunerAction(TunerRule.PowerLimited, TunerActionType.Advise, TunerEffect.None, null, why + " This machine has no power profile to change.");
+        return new TunerAction(TunerRule.PowerLimited, TunerActionType.Apply, TunerEffect.BalancePower, null,
+            why + " Setting the power balance to Balanced so the processor stops using watts the graphics chip needs.");
+    }
+
+    private static TunerAction DiskAction(TunerExtras x) => new(TunerRule.DiskStall, TunerActionType.Advise, TunerEffect.None, null,
+        $"The drive is struggling (queue {(x.DiskQueue ?? 0).ToString("0", CultureInfo.InvariantCulture)}, reads {(x.DiskReadMs ?? 0).ToString("0", CultureInfo.InvariantCulture)} ms), which causes hitches while the game loads assets. Close downloads and installs, or move the game to a faster drive.");
 
     private static double? HotterOf(double? a, double? b) => a is { } x ? (b is { } y ? Math.Max(x, y) : x) : b;
 

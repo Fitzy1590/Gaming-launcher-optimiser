@@ -92,7 +92,7 @@
             <!-- Rules -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="The four rules" Style="{StaticResource H2}" Margin="0,0,0,8" />
+                    <TextBlock Text="The rules" Style="{StaticResource H2}" Margin="0,0,0,8" />
                     <ItemsControl ItemsSource="{Binding Rules}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>

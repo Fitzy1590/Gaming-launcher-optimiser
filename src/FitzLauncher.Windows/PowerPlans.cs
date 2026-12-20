@@ -89,6 +89,21 @@ public static partial class PowerPlans
         return GetBoostMode().ac == ac;
     }
 
+    /// <summary>"Processor energy performance preference" (0 = favour speed, 100 = favour saving power) of the active plan. Alias PERFEPP (powercfg).</summary>
+    public static (int? ac, int? dc) GetEpp()
+    {
+        var output = Run("/q SCHEME_CURRENT SUB_PROCESSOR PERFEPP");
+        return (Index(AcIndex(), output), Index(DcIndex(), output));
+    }
+
+    public static bool SetEpp(int ac, int dc)
+    {
+        Run($"/setacvalueindex SCHEME_CURRENT SUB_PROCESSOR PERFEPP {ac}");
+        Run($"/setdcvalueindex SCHEME_CURRENT SUB_PROCESSOR PERFEPP {dc}");
+        Run("/setactive SCHEME_CURRENT");
+        return GetEpp().ac == ac;
+    }
+
     /// <summary>Windows' own idle timers in minutes (0 = never): screen off and sleep, plugged in and on battery.</summary>
     public static (int? screenAc, int? screenDc, int? sleepAc, int? sleepDc) GetIdleTimeouts()
     {

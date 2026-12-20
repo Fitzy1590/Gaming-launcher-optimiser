@@ -112,4 +112,4 @@ dotnet format whitespace FitzLauncher.slnx --include <file.cs>   # format one fi
 
 ## Hardware diagnoser and AMD handheld suite (see `SPEC.md` §23, stages in `FEATURE_PROGRESS.md` §20; rules in `.claude/rules/hardware-diagnostics.md`, `handheld-apu.md`, `ai-performance.md`)
 
-- **Vote pending (2026-12-20).** Extend `ClosedLoopTuner`, `AutoTdp`, `AmdFeatures`; no second engine. UMA VRAM write, SMT off and shader pre-warm are unverified: read-only until a source names the key.
+- **Voted 2026-12-20: A · VBS opt-in · existing theme (built).** Extend `ClosedLoopTuner`, `AutoTdp`, `AmdFeatures`; no second engine. UMA VRAM write, SMT off and shader pre-warm are unverified: read-only until a source names the key.

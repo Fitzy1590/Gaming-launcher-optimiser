@@ -99,13 +99,15 @@ public static class SystemAdvisor
             {
                 Id = "memory-integrity",
                 Title = "Memory Integrity (Core isolation) is on",
-                Description = "Memory Integrity runs part of Windows in a hypervisor. Benchmarks, and Microsoft's own guidance, show it costs roughly 3-10% FPS in some games. Turning it off lowers protection against kernel-level malware, so the launcher leaves this decision to you.",
+                Description = "Memory Integrity runs part of Windows in a hypervisor. Benchmarks show it can cost a few percent of FPS in some games. Turning it off lowers protection against kernel-level malware, needs a restart, and some anti-cheat games (for example Valorant) need it on. Only tick this for offline or single-player games. Undo puts the old value back. If it was locked on in the BIOS, Windows ignores the change.",
                 Category = TweakCategory.System,
                 VisualImpact = VisualImpact.None,
                 Risk = TweakRisk.Moderate,
                 NeedsRestart = true,
-                ExpectedGain = "+3-10% FPS in some games",
-                Actions = [new ManualStepAction { Instructions = "Windows Security → Device security → Core isolation details → Memory integrity → Off (restart required)." }],
+                ExpectedGain = "A few % FPS in some games",
+                OneClickEligible = false,
+                // HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity, Enabled = 0 (Microsoft Learn: "Enable memory integrity", troubleshooting).
+                Actions = [new RegistrySetAction { Hive = RegistryHive.LocalMachine, KeyPath = @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", ValueName = "Enabled", Value = "0", ValueType = RegistryValueType.DWord }],
             });
         }
 
