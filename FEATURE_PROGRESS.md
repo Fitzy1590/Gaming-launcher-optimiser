@@ -288,3 +288,8 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 - [x] Build 0 errors, 0 warnings; 796 Core tests pass (Linux, .NET 10.0.405). Not run on Windows.
 - [x] LAA offered as `laa-4gb` tweak (anti-cheat skipped, reuses FileReplaceAction backup/undo); 796 Core tests pass.
 - [ ] Device test of LAA and `OverlayTestMode=5` on a real 32-bit game.
+
+## 20. AI hardware diagnoser and AMD handheld suite (2026-12-20; spec `SPEC.md` §23; **Phase 1 audit done, vote pending**)
+- Rules written: `hardware-diagnostics.md`, `handheld-apu.md`, `ai-performance.md`. Preview: `PREVIEW.diagnostics.html` (the existing `PREVIEW.html` is kept).
+- Gaps to build after the vote: VRAM/power/disk tuner rules, EPP rebalancer, never-stop list tests, playbook card, VBS opt-in write path.
+- Blocked or deferred: UMA VRAM write, SMT off, shader pre-warm, ONNX.

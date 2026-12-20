@@ -547,3 +547,27 @@ Rules: `.claude/rules/engine-rewriter.md`. The request named a new `FitzLauncher
 | MPO / DWM fix | **Built now (partial)** | `mpo-off` tweak (`OverlayTestMode=5`, Experimental, never one-click). `DisableHWOverlay` / `OverlayMinFPS`: unverified, not shipped. |
 | `PresentMonTracker` | **Conflicts** | Voted "No PresentMon" (§13). `EtwFpsTracker` + `ClosedLoopTuner` (§12) already do frame pacing, 1% / 0.1% lows and the closed loop. |
 | Model routing / Stop hook | **Already set** | `.claude/settings.json` has `CLAUDE_CODE_SUBAGENT_MODEL=haiku`, deny list, and a bash Stop hook (`head -50`, exit code kept, skipped without `dotnet`). `opusplan` is a local `--model` flag, not a settings key. |
+
+## 23. AI hardware diagnoser and AMD handheld suite: audit (requested 2026-12-20; Phase 1 only, **vote pending**)
+Rules: `.claude/rules/hardware-diagnostics.md`, `handheld-apu.md`, `ai-performance.md` (kernel rules already in `win32-kernel.md`). Phase 1 changes no code. Most of the request already exists; the table is what is left.
+
+| Request | Status | Finding |
+|---|---|---|
+| Bottleneck classes CPU, GPU, stutter, thermal | **Built** | `ClosedLoopTuner` (§12). |
+| VRAM-bound, power-limited, disk-stall classes | **Gap** | Inputs exist (`ResourceGuard` VRAM counters, `DiskActivity`, AutoTdp power). Add as tuner rules, same loop. |
+| "ETW PresentMon" ingestion | **Conflicts** | Voted No PresentMon (§13). `EtwFpsTracker` already gives frame pacing and lows. 100 ms decision cadence rejected (heat); display only. |
+| Auto-fix: priority, affinity, freeze hogs | **Built** | `GameModeController`, `CpuAffinityPlanner`, `ResourceGuard`. |
+| Auto-fix: Curve Optimizer and TDP on heat | **Built** | `AutoTdp`, `UndervoltLadder`, heat cap (PR 34). Trim steps stay inside existing clamps. |
+| AFMF 2, Anti-Lag, RIS | **Built** | `AmdFeatures` (ADLX 2.0). Legacy ADL not used. Auto-toggle on a bottleneck class is the gap. |
+| EPP rebalancer | **Gap** | `PERFEPP` via powercfg with restore record. Value per device must come from an A/B bench. |
+| UMA VRAM 1-tap | **Blocked** | Firmware setting; no verified registry/WMI write. Read and advise only until a vendor doc names the key. |
+| "Disable SMT" | **Reworded** | Not possible from Windows at run time. Offer "Physical cores only" affinity. |
+| VBS/HVCI off | **Opt-in gap** | Read-only exists. Write path needs warning, backup, undo, reboot note. BitLocker excluded. |
+| Playbook card with 1-click buttons | **Gap** | New WPF card in the Telemetry page; no new nav page. |
+| ONNX stutter predictor | **Deferred** | Rule-based shadow-mode predictor first (`ai-performance.md`). |
+| Shader pre-warmer | **Blocked** | No verified way to fill a driver cache from outside. Cleaning exists (`ShaderCacheTool`). |
+| MPO, LAA, DXVK, 0.5 ms timer | **Built** | §22, §19. DXVK-GPLAsync: source must be a publisher release; async option unverified for current DXVK. |
+| Never-stop list (OneXConsole, HandheldCompanion, ViGEmBus, RtkAudioUniversalService) | **Gap** | Add to `FreezeSafety` tests. |
+| New project / ryzenadj.dll / ntdll hooks | **Rejected** | CLAUDE.md: no new top-level project, CLI only, no hooks or injection. |
+
+**Votes needed before Phase 2.** (1) Scope: A = build the gaps only (new tuner rules, EPP, never-list, playbook card, VBS opt-in) [recommended]; B = A plus ONNX; C = everything literally. (2) VBS/HVCI write path: opt-in with undo [recommended], or advice only. (3) Visual: keep the Fitz theme tokens [recommended] or the new palette in the request.

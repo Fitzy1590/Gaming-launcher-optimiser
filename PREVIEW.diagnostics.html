@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fitz Launcher: hardware diagnoser preview (mock data)</title>
+<style>
+:root{--bg:#0B0E14;--panel:#121722;--line:#1E2634;--text:#E6EAF2;--mute:#8A94A7;--teal:#00F2FE;--ok:#10B981;--warn:#F59E0B}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Space Grotesk",system-ui,sans-serif;padding:16px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+h1{font-size:18px;margin:0 0 4px}.note{color:var(--mute);font-size:13px;margin:0 0 16px}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(4,1fr);max-width:980px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.span2{grid-column:span 2}.span4{grid-column:span 4}
+.k{color:var(--mute);font-size:12px;text-transform:none;margin-bottom:4px}.v{font-size:26px}
+.u{color:var(--mute);font-size:13px}.bar{height:6px;background:var(--line);border-radius:3px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal)}.hot i{background:var(--warn)}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;border:1px solid}
+.ok{color:var(--ok);border-color:var(--ok)}.warn{color:var(--warn);border-color:var(--warn)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}.row small{color:var(--mute);display:block}
+button{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--teal);background:transparent;color:var(--teal);font:inherit;cursor:pointer}
+button.alt{border-color:var(--warn);color:var(--warn)}
+.tog{display:flex;align-items:center;gap:12px;min-height:44px}.sw{width:36px;height:20px;border-radius:10px;background:var(--ok);position:relative;flex:none}
+.sw:after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--bg)}
+.sw.off{background:var(--line)}.sw.off:after{right:auto;left:2px;background:var(--mute)}
+@media(max-width:720px){.grid{grid-template-columns:repeat(2,1fr)}.span4{grid-column:span 2}}
+</style></head><body>
+<h1>Hardware diagnoser</h1>
+<p class="note">Mock data. Design preview only: nothing here is connected to hardware. Palette from the request; the app would use its existing theme tokens unless you choose otherwise.</p>
+<div class="grid">
+ <div class="card"><div class="k">CPU</div><div class="v mono">71<span class="u"> %</span></div><div class="bar"><i style="width:71%"></i></div></div>
+ <div class="card"><div class="k">iGPU</div><div class="v mono">99<span class="u"> %</span></div><div class="bar"><i style="width:99%"></i></div></div>
+ <div class="card"><div class="k">VRAM</div><div class="v mono">96<span class="u"> %</span></div><div class="bar hot"><i style="width:96%"></i></div></div>
+ <div class="card"><div class="k">Package power</div><div class="v mono">28<span class="u"> W / 28 W cap</span></div><div class="bar"><i style="width:100%"></i></div></div>
+ <div class="card"><div class="k">Temperature</div><div class="v mono">88<span class="u"> °C</span></div><div class="bar hot"><i style="width:88%"></i></div></div>
+ <div class="card"><div class="k">Timer</div><div class="v mono">0.5<span class="u"> ms</span></div></div>
+ <div class="card span2"><div class="k">Status</div><div class="v">VRAM-bound <span class="tag warn">Needs you</span></div><div class="u">Video memory is nearly full, so textures swap in and out and cause stutter.</div></div>
+ <div class="card span4"><div class="k">Playbook for this game</div>
+  <div class="row"><div>Priority raised to Above normal<small class="mono">12:04:11 · undone when the game closes</small></div><span class="tag ok">Auto-resolved</span></div>
+  <div class="row"><div>Background sync held back<small class="mono">12:04:19 · resumes when the game closes</small></div><span class="tag ok">Auto-resolved</span></div>
+  <div class="row"><div>Graphics memory is capped at 4 GB in the BIOS<small>Raising it is a firmware setting. Fitz can show you where, but cannot change it.</small></div><span class="tag warn">Needs you</span></div>
+  <div class="row"><div>Lower textures one step (900p handheld preset)<small>Backs up the game's config first. One tap to undo.</small></div><button>Apply preset</button></div>
+  <div class="row"><div>Windows memory integrity is on<small>Turning it off lowers security, needs a restart, and can stop some anti-cheat games running.</small></div><button class="alt">Review and turn off</button></div>
+ </div>
+ <div class="card span4"><div class="k">Switches</div>
+  <div class="tog"><span class="sw"></span>Auto bottleneck resolver</div>
+  <div class="tog"><span class="sw"></span>Power balance (EPP) for 15 to 30 W</div>
+  <div class="tog"><span class="sw"></span>AMD frame generation and Anti-Lag per game</div>
+  <div class="tog"><span class="sw"></span>Physical cores only</div>
+  <div class="tog"><span class="sw off"></span>Windows memory integrity off (asks first, off by default)</div>
+ </div>
+</div></body></html>

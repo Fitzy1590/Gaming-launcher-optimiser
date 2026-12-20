@@ -109,3 +109,7 @@ dotnet format whitespace FitzLauncher.slnx --include <file.cs>   # format one fi
 ## Per-game undervolt (see `SPEC.md` §21, stages in `FEATURE_PROGRESS.md` §17; rules in `.claude/rules/amd-undervolt.md`)
 
 - **Voted 2026-12-09: A** (per-game values; built). Curve Optimizer goes through `RyzenAdjClient` (CLI) and `UndervoltLadder`; clamp -30..0 in Core; crash marker first. No `ryzenadj.dll`, no PresentMon.
+
+## Hardware diagnoser and AMD handheld suite (see `SPEC.md` §23, stages in `FEATURE_PROGRESS.md` §20; rules in `.claude/rules/hardware-diagnostics.md`, `handheld-apu.md`, `ai-performance.md`)
+
+- **Vote pending (2026-12-20).** Extend `ClosedLoopTuner`, `AutoTdp`, `AmdFeatures`; no second engine. UMA VRAM write, SMT off and shader pre-warm are unverified: read-only until a source names the key.
