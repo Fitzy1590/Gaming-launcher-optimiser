@@ -204,8 +204,13 @@ public sealed partial class RyzenAdjClient(string exePath, AppPaths paths)
         if (!File.Exists(TctlRestoreFile)) Json.Save(TctlRestoreFile, new TctlRestore(current.Value));
         var r = Run(FitzLauncher.Core.Optimization.TctlCap.Arg(limitC));
         LastError = r.code == 0 ? "" : $"exit {r.code} {Trim(r.output)}";
+        // Read it back, so the log says whether the chip really took it (the "THM LIMIT CORE" row name is unverified on device).
+        TctlReadback = r.code == 0 ? FitzLauncher.Core.Optimization.TctlCap.ParseLimit(Run("-i").output) : null;
         return r.code == 0;
     }
+
+    /// <summary>The chip's temperature limit read back after the last <see cref="ApplyTctlCap"/>; null when it couldn't be read.</summary>
+    public int? TctlReadback { get; private set; }
 
     public void RestoreTctl()
     {
@@ -235,7 +240,10 @@ public sealed partial class RyzenAdjClient(string exePath, AppPaths paths)
         {
             var psi = new ProcessStartInfo(exePath, args)
             {
-                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
                 WorkingDirectory = Path.GetDirectoryName(exePath)!,
             };
             using var p = Process.Start(psi);

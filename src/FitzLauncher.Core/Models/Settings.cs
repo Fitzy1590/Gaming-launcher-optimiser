@@ -185,7 +185,7 @@ public sealed class LauncherSettings
     public int UndervoltCurrent { get; set; }
     public bool UndervoltSettled { get; set; }
     /// <summary>Tell the chip's firmware to back off at this temperature (RyzenAdj --tctl-temp) instead of hitting the hard throttle near 95 C. Put back after the game.</summary>
-    public bool TctlCapEnabled { get; set; }
+    public bool TctlCapEnabled { get; set; } = true;
     public int TctlCapC { get; set; } = FitzLauncher.Core.Optimization.TctlCap.Default;
     /// <summary>Check the controller less often while the sticks and buttons sit still (4 ms instead of 1 ms), so the chip can idle.</summary>
     public bool CalmControllerPolling { get; set; } = true;

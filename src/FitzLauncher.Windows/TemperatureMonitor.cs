@@ -50,7 +50,8 @@ public sealed class TemperatureMonitor : IDisposable
             }
 
             // Sensors that stop updating (seen for 270 s before a hard freeze) must not drive power or heat decisions.
-            if (_frozen.Update(cpuT, cpuPower, cpuL, gpuT, gpuL))
+            // CPU load is left out: on 21 Dec it kept changing (it comes from Windows' own counters) while temperature, power and GPU readings were stuck for an hour.
+            if (_frozen.Update(cpuT, cpuPower, gpuT, gpuL))
             {
                 cpuT = gpuT = hot = cpuL = gpuL = power = cpuPower = null;
                 fan = null;
@@ -65,6 +66,36 @@ public sealed class TemperatureMonitor : IDisposable
             var (zoneLimit, zoneReason) = ThermalZoneReader.Read();
             return new SensorReading(cpuT is > 0 ? cpuT : null, gpuT, hot, cpuL, gpuL, power, cpuName, gpuName, cpuPower, cpuClock, gpuClock, fan, zoneLimit, zoneReason);
         }
+    }
+
+    private Task<SensorReading>? _pending;
+    /// <summary>How long the last <see cref="ReadWithin"/> took, and how many reads were abandoned because the sensor driver didn't answer in time.</summary>
+    public int LastReadMs { get; private set; }
+    public int AbandonedReads { get; private set; }
+
+    /// <summary>
+    /// <see cref="Read"/> with a time limit. A sensor driver that stops answering must not hold the game monitor: on 21 Dec the monitor ran once a minute for an
+    /// hour with stale readings. A late read is dropped (no readings that tick) and no new one starts until it has finished.
+    /// </summary>
+    public SensorReading ReadWithin(TimeSpan limit)
+    {
+        if (_pending is { IsCompleted: false }) return default;
+        _pending = null;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var task = Task.Run(Read);
+        try
+        {
+            if (task.Wait(limit)) { LastReadMs = (int)sw.ElapsedMilliseconds; return task.Result; }
+        }
+        catch (AggregateException e) when (e.InnerException is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerException).Throw();
+        }
+        LastReadMs = (int)sw.ElapsedMilliseconds;
+        AbandonedReads++;
+        _pending = task;
+        _ = task.ContinueWith(static t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); // a late failure is not an unobserved crash
+        return default;
     }
 
     private static SensorReading ReadLhm(ref Computer? computer, ref bool failed, bool gpu)
@@ -136,11 +167,13 @@ public sealed class TemperatureMonitor : IDisposable
 
     public void Dispose()
     {
-        lock (_lock)
+        if (!_lock.TryEnter(TimeSpan.FromSeconds(1))) return; // a read is stuck in the driver: leave it, the process is closing anyway
+        try
         {
             _cpu?.Close();
             _gpu?.Close();
             _cpu = _gpu = null;
         }
+        finally { _lock.Exit(); }
     }
 }

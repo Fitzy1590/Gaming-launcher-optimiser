@@ -142,6 +142,8 @@ public sealed class AutoTdpGovernor
     private int _gainFails;
     /// <summary>A raise helped while the power reading said the limit wasn't binding: the reading under-reports, so it is no longer used to hold power back or to trim.</summary>
     private bool _drawUntrusted;
+    /// <summary>Set while RyzenAdj is answering slowly: the optional step-downs and trims wait (raises and heat cuts still go through), so fewer slow runs hit the game.</summary>
+    public bool DeferTrims { get; set; }
     private readonly int? _knownTypical;
     private readonly Queue<(DateTime at, double c)> _temps = [];
     private DateTime? _warmAt;
@@ -396,6 +398,8 @@ public sealed class AutoTdpGovernor
         var failed = _failed is { } f && now - f.at < TimeSpan.FromMinutes(10) ? f.w : (int?)null;
         var lowest = Math.Max(_min, Math.Max(_floor, failed is { } ff ? ff + 3 : _min));
         lowest = Math.Max(lowest, TypicalFloor(now)); // a quiet menu must not pull the limit far below what the game itself needs
+
+        if (DeferTrims) return null; // optional step-downs only: nothing below is urgent
 
         // 1. Snap to what the game actually draws (free: it doesn't use the headroom).
         if (!_drawUntrusted && peak60 is { } p && s.DrawnWatts is not null && held >= 15 && (now - _lastChange).TotalSeconds >= 15)

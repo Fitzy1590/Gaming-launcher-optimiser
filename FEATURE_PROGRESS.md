@@ -294,3 +294,11 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 - Built: VRAM/power/disk tuner rules, EPP rebalancer (`PowerPlans.GetEpp/SetEpp`, `closed-loop-restore.json` Epp entries), `RtkAud` never-touch prefix + tests, VBS/HVCI registry tweak with undo.
 - Playbook card on the Telemetry page (`Core/Telemetry/Playbook.cs`): fixed-automatically vs needs-you lines, and a one-tap memory-integrity button that uses the recorded, reversible tweak. VRAM and drive advice has no button (no verified safe 1-click for it).
 - Blocked or deferred: UMA VRAM write, SMT off, shader pre-warm, ONNX.
+
+## 21. Heat stalls and stuck sensors (2026-12-21; from Luke's Cyberpunk log, build 0.3.176; no vote needed, extends §6/§20)
+- Evidence: three FPS-about-3 stalls of 2-22 s each at 92-95 C with 40-50 W (CPU temp +10 C in 2 s while load fell); after 2466 s the monitor ran once a minute with stale temperature, power and GPU readings for over an hour.
+- [x] Heat cap on by default at 88 C (settings v2 migrates once; restore record unchanged), read back from `ryzenadj -i` and logged.
+- [x] Sensor read has a 3 s limit (`TemperatureMonitor.ReadWithin`); stuck-sensor detector ignores CPU load; checks after a gap of 8 s or more do not move Auto TDP (`StallEvidence`).
+- [x] Slow RyzenAdj run (over 1 s) pauses optional step-downs for 3 min (`AutoTdpGovernor.DeferTrims`).
+- [x] Diagnostic export gains an `[events]` section: display driver resets, WHEA, Kernel-Power, sleep/wake from the System log.
+- [ ] Device test: `THM LIMIT CORE` row name, whether 88 C stops the stalls, event IDs. Cause of the graphical glitches is unproven.
