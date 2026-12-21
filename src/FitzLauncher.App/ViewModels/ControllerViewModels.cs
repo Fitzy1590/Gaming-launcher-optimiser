@@ -66,9 +66,37 @@ public sealed partial class ControllerProfileViewModel : ObservableObject
     public int Vibration { get => Profile.Vibration; set => Set(() => Profile.Vibration = Math.Clamp(value, 0, 200)); }
     public bool SwapFace { get => Profile.SwapFaceButtons; set => Set(() => Profile.SwapFaceButtons = value); }
 
+    /// <summary>One row per button: "Normal", "Does nothing", or any other button.</summary>
+    public List<ButtonRemapRow> RemapRows => _remapRows ??= [.. ControllerMath.RemapButtons.Select(b => new ButtonRemapRow(b.Mask, b.Name, this))];
+    private List<ButtonRemapRow>? _remapRows;
+
+    public static IReadOnlyList<KeyValuePair<ushort, string>> RemapTargets { get; } =
+        [new(0xFFFF, "Normal"), new(0, "Does nothing"), .. ControllerMath.RemapButtons.Select(b => new KeyValuePair<ushort, string>(b.Mask, b.Name))];
+
+    internal ushort TargetFor(ushort from) => Profile.Remap.FirstOrDefault(r => r.From == from)?.To ?? 0xFFFF;
+
+    internal void SetTarget(ushort from, ushort to)
+    {
+        Set(() =>
+        {
+            Profile.Remap.RemoveAll(r => r.From == from);
+            if (to != 0xFFFF && to != from) Profile.Remap.Add(new ButtonRemap { From = from, To = to });
+        }, nameof(RemapRows));
+    }
+
+    [RelayCommand]
+    private void ResetButtons()
+    {
+        Profile.Remap.Clear();
+        _save();
+        _remapRows = null;
+        OnPropertyChanged(nameof(RemapRows));
+        OnPropertyChanged(nameof(Summary));
+    }
+
     public string Summary =>
         $"Left stick {Profile.LeftStick.InnerDeadzone}% deadzone, {Profile.LeftStick.Curve.ToString().ToLowerInvariant()} · Right stick {Profile.RightStick.InnerDeadzone}%, {Profile.RightStick.Curve.ToString().ToLowerInvariant()} · " +
-        (Profile.Vibration == 0 ? "rumble off" : $"rumble {Profile.Vibration}%") + (Profile.SwapFaceButtons ? " · A/B swapped" : "");
+        (Profile.Vibration == 0 ? "rumble off" : $"rumble {Profile.Vibration}%") + (Profile.SwapFaceButtons ? " · A/B swapped" : "") + (Profile.Remap.Count > 0 ? $" · {Profile.Remap.Count} button change(s)" : "");
 
     // ---- live preview (positions on a 120 px pad, centre 60)
     [ObservableProperty] private double _leftRawX = 54;
@@ -101,7 +129,7 @@ public sealed partial class ControllerProfileViewModel : ObservableObject
     private void Poll()
     {
         if (ControllerDevices.ReadFirst() is not { } s) { PreviewText = "No controller connected."; return; }
-        PreviewText = "Dot: where the stick is. Ring: what the game gets.";
+        PreviewText = "Dot: where the stick is. Ring: what the game gets." + ConnectionText();
         (LeftRawX, LeftRawY) = Pos(s.lx, s.ly, 6);
         (RightRawX, RightRawY) = Pos(s.rx, s.ry, 6);
         var (lx, ly) = ControllerMath.Stick(s.lx, s.ly, Profile.LeftStick);
@@ -110,6 +138,14 @@ public sealed partial class ControllerProfileViewModel : ObservableObject
         (RightOutX, RightOutY) = Pos(rx, ry, 8);
         LeftTriggerOut = ControllerMath.Trigger(s.lt, Profile.TriggerDeadzone, Profile.TriggerMax) / 255d * 100;
         RightTriggerOut = ControllerMath.Trigger(s.rt, Profile.TriggerDeadzone, Profile.TriggerMax) / 255d * 100;
+    }
+
+    private static string ConnectionText()
+    {
+        var rates = PlayStationPads.Shared.Rates;
+        if (rates.Count == 0) return "";
+        var tips = rates.SelectMany(r => BluetoothAdvisor.Tips(r.Name, r.Bluetooth, r.PerSecond)).Distinct();
+        return " " + string.Join(" · ", rates.Select(r => $"{r.Name}: {r.PerSecond} updates/s")) + (rates.Any(r => r.Bluetooth) ? "\n" + string.Join(" ", tips) : "");
     }
 
     private static (double, double) Pos(short x, short y, double half) => (60 + x / 32767d * 54 - half, 60 - y / 32767d * 54 - half);
@@ -126,9 +162,18 @@ public sealed partial class ControllerProfileViewModel : ObservableObject
         Profile.TriggerMax = d.TriggerMax;
         Profile.Vibration = d.Vibration;
         Profile.SwapFaceButtons = d.SwapFaceButtons;
+        Profile.Remap.Clear();
+        _remapRows = null;
         _save();
         OnPropertyChanged(string.Empty);
     }
+}
+
+/// <summary>One button's row in the button-change list.</summary>
+public sealed class ButtonRemapRow(ushort mask, string name, ControllerProfileViewModel owner)
+{
+    public string Name { get; } = name;
+    public ushort Target { get => owner.TargetFor(mask); set => owner.SetTarget(mask, value); }
 }
 
 /// <summary>Settings → Controllers: what's connected, driver status, menu navigation and the default profile.</summary>

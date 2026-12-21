@@ -25,6 +25,15 @@ public sealed class PlayStationPads : IDisposable
     /// <summary>When a Sony controller was last used (a button, trigger or stick moved): counts as activity for the idle cap.</summary>
     public DateTime LastInput => new(Interlocked.Read(ref _lastInputTicks), DateTimeKind.Utc);
 
+    /// <summary>Raised whenever a Sony controller reports something new, so the remapper can react without waiting out its sleep.</summary>
+    public AutoResetEvent Signal { get; } = new(false);
+
+    /// <summary>Connection and measured report rate of each connected Sony controller, e.g. "DualShock 4 (Bluetooth): 250 reports/s".</summary>
+    public IReadOnlyList<(string Name, bool Bluetooth, int PerSecond)> Rates
+    {
+        get { lock (_gate) return _readers.Select(r => (r.Name, r.IsBluetooth, r.Rate)).ToList(); }
+    }
+
     internal void NoteInput() => Interlocked.Exchange(ref _lastInputTicks, DateTime.UtcNow.Ticks);
 
     /// <summary>The newest reading from any connected Sony controller (null when none).</summary>
@@ -134,6 +143,10 @@ public sealed class PlayStationPads : IDisposable
         public string Path { get; }
         public string Name { get; }
         public bool Closed => _closed;
+        public bool IsBluetooth => _bt;
+        private volatile int _rate;
+        /// <summary>Reports received in the last full second.</summary>
+        public int Rate => _rate;
         public PadSnapshot? Latest { get { lock (this) return _closed ? null : _latest; } }
 
         private Reader(SafeFileHandle h, string path, PlayStationModel model, bool bt, int length, string name)
@@ -152,6 +165,8 @@ public sealed class PlayStationPads : IDisposable
         private void Loop()
         {
             var buf = new byte[Math.Max(_length, 64)];
+            var window = System.Diagnostics.Stopwatch.StartNew();
+            var count = 0;
             try
             {
                 while (!_closed)
@@ -159,8 +174,11 @@ public sealed class PlayStationPads : IDisposable
                     if (!Hid.ReadFile(_h, buf, buf.Length, out var read, 0) || read <= 0) break; // unplugged or closed
                     if (PlayStationReport.Parse(buf.AsSpan(0, read), _model, _bt) is { } s)
                     {
+                        if (window.ElapsedMilliseconds >= 1000) { _rate = count; count = 0; window.Restart(); }
+                        count++;
                         PadSnapshot? before;
                         lock (this) { before = _latest; _latest = s; }
+                        if (before != s) Shared.Signal.Set();
                         if (IsActive(s) || before is { } b && Moved(b, s)) Shared.NoteInput(); // held sticks count: walking isn't idle
                     }
                 }

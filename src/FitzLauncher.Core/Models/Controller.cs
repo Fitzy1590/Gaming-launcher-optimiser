@@ -17,6 +17,13 @@ public sealed class StickSettings
     public bool InvertY { get; set; }
 }
 
+/// <summary>One button change, in XInput bit values (see <c>PadSnapshot</c>); <see cref="To"/> 0 turns the button off.</summary>
+public sealed class ButtonRemap
+{
+    public ushort From { get; set; }
+    public ushort To { get; set; }
+}
+
 /// <summary>Per-game controller tuning, applied through a virtual controller while the game runs.</summary>
 public sealed class ControllerProfile
 {
@@ -31,9 +38,12 @@ public sealed class ControllerProfile
     public int Vibration { get; set; } = 100;
     /// <summary>Nintendo-style layout: A↔B and X↔Y.</summary>
     public bool SwapFaceButtons { get; set; }
+    /// <summary>Per-button changes: a press on <see cref="ButtonRemap.From"/> is sent as <see cref="ButtonRemap.To"/> (0 = ignore it). Unlisted buttons pass through.</summary>
+    public List<ButtonRemap> Remap { get; set; } = [];
 
     public ControllerProfile Clone() => new()
     {
+        Remap = [.. Remap.Select(r => new ButtonRemap { From = r.From, To = r.To })],
         Enabled = Enabled, TriggerDeadzone = TriggerDeadzone, TriggerMax = TriggerMax, Vibration = Vibration, SwapFaceButtons = SwapFaceButtons,
         LeftStick = Copy(LeftStick), RightStick = Copy(RightStick),
     };

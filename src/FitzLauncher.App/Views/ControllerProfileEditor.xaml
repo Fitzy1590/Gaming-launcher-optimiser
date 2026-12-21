@@ -1,6 +1,7 @@
 <UserControl x:Class="FitzLauncher.App.Views.ControllerProfileEditor"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:FitzLauncher.App.ViewModels"
              Loaded="OnLoaded" Unloaded="OnUnloaded" IsVisibleChanged="OnVisibleChanged">
     <!-- Edits a ControllerProfileViewModel: sticks, triggers, rumble, layout -->
     <StackPanel>
@@ -132,6 +133,24 @@
                     <ProgressBar Value="{Binding LeftTriggerOut, Mode=OneWay}" Maximum="100" Height="4" Width="120" Margin="0,0,12,0" />
                     <ProgressBar Value="{Binding RightTriggerOut, Mode=OneWay}" Maximum="100" Height="4" Width="120" HorizontalAlignment="Left" />
                 </DockPanel>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+            <StackPanel>
+                <TextBlock Text="Button changes" FontWeight="SemiBold" Foreground="{StaticResource Text}" Margin="0,0,0,4" />
+                <TextBlock Text="Pick what each button sends to the game. PlayStation names are shown with the Xbox button the game sees." Style="{StaticResource MutedText}" Margin="0,0,0,8" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding RemapRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,0,0,4">
+                                <ComboBox DockPanel.Dock="Right" Width="200" ItemsSource="{x:Static vm:ControllerProfileViewModel.RemapTargets}"
+                                          DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Target}" AutomationProperties.Name="Button sends" />
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="Reset buttons" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,4,0,0" Command="{Binding ResetButtonsCommand}" />
             </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}">
