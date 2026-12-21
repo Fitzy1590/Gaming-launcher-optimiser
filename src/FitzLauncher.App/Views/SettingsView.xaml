@@ -465,7 +465,7 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <CheckBox Content="Heat cap: the chip eases off at a set temperature instead of hard-throttling near 95 °C (RyzenAdj, Ryzen only)" IsChecked="{Binding S.TctlCapEnabled}" />
-                    <TextBlock Text="The chip's own limit is saved first and put back after the game, and at the next start if the PC crashed. Lower values run cooler but cut speed sooner. Untested on real hardware: try 92 first." Style="{StaticResource Wrap}" Margin="0,8,0,8" />
+                    <TextBlock Text="The chip's own limit is saved first and put back after the game, and at the next start if the PC crashed. Lower values run cooler but cut speed sooner. On by default at 88 °C, after a log showed 20 to 40 second stalls starting at 92 to 94 °C. The game log says whether the chip confirmed the new limit." Style="{StaticResource Wrap}" Margin="0,8,0,8" />
                     <StackPanel Orientation="Horizontal" IsEnabled="{Binding S.TctlCapEnabled}">
                         <TextBlock Text="Back off at (°C)" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <ComboBox SelectedItem="{Binding S.TctlCapC}" Width="72">

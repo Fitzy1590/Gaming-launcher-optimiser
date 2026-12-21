@@ -31,6 +31,7 @@ public static partial class DiagnosticSnapshot
                 $"gamemode-restore.json present: {File.Exists(paths.GameModeState)}",
                 $"eqapo-restore.json present: {File.Exists(paths.EqualizerApoState)}",
             }),
+            ("events", RecentStallEvents(72)),
             ("log", TailLog(paths.LogFile, 400)),
         };
         var text = DiagnosticPackage.Build(DateTimeOffset.Now, sections);
@@ -39,6 +40,31 @@ public static partial class DiagnosticSnapshot
         var file = Path.Combine(dir, $"fitz-diagnostic-{DateTime.Now:yyyyMMdd-HHmmss}.log");
         File.WriteAllText(file, text);
         return file;
+    }
+
+    /// <summary>Driver resets, hardware errors, sleep and unclean restarts from the Windows System log: the proof for freezes and glitches that the launcher's own numbers can't give.</summary>
+    private static IEnumerable<string> RecentStallEvents(int hours)
+    {
+        var lines = new List<string>();
+        try
+        {
+            var query = new System.Diagnostics.Eventing.Reader.EventLogQuery("System", System.Diagnostics.Eventing.Reader.PathType.LogName, StallEvidence.EventQuery(hours)) { ReverseDirection = true };
+            using var reader = new System.Diagnostics.Eventing.Reader.EventLogReader(query);
+            for (var e = reader.ReadEvent(); e is not null && lines.Count < 60; e = reader.ReadEvent())
+                using (e)
+                    lines.Add(StallEvidence.Describe(e.TimeCreated ?? DateTime.MinValue, e.ProviderName ?? "?", e.Id, SafeMessage(e)));
+        }
+        catch (Exception e) when (e is System.Diagnostics.Eventing.Reader.EventLogException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return ["(Windows event log unreadable: " + e.Message + ")"];
+        }
+        return lines.Count > 0 ? lines : [$"(none of the watched events in the last {hours} h)"];
+    }
+
+    private static string SafeMessage(System.Diagnostics.Eventing.Reader.EventRecord e)
+    {
+        try { return e.FormatDescription() ?? ""; }
+        catch (System.Diagnostics.Eventing.Reader.EventLogException) { return ""; }
     }
 
     private static string RamLine()

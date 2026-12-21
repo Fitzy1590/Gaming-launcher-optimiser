@@ -38,6 +38,7 @@ public class PerfAuditTests
 
     [Theory]
     [InlineData(50, 80)]
+    [InlineData(88, 88)]
     [InlineData(92, 92)]
     [InlineData(120, 95)]
     public void Tctl_cap_is_clamped(int input, int expected)

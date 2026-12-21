@@ -637,6 +637,17 @@ public class AutoTdpTests
     }
 
     [Fact]
+    public void SlowRyzenAdj_PausesOptionalStepDownsButNotRaises()
+    {
+        var g = new AutoTdpGovernor(Target, 25, 60, 45) { DeferTrims = true };
+        for (var t = 0; t < 200; t += 2) g.Update(new AutoTdpSample(500, 117, 111, g.Current), T0.AddSeconds(t));
+        Assert.Equal(45, g.Current); // same world as the creep-down test above: nothing is trimmed while deferred
+        // A real dip is still answered at once.
+        var d = g.Update(new AutoTdpSample(500, 70, 40, g.Current), T0.AddSeconds(202));
+        Assert.True(g.Current > 45 || d?.Watts > 45);
+    }
+
+    [Fact]
     public void BacksOutWhenExtraWattsDoNotImproveFps()
     {
         var g = new AutoTdpGovernor(Target, 25, 60, startWatts: 40);

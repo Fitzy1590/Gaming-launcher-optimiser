@@ -59,6 +59,18 @@ public sealed class SettingsPersistenceTests : IDisposable
     }
 
     [Fact]
+    public void V1File_GetsTheHeatCapOnce_ThenKeepsTheUsersChoice()
+    {
+        var s = new LauncherSettings { Version = 1, TctlCapEnabled = false, TctlCapC = 92 };
+        Assert.True(SettingsMigrator.Migrate(s, out _));
+        Assert.True(s.TctlCapEnabled);
+        Assert.Equal(88, s.TctlCapC);
+        s.TctlCapEnabled = false; // switched off by hand afterwards
+        Assert.False(SettingsMigrator.Migrate(s, out _));
+        Assert.False(s.TctlCapEnabled);
+    }
+
+    [Fact]
     public void NoFile_StartsAtCurrentVersion_WithoutWriting()
     {
         var s = new LibraryStore(new AppPaths(_dir)).LoadSettings();

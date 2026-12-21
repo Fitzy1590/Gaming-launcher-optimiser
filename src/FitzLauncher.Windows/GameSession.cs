@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using FitzLauncher.Core.Diagnostics;
 using FitzLauncher.Core.Emulators;
 using FitzLauncher.Core.Fps;
 using FitzLauncher.Core.Models;
@@ -54,12 +55,15 @@ public sealed class GameSession(
     private DateTimeOffset _lastPowerChange = DateTimeOffset.MinValue;
 
     /// <summary>Changes the power limit and remembers when, so a stutter at that moment can be explained.</summary>
+    private DateTime _deferTrimsUntil = DateTime.MinValue;
+
     private bool SetPower(int watts)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var ok = RyzenAdj!.Apply(watts, PowerMaxWatts);
         if (ok) _lastPowerChange = DateTimeOffset.UtcNow;
         if (sw.ElapsedMilliseconds > 400) Trace?.Invoke($"RyzenAdj took {sw.ElapsedMilliseconds} ms to set {watts} W (slow runs can hitch the game)");
+        if (sw.ElapsedMilliseconds > 1000) _deferTrimsUntil = DateTime.UtcNow.AddMinutes(3); // 21 Dec: runs grew from 0.4 s to 1.5-2.9 s late in the session
         if (!ok) Trace?.Invoke($"RyzenAdj didn't set {watts} W: {RyzenAdj.LastError}");
         return ok;
     }
@@ -594,7 +598,11 @@ public sealed class GameSession(
         if (RyzenAdj is not null && settings.TctlCapEnabled)
         {
             tctlSet = RyzenAdj.ApplyTctlCap(settings.TctlCapC);
-            Status?.Invoke(tctlSet ? $"Heat cap {TctlCap.Clamp(settings.TctlCapC)} C (chip eases off before it hard-throttles)" : "Couldn't set the heat cap: " + RyzenAdj.LastError);
+            var heatCap = TctlCap.Clamp(settings.TctlCapC);
+            Status?.Invoke(!tctlSet ? "Couldn't set the heat cap: " + RyzenAdj.LastError
+                : RyzenAdj.TctlReadback is { } seen
+                    ? (seen == heatCap ? $"Heat cap {heatCap} C (chip confirms it eases off there before it hard-throttles)" : $"Heat cap {heatCap} C sent, but the chip reports {seen} C, so it may not have taken")
+                    : $"Heat cap {heatCap} C sent (the chip's limit couldn't be read back to confirm it)");
         }
         if (powerSet) lock (_capLock) _livePower = PowerWatts;
         if (AutoTdpWhyNot is { } blocked)
@@ -766,6 +774,9 @@ public sealed class GameSession(
         if (limiter is not null) limiter.Throttled += msg => Status?.Invoke(msg);
         var idleGov = settings.AdaptiveCap && rtss is not null ? new IdleCapGovernor(settings.AdaptiveIdleSeconds, settings.AdaptiveIdleCap) : null;
         var idleCapUsed = false;
+        DateTime? lastLoopAt = null;
+        var lastAsleep = _sleep.Asleep;
+        var sensorsFrozenNoted = false;
 
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(pollMs));
         try
@@ -775,6 +786,14 @@ public sealed class GameSession(
                 if (LowPowerSleep.Asleep) continue; // nothing to watch while the device sleeps; keeps the chip idle
                 tick++;
                 prevElapsedS = elapsedS; elapsedS += pollMs / 1000.0;
+                // A long gap between checks = the PC (or the launcher) stalled or slept; the sensors then repeat old values, so this check must not move power.
+                var loopNow = DateTime.UtcNow;
+                var loopGapS = lastLoopAt is { } ll ? (loopNow - ll).TotalSeconds : 0;
+                lastLoopAt = loopNow;
+                var asleepNow = _sleep.Asleep;
+                var stalled = StallEvidence.IsStall(loopGapS);
+                if (stalled) Trace?.Invoke(StallEvidence.GapNote(loopGapS, asleepNow > lastAsleep));
+                lastAsleep = asleepNow;
                 var nextMs = SessionPolling.IntervalMs(idleGov is { Idle: true });
                 if (nextMs != pollMs) { pollMs = nextMs; timer.Period = TimeSpan.FromMilliseconds(pollMs); }
                 try
@@ -844,7 +863,13 @@ public sealed class GameSession(
                         }
                     }
 
-                    var r = temps.Read();
+                    var r = temps.ReadWithin(TimeSpan.FromSeconds(3));
+                    if (temps.LastReadMs > 1000 && temps.AbandonedReads <= 5) Trace?.Invoke($"Sensor read took {temps.LastReadMs} ms{(r.CpuTempC is null && r.GpuTempC is null ? " and was abandoned, so this check had no temperatures" : "")}");
+                    if (temps.Source == "sensors stopped updating" != sensorsFrozenNoted)
+                    {
+                        sensorsFrozenNoted = !sensorsFrozenNoted;
+                        Trace?.Invoke(sensorsFrozenNoted ? "Sensors repeated the same temperature, power and GPU load for 8 checks in a row, so they were ignored" : "Sensors are updating again");
+                    }
                     lock (_tempLock) { _lastTemps = (r.CpuTempC, r.GpuTempC); _lastWatts = r.CpuPowerW; }
                     guardTemp = r.CpuTempC is null && r.GpuTempC is null ? null : Math.Max(r.CpuTempC ?? 0, r.GpuTempC ?? 0);
                     if (r.CpuTempC is { } c) { maxCpu = Math.Max(maxCpu ?? 0, c); sumCpu += c; cpuSamples++; }
@@ -913,8 +938,9 @@ public sealed class GameSession(
                     // Auto TDP: raise fast when frames dip at the limit, creep down while the target is held with room to spare.
                     // A slow tick (RyzenAdj takes 0.4-0.6 s, the process scan) makes PeriodicTimer fire the next one at once: a second reading 0.1 s later
                     // counted the same frames and temperature twice (logged as repeated seconds with gaps of 2.0 and 0.1), so that one is skipped.
-                    if (_auto is { } ag && idleGov is not { Idle: true } && BenchmarkSecondsLeft() is null && (DateTime.UtcNow - _autoLastTick).TotalSeconds >= 0.5)
+                    if (_auto is { } ag && idleGov is not { Idle: true } && BenchmarkSecondsLeft() is null && !stalled && (DateTime.UtcNow - _autoLastTick).TotalSeconds >= 0.5)
                     {
+                        ag.DeferTrims = DateTime.UtcNow < _deferTrimsUntil;
                         _autoLastTick = DateTime.UtcNow;
                         var (frames, avg, low) = fps.PrimaryRecorder?.RecentStats(6) ?? (0, 0, 0);
                         // Frames counted above the cap (110 held, 121 counted in the logs) are not real headroom: count the game as at its cap.

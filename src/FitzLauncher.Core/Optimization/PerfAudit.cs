@@ -37,12 +37,12 @@ public static class GamePriorityPolicy
     public static ProcessPriorityClass Target(bool useHigh) => useHigh ? ProcessPriorityClass.High : ProcessPriorityClass.AboveNormal;
 }
 
-/// <summary>RyzenAdj --tctl-temp: the temperature the chip's firmware starts backing off at, so it eases down instead of hitting the hard throttle near 95 C.</summary>
+/// <summary>RyzenAdj --tctl-temp: the temperature the chip's firmware starts backing off at, so it eases down instead of hitting the hard throttle near 95 C. Default 88: a 21 Dec log showed 20-40 s stalls (FPS about 3) starting at 92-94 C even at 40-50 W.</summary>
 public static partial class TctlCap
 {
     public const int Min = 80;
     public const int Max = 95;
-    public const int Default = 92;
+    public const int Default = 88;
 
     public static int Clamp(int c) => Math.Clamp(c, Min, Max);
     public static string Arg(int c) => $"--tctl-temp={Clamp(c)}";
