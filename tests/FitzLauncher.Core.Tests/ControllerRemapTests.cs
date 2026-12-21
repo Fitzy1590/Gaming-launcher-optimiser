@@ -6,38 +6,70 @@ namespace FitzLauncher.Core.Tests;
 
 public class ControllerRemapTests
 {
-    private static ButtonRemap R(ushort from, ushort to) => new() { From = from, To = to };
+    private static ButtonRemap R(int from, int to) => new() { From = from, To = to };
 
-    [Fact] public void EmptyMapPassesThrough() => Assert.Equal(0x1100, ControllerMath.Remap(0x1100, []));
+    private static ushort Old(ushort raw, IReadOnlyList<ButtonRemap> m) => ControllerMath.Remap(raw, 0, 0, m).buttons;
+
+    [Fact]
+    public void TriggerToButton()
+    {
+        var (b, lt, rt) = ControllerMath.Remap(0, 200, 0, [R(ControllerMath.LT, ControllerMath.A)]);
+        Assert.Equal(ControllerMath.A, b); Assert.Equal(0, lt); Assert.Equal(0, rt);
+        Assert.Equal(0, ControllerMath.Remap(0, 20, 0, [R(ControllerMath.LT, ControllerMath.A)]).buttons);
+    }
+
+    [Fact]
+    public void ButtonToTrigger()
+    {
+        var (b, _, rt) = ControllerMath.Remap(0x0200, 0, 0, [R(0x0200, ControllerMath.RT)]);
+        Assert.Equal(0, b); Assert.Equal(255, rt);
+    }
+
+    [Fact]
+    public void TriggerToTriggerKeepsAnalog()
+    {
+        var (_, lt, rt) = ControllerMath.Remap(0, 120, 0, [R(ControllerMath.LT, ControllerMath.RT)]);
+        Assert.Equal(0, lt); Assert.Equal(120, rt);
+    }
+
+    [Fact]
+    public void SwapBumpersTriggers()
+    {
+        Assert.Equal(((ushort)0x0100, (byte)0, (byte)0), ControllerMath.SwapBumpersAndTriggers(0, 255, 0));
+        Assert.Equal(((ushort)0, (byte)255, (byte)0), ControllerMath.SwapBumpersAndTriggers(0x0100, 0, 0));
+        Assert.Equal(((ushort)0x1000, (byte)0, (byte)255), ControllerMath.SwapBumpersAndTriggers(0x1200, 0, 0));
+    }
+
+    [Fact] public void EmptyMapPassesThrough() => Assert.Equal(0x1100, Old(0x1100, []));
 
     [Fact]
     public void MovesAPress()
     {
         var m = new[] { R(ControllerMath.A, 0x0100) };
-        Assert.Equal((ushort)0x0100, ControllerMath.Remap(ControllerMath.A, m));
+        Assert.Equal((ushort)0x0100, Old(ControllerMath.A, m));
     }
 
     [Fact]
     public void DisablesAButton()
     {
         var m = new[] { R(ControllerMath.B, 0) };
-        Assert.Equal(ControllerMath.A, ControllerMath.Remap((ushort)(ControllerMath.A | ControllerMath.B), m));
+        Assert.Equal(ControllerMath.A, Old((ushort)(ControllerMath.A | ControllerMath.B), m));
     }
 
     [Fact]
     public void SwapDoesNotChainOrDrop()
     {
         var m = new[] { R(ControllerMath.A, ControllerMath.B), R(ControllerMath.B, ControllerMath.A) };
-        Assert.Equal(ControllerMath.B, ControllerMath.Remap(ControllerMath.A, m));
-        Assert.Equal(ControllerMath.A, ControllerMath.Remap(ControllerMath.B, m));
-        Assert.Equal((ushort)(ControllerMath.A | ControllerMath.B), ControllerMath.Remap((ushort)(ControllerMath.A | ControllerMath.B), m));
+        Assert.Equal(ControllerMath.B, Old(ControllerMath.A, m));
+        Assert.Equal(ControllerMath.A, Old(ControllerMath.B, m));
+        Assert.Equal((ushort)(ControllerMath.A | ControllerMath.B), Old((ushort)(ControllerMath.A | ControllerMath.B), m));
     }
 
     [Fact]
     public void UnlistedButtonsUntouched()
     {
         var m = new[] { R(ControllerMath.A, ControllerMath.X) };
-        Assert.Equal((ushort)(ControllerMath.X | 0x0100), ControllerMath.Remap((ushort)(ControllerMath.A | 0x0100), m));
+        Assert.Equal((ushort)(ControllerMath.X | 0x0100), Old((ushort)(ControllerMath.A | 0x0100), m));
     }
 
     [Fact]

@@ -62,23 +62,54 @@ public static class ControllerMath
         return b;
     }
 
-    /// <summary>The ten-odd digital buttons a profile can change, in XInput bits, with plain names (PlayStation name first).</summary>
-    public static readonly (ushort Mask, string Name)[] RemapButtons =
+    /// <summary>Remap ids for the analog triggers (above the 16 XInput button bits).</summary>
+    public const int LT = 0x10000, RT = 0x20000;
+    /// <summary>A trigger counts as pressed from this value (of 255) when it feeds a button.</summary>
+    public const byte TriggerPressed = 60;
+
+    /// <summary>The buttons and triggers a profile can change, in XInput bits, with plain names (PlayStation name first).</summary>
+    public static readonly (int Mask, string Name)[] RemapButtons =
     [
         (0x1000, "Cross (A)"), (0x2000, "Circle (B)"), (0x4000, "Square (X)"), (0x8000, "Triangle (Y)"),
-        (0x0100, "L1"), (0x0200, "R1"), (0x0040, "L3 (left stick click)"), (0x0080, "R3 (right stick click)"),
+        (0x0100, "L1"), (0x0200, "R1"), (LT, "L2 (left trigger)"), (RT, "R2 (right trigger)"),
+        (0x0040, "L3 (left stick click)"), (0x0080, "R3 (right stick click)"),
         (0x0001, "D-pad up"), (0x0002, "D-pad down"), (0x0004, "D-pad left"), (0x0008, "D-pad right"),
         (0x0010, "Options (Start)"), (0x0020, "Share / Create (Back)"),
     ];
 
-    /// <summary>Applies per-button changes. A button that is changed stops sending its own press; several buttons may feed one target.</summary>
-    public static ushort Remap(ushort raw, IReadOnlyList<ButtonRemap>? map)
+    /// <summary>
+    /// Applies per-button changes. A changed button or trigger stops sending its own input; several may feed one target.
+    /// A trigger sent to a button counts as pressed past <see cref="TriggerPressed"/>; a button sent to a trigger gives a full press;
+    /// a trigger sent to a trigger keeps its analog value.
+    /// </summary>
+    public static (ushort buttons, byte lt, byte rt) Remap(ushort buttons, byte lt, byte rt, IReadOnlyList<ButtonRemap>? map)
     {
-        if (map is not { Count: > 0 }) return raw;
-        var result = raw;
-        foreach (var m in map) if (m.From != 0) result = (ushort)(result & ~m.From);
-        foreach (var m in map) if ((raw & m.From) != 0) result |= m.To;
-        return result;
+        if (map is not { Count: > 0 }) return (buttons, lt, rt);
+        ushort b = buttons;
+        byte outLt = lt, outRt = rt;
+        foreach (var m in map)
+        {
+            if (m.From == LT) outLt = 0; else if (m.From == RT) outRt = 0; else if (m.From != 0) b = (ushort)(b & ~m.From);
+        }
+        foreach (var m in map)
+        {
+            byte value = m.From switch { LT => lt, RT => rt, _ => (byte)((buttons & m.From) != 0 ? 255 : 0) };
+            if (value == 0 || (m.From is LT or RT && value < TriggerPressed && m.To is not (LT or RT))) continue;
+            if (m.To == LT) outLt = Math.Max(outLt, value);
+            else if (m.To == RT) outRt = Math.Max(outRt, value);
+            else b |= (ushort)m.To;
+        }
+        return (b, outLt, outRt);
+    }
+
+    /// <summary>L1↔L2 and R1↔R2.</summary>
+    public static (ushort buttons, byte lt, byte rt) SwapBumpersAndTriggers(ushort buttons, byte lt, byte rt)
+    {
+        const ushort lb = 0x0100, rb = 0x0200;
+        var b = (ushort)(buttons & ~(lb | rb));
+        if (lt >= TriggerPressed) b |= lb;
+        if (rt >= TriggerPressed) b |= rb;
+        return (b, (byte)((buttons & lb) != 0 ? 255 : 0), (byte)((buttons & rb) != 0 ? 255 : 0));
     }
 
     private static short ToShort(double v) => (short)Math.Clamp(Math.Round(v * 32767), -32768, 32767);
