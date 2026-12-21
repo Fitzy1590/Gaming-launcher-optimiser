@@ -314,7 +314,9 @@ public sealed class ControllerRemapper(ControllerProfile profile, AppPaths paths
     private void Submit(XInput.Gamepad g)
     {
         if (_pad is not { } pad) return;
-        var buttons = ControllerMath.Buttons(ControllerMath.Remap(g.Buttons, profile.Remap), profile.SwapFaceButtons);
+        var (rb, lt0, rt0) = ControllerMath.Remap(g.Buttons, g.LeftTrigger, g.RightTrigger, profile.Remap);
+        if (profile.SwapBumpersTriggers) (rb, lt0, rt0) = ControllerMath.SwapBumpersAndTriggers(rb, lt0, rt0);
+        var buttons = ControllerMath.Buttons(rb, profile.SwapFaceButtons);
         foreach (var (mask, b) in ButtonMap) pad.SetButtonState(b, (buttons & mask) != 0);
         var (lx, ly) = ControllerMath.Stick(g.LX, g.LY, profile.LeftStick);
         var (rx, ry) = ControllerMath.Stick(g.RX, g.RY, profile.RightStick);
@@ -322,8 +324,8 @@ public sealed class ControllerRemapper(ControllerProfile profile, AppPaths paths
         pad.SetAxisValue(Xbox360Axis.LeftThumbY, ly);
         pad.SetAxisValue(Xbox360Axis.RightThumbX, rx);
         pad.SetAxisValue(Xbox360Axis.RightThumbY, ry);
-        pad.SetSliderValue(Xbox360Slider.LeftTrigger, ControllerMath.Trigger(g.LeftTrigger, profile.TriggerDeadzone, profile.TriggerMax));
-        pad.SetSliderValue(Xbox360Slider.RightTrigger, ControllerMath.Trigger(g.RightTrigger, profile.TriggerDeadzone, profile.TriggerMax));
+        pad.SetSliderValue(Xbox360Slider.LeftTrigger, ControllerMath.Trigger(lt0, profile.TriggerDeadzone, profile.TriggerMax));
+        pad.SetSliderValue(Xbox360Slider.RightTrigger, ControllerMath.Trigger(rt0, profile.TriggerDeadzone, profile.TriggerMax));
         pad.SubmitReport();
     }
 

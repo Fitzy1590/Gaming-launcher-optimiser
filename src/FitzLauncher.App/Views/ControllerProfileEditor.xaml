@@ -162,6 +162,7 @@
                     <TextBlock DockPanel.Dock="Right" Text="{Binding Vibration, StringFormat={}{0}%}" Width="48" TextAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Figure}" FontSize="12" />
                     <Slider Minimum="0" Maximum="200" Value="{Binding Vibration}" TickFrequency="5" LargeChange="10" ToolTip="0 = off. Above 100% boosts weak rumble." />
                 </DockPanel>
+                <CheckBox Content="Swap bumpers and triggers (L1↔L2, R1↔R2)" IsChecked="{Binding SwapBumpers}" Margin="0,4,0,0" />
                 <CheckBox Content="Swap A/B and X/Y (Nintendo layout)" IsChecked="{Binding SwapFace}" Margin="0,4,0,0" />
                 <Button Content="Reset to defaults" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ResetCommand}" />
             </StackPanel>

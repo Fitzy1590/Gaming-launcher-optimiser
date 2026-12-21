@@ -64,23 +64,24 @@ public sealed partial class ControllerProfileViewModel : ObservableObject
     public int TriggerDeadzone { get => Profile.TriggerDeadzone; set => Set(() => Profile.TriggerDeadzone = Math.Clamp(value, 0, 90)); }
     public int TriggerMax { get => Profile.TriggerMax; set => Set(() => Profile.TriggerMax = Math.Clamp(value, 10, 100)); }
     public int Vibration { get => Profile.Vibration; set => Set(() => Profile.Vibration = Math.Clamp(value, 0, 200)); }
+    public bool SwapBumpers { get => Profile.SwapBumpersTriggers; set => Set(() => Profile.SwapBumpersTriggers = value); }
     public bool SwapFace { get => Profile.SwapFaceButtons; set => Set(() => Profile.SwapFaceButtons = value); }
 
     /// <summary>One row per button: "Normal", "Does nothing", or any other button.</summary>
     public List<ButtonRemapRow> RemapRows => _remapRows ??= [.. ControllerMath.RemapButtons.Select(b => new ButtonRemapRow(b.Mask, b.Name, this))];
     private List<ButtonRemapRow>? _remapRows;
 
-    public static IReadOnlyList<KeyValuePair<ushort, string>> RemapTargets { get; } =
-        [new(0xFFFF, "Normal"), new(0, "Does nothing"), .. ControllerMath.RemapButtons.Select(b => new KeyValuePair<ushort, string>(b.Mask, b.Name))];
+    public static IReadOnlyList<KeyValuePair<int, string>> RemapTargets { get; } =
+        [new(-1, "Normal"), new(0, "Does nothing"), .. ControllerMath.RemapButtons.Select(b => new KeyValuePair<int, string>(b.Mask, b.Name))];
 
-    internal ushort TargetFor(ushort from) => Profile.Remap.FirstOrDefault(r => r.From == from)?.To ?? 0xFFFF;
+    internal int TargetFor(int from) => Profile.Remap.FirstOrDefault(r => r.From == from)?.To ?? -1;
 
-    internal void SetTarget(ushort from, ushort to)
+    internal void SetTarget(int from, int to)
     {
         Set(() =>
         {
             Profile.Remap.RemoveAll(r => r.From == from);
-            if (to != 0xFFFF && to != from) Profile.Remap.Add(new ButtonRemap { From = from, To = to });
+            if (to != -1 && to != from) Profile.Remap.Add(new ButtonRemap { From = from, To = to });
         }, nameof(RemapRows));
     }
 
@@ -96,7 +97,7 @@ public sealed partial class ControllerProfileViewModel : ObservableObject
 
     public string Summary =>
         $"Left stick {Profile.LeftStick.InnerDeadzone}% deadzone, {Profile.LeftStick.Curve.ToString().ToLowerInvariant()} · Right stick {Profile.RightStick.InnerDeadzone}%, {Profile.RightStick.Curve.ToString().ToLowerInvariant()} · " +
-        (Profile.Vibration == 0 ? "rumble off" : $"rumble {Profile.Vibration}%") + (Profile.SwapFaceButtons ? " · A/B swapped" : "") + (Profile.Remap.Count > 0 ? $" · {Profile.Remap.Count} button change(s)" : "");
+        (Profile.Vibration == 0 ? "rumble off" : $"rumble {Profile.Vibration}%") + (Profile.SwapFaceButtons ? " · A/B swapped" : "") + (Profile.SwapBumpersTriggers ? " · bumpers/triggers swapped" : "") + (Profile.Remap.Count > 0 ? $" · {Profile.Remap.Count} button change(s)" : "");
 
     // ---- live preview (positions on a 120 px pad, centre 60)
     [ObservableProperty] private double _leftRawX = 54;
@@ -162,6 +163,7 @@ public sealed partial class ControllerProfileViewModel : ObservableObject
         Profile.TriggerMax = d.TriggerMax;
         Profile.Vibration = d.Vibration;
         Profile.SwapFaceButtons = d.SwapFaceButtons;
+        Profile.SwapBumpersTriggers = false;
         Profile.Remap.Clear();
         _remapRows = null;
         _save();
@@ -170,10 +172,10 @@ public sealed partial class ControllerProfileViewModel : ObservableObject
 }
 
 /// <summary>One button's row in the button-change list.</summary>
-public sealed class ButtonRemapRow(ushort mask, string name, ControllerProfileViewModel owner)
+public sealed class ButtonRemapRow(int mask, string name, ControllerProfileViewModel owner)
 {
     public string Name { get; } = name;
-    public ushort Target { get => owner.TargetFor(mask); set => owner.SetTarget(mask, value); }
+    public int Target { get => owner.TargetFor(mask); set => owner.SetTarget(mask, value); }
 }
 
 /// <summary>Settings → Controllers: what's connected, driver status, menu navigation and the default profile.</summary>
