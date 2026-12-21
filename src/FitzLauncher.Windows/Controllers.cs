@@ -262,7 +262,7 @@ public sealed class ControllerRemapper(ControllerProfile profile, AppPaths paths
         _run = true;
         _thread = new Thread(Loop) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "Fitz controller" };
         _thread.Start();
-        status("Controller settings on (deadzones, curves" + (profile.Vibration != 100 ? $", rumble {profile.Vibration}%" : "") + ")");
+        status("Controller settings on (deadzones, curves" + (profile.Vibration != 100 ? $", rumble {profile.Vibration}%" : "") + (profile.Remap.Count > 0 ? $", {profile.Remap.Count} button change(s)" : "") + ")");
         return true;
     }
 
@@ -295,7 +295,9 @@ public sealed class ControllerRemapper(ControllerProfile profile, AppPaths paths
                     lastChange.Restart();
                     Submit(new XInput.Gamepad { Buttons = m.Buttons, LX = m.LX, LY = m.LY, RX = m.RX, RY = m.RY, LeftTrigger = m.LT, RightTrigger = m.RT });
                 }
-                Thread.Sleep(Core.Optimization.ControllerPolling.SleepMs(CalmPolling, lastChange.Elapsed));
+                // A new DualShock/DualSense report wakes the loop at once, so a press after a calm spell isn't held back by the 4 ms sleep.
+                var wait = Core.Optimization.ControllerPolling.SleepMs(CalmPolling, lastChange.Elapsed);
+                if (_usesSony) PlayStationPads.Shared.Signal.WaitOne(wait); else Thread.Sleep(wait);
             }
         }
         finally { timeEndPeriod(1); }
@@ -312,7 +314,7 @@ public sealed class ControllerRemapper(ControllerProfile profile, AppPaths paths
     private void Submit(XInput.Gamepad g)
     {
         if (_pad is not { } pad) return;
-        var buttons = ControllerMath.Buttons(g.Buttons, profile.SwapFaceButtons);
+        var buttons = ControllerMath.Buttons(ControllerMath.Remap(g.Buttons, profile.Remap), profile.SwapFaceButtons);
         foreach (var (mask, b) in ButtonMap) pad.SetButtonState(b, (buttons & mask) != 0);
         var (lx, ly) = ControllerMath.Stick(g.LX, g.LY, profile.LeftStick);
         var (rx, ry) = ControllerMath.Stick(g.RX, g.RY, profile.RightStick);

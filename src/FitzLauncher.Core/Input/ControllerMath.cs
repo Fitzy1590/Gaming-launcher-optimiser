@@ -62,5 +62,24 @@ public static class ControllerMath
         return b;
     }
 
+    /// <summary>The ten-odd digital buttons a profile can change, in XInput bits, with plain names (PlayStation name first).</summary>
+    public static readonly (ushort Mask, string Name)[] RemapButtons =
+    [
+        (0x1000, "Cross (A)"), (0x2000, "Circle (B)"), (0x4000, "Square (X)"), (0x8000, "Triangle (Y)"),
+        (0x0100, "L1"), (0x0200, "R1"), (0x0040, "L3 (left stick click)"), (0x0080, "R3 (right stick click)"),
+        (0x0001, "D-pad up"), (0x0002, "D-pad down"), (0x0004, "D-pad left"), (0x0008, "D-pad right"),
+        (0x0010, "Options (Start)"), (0x0020, "Share / Create (Back)"),
+    ];
+
+    /// <summary>Applies per-button changes. A button that is changed stops sending its own press; several buttons may feed one target.</summary>
+    public static ushort Remap(ushort raw, IReadOnlyList<ButtonRemap>? map)
+    {
+        if (map is not { Count: > 0 }) return raw;
+        var result = raw;
+        foreach (var m in map) if (m.From != 0) result = (ushort)(result & ~m.From);
+        foreach (var m in map) if ((raw & m.From) != 0) result |= m.To;
+        return result;
+    }
+
     private static short ToShort(double v) => (short)Math.Clamp(Math.Round(v * 32767), -32768, 32767);
 }
