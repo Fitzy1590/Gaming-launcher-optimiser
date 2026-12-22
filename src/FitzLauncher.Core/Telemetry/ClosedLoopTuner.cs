@@ -38,7 +38,7 @@ public sealed record TunerAction(TunerRule? Rule, TunerActionType Type, TunerEff
 /// <param name="AntiCheat">No priority, affinity or memory actions for this game.</param>
 /// <param name="HasPowerProfile">The machine has a power profile that Rule 2 can raise.</param>
 /// <param name="MonitorHz">Refresh rate of the screen the game is on (0 when unknown).</param>
-public readonly record struct TunerContext(bool AutoTdpOn, bool ThermalGuardActing, bool AntiCheat, bool HasPowerProfile, int MonitorHz);
+public readonly record struct TunerContext(bool AutoTdpOn, bool ThermalGuardActing, bool AntiCheat, bool HasPowerProfile, int MonitorHz, bool IsApu = false);
 
 /// <summary>A rule's state: on now, given up for the session, how many times it acted, and how long until it may act again.</summary>
 public readonly record struct TunerRuleStatus(TunerRule Rule, bool Active, bool GivenUp, int Applications, TimeSpan CooldownLeft);
@@ -277,10 +277,12 @@ public sealed class ClosedLoopTuner
     {
         var why = $"The graphics chip is the limit (it is busy {ratio.ToString("0.0", CultureInfo.InvariantCulture)}× as long as the processor).";
         var effects = TunerEffect.AdviseHags;
-        if (ctx.HasPowerProfile && !ctx.AutoTdpOn) effects |= TunerEffect.RaisePowerProfile;
+        // On an APU the processor and graphics chip share one power budget: a high-performance plan takes watts from the graphics chip.
+        if (ctx.HasPowerProfile && !ctx.AutoTdpOn && !ctx.IsApu) effects |= TunerEffect.RaisePowerProfile;
         var text = effects.HasFlag(TunerEffect.RaisePowerProfile)
             ? why + " Raising the power profile. Hardware GPU scheduling is worth checking."
             : ctx.AutoTdpOn ? why + " Auto TDP controls power, so this is advice only. Hardware GPU scheduling is worth checking."
+                            : ctx.IsApu ? why + " The processor and graphics chip share one power budget here, so the power profile is left alone. Hardware GPU scheduling is worth checking."
                             : why + " This machine has no power profile to raise. Hardware GPU scheduling is worth checking.";
         return new TunerAction(TunerRule.GpuBound, effects.HasFlag(TunerEffect.RaisePowerProfile) ? TunerActionType.Apply : TunerActionType.Advise, effects, null, text);
     }

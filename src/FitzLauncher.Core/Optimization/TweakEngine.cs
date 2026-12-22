@@ -1,3 +1,4 @@
+using FitzLauncher.Core.Storage;
 using FitzLauncher.Core.Config;
 using FitzLauncher.Core.Models;
 
@@ -129,6 +130,16 @@ public sealed class TweakEngine(IRegistryAccess registry, string backupRoot)
                     Directory.CreateDirectory(dir);
                     backup = Path.Combine(dir, $"{Path.GetFileName(fr.TargetPath)}.{DateTime.Now:yyyyMMdd-HHmmss}.bak");
                     File.Copy(fr.TargetPath, backup, overwrite: true);
+                }
+                else if (existing is { Action: FileReplaceAction applied } && existed && ReplacedSince(applied, fr.TargetPath))
+                {
+                    // A game update put its own DLL back since Fitz's copy: that newer file is now the original to restore.
+                    var dir = Path.Combine(backupRoot, game?.Id.ToString() ?? "system", "files");
+                    Directory.CreateDirectory(dir);
+                    backup = Path.Combine(dir, $"{Path.GetFileName(fr.TargetPath)}.{DateTime.Now:yyyyMMdd-HHmmss-fff}.bak");
+                    File.Copy(fr.TargetPath, backup, overwrite: true);
+                    existing.BackupPath = backup;
+                    existing.PreviouslyExisted = true;
                 }
                 previous = backup;
                 Directory.CreateDirectory(Path.GetDirectoryName(fr.TargetPath)!);
@@ -273,6 +284,10 @@ public sealed class TweakEngine(IRegistryAccess registry, string backupRoot)
         }
         return d;
     }
+
+    /// <summary>True when a swapped DLL no longer holds what Fitz put there. Unknown (the source copy is gone) counts as unchanged.</summary>
+    private static bool ReplacedSince(FileReplaceAction applied, string target) =>
+        target.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) && File.Exists(applied.SourcePath) && !FileCompare.Same(applied.SourcePath, target);
 
     private string? BackupOnce(List<AppliedChange> ledger, string file, Game? game)
     {

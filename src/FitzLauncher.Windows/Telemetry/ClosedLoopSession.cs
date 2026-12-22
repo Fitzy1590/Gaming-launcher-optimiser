@@ -91,6 +91,7 @@ public sealed class ClosedLoopSession
             seen = _framesSeen;
             nowMs = _lastFrameMs + (seen ? (Stopwatch.GetTimestamp() - _lastFrameTicks) * 1000.0 / Stopwatch.Frequency : 0);
         }
+        _stats.SetCap(_hooks.GetCap()); // frames faster than the cap count as the cap
         var snap = _stats.Snapshot(nowMs);
         // The newest finished one-second bucket, if it is recent enough to mean "now".
         var bucket = snap.Buckets.Count > 0 ? snap.Buckets[^1] : default;

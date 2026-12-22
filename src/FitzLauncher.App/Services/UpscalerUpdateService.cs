@@ -144,7 +144,15 @@ public sealed partial class UpscalerUpdateService(AppServices s)
         if (asset.url is null) throw new Mods.StoreException("The latest OptiScaler release has no download attached.");
         var archive = await s.Mods.DownloadAsync(s.StoreHttp, asset.url, asset.name, null, ct);
         var entries = ModArchive.ListEntries(archive).Where(ModInstallPlanner.IsSafeRelative).Select(e => new PlannedFile(e, e)).ToList();
-        await Task.Run(() => ModArchive.Extract(archive, entries, dir), ct);
+        // Unpacked beside the folder first, so a half-finished unpack is never taken for a complete one.
+        var partial = dir + ".partial";
+        await Task.Run(() =>
+        {
+            if (Directory.Exists(partial)) Directory.Delete(partial, true);
+            ModArchive.Extract(archive, entries, partial);
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            Directory.Move(partial, dir);
+        }, ct);
         return dir;
     }
 

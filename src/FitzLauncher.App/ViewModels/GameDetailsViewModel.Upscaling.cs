@@ -100,6 +100,7 @@ public sealed partial class GameDetailsViewModel
                 UpscalerAdvisor.Family(_s.Hardware?.PrimaryGpu), Enum.IsDefined((UpscaleMode)OptiScalerModeIndex) ? (UpscaleMode)OptiScalerModeIndex : UpscaleMode.Quality);
             if (tweak is null) { Status = "The OptiScaler download didn't contain OptiScaler.dll."; return; }
             var r = await Task.Run(() => _s.Tweaks.Apply(Game.AppliedChanges, tweak, Game));
+            if (!r.Success) await Task.Run(() => _s.Tweaks.RevertAll(Game.AppliedChanges, Game, "optiscaler")); // all or nothing
             _s.SaveLibrary();
             Status = r.Success
                 ? "OptiScaler installed. In the game choose DLSS (or its FSR/XeSS option), then press Insert in-game to pick XeSS or FSR 3.1 in OptiScaler's menu."

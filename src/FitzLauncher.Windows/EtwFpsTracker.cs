@@ -34,6 +34,8 @@ public sealed class EtwFpsTracker : IDisposable
     }
 
     private readonly ConcurrentDictionary<int, PidState> _pids = new();
+    /// <summary>The process with the most frames, kept up to date as frames arrive (scanning every process per frame allocated on the ETW thread).</summary>
+    private volatile PidState? _primary;
     private volatile Func<int, bool> _isGameProcess = _ => false;
     /// <summary>Extra recorder fed with the same frames (benchmark capture), or null.</summary>
     private volatile FrameTimeRecorder? _sink;
@@ -132,6 +134,7 @@ public sealed class EtwFpsTracker : IDisposable
     private void Add(PidState state, double frameMs, double timestampMs)
     {
         state.Recorder.AddFrame(frameMs);
+        if (_primary is not { } top || (top != state && state.Recorder.FrameCount > top.Recorder.FrameCount)) _primary = state;
         // Only the main rendering process feeds the benchmark and telemetry (launchers/overlays present too).
         var sink = _sink;
         var listener = _frameListener;
@@ -141,8 +144,7 @@ public sealed class EtwFpsTracker : IDisposable
     }
 
     /// <summary>The recorder for the process that presented the most frames (the actual game).</summary>
-    public FrameTimeRecorder? PrimaryRecorder =>
-        _pids.Values.OrderByDescending(s => s.Recorder.FrameCount).FirstOrDefault()?.Recorder;
+    public FrameTimeRecorder? PrimaryRecorder => _primary?.Recorder;
 
     public double CurrentFps => PrimaryRecorder?.CurrentFps ?? 0;
 

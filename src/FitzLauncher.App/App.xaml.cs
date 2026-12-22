@@ -58,14 +58,15 @@ public partial class App : Application
         var services = _services;
         _ = Task.Run(() =>
         {
+            // Cooling and the tuner changed the power plan Game Mode had switched to, so they are undone first, while it is still active.
+            FitzLauncher.Windows.CoolingController.RecoverIfNeeded(services.Paths);
+            foreach (var line in FitzLauncher.Windows.ClosedLoopApplier.RecoverIfNeeded(services.Paths)) services.Log.Write("Recovered telemetry tuner: " + line);
             foreach (var line in services.GameMode.RecoverIfNeeded()) services.Log.Write("Recovered Game Mode: " + line);
             if (FitzLauncher.Windows.GameFreezer.RecoverIfNeeded(services.Paths)) services.Log.Write("Unpaused a game left paused for sleep");
             FitzLauncher.Windows.PowerRequestOverride.Clear(services.Paths);
             FitzLauncher.Windows.ControllerRemapper.RecoverIfNeeded(services.Paths);
-            FitzLauncher.Windows.CoolingController.RecoverIfNeeded(services.Paths);
             FitzLauncher.Windows.Emulators.LsfgApplier.RecoverIfNeeded(services.Paths);
             foreach (var line in FitzLauncher.Windows.ResourceApplier.RecoverIfNeeded(services.Paths)) services.Log.Write("Recovered resource guard: " + line);
-            foreach (var line in FitzLauncher.Windows.ClosedLoopApplier.RecoverIfNeeded(services.Paths)) services.Log.Write("Recovered telemetry tuner: " + line);
             if (File.Exists(FitzLauncher.Windows.AmdFeatures.RestoreFile(services.Paths))) FitzLauncher.Windows.AmdFeatures.RestoreAfterSession(services.Paths);
             if (FitzLauncher.Windows.RyzenAdjClient.Find(services.Settings.RyzenAdjPath) is { } adj)
                 new FitzLauncher.Windows.RyzenAdjClient(adj, services.Paths).RecoverIfNeeded();
@@ -168,6 +169,7 @@ public partial class App : Application
             // Never leave a game frozen or the sleep overrides in place when the launcher closes.
             FitzLauncher.Windows.GameFreezer.RecoverIfNeeded(_services.Paths);
             FitzLauncher.Windows.PowerRequestOverride.Clear(_services.Paths);
+            if (_services.GameMode.IsActive) FitzLauncher.Windows.CoolingController.RecoverIfNeeded(_services.Paths); // before the power plan goes back
             if (_services.GameMode.IsActive) foreach (var line in _services.GameMode.Restore()) _services.Log.Write("Game Mode restore at exit: " + line);
             if (!AppServices.SkipSaveOnExit)
             {

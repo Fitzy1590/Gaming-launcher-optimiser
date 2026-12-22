@@ -19,6 +19,7 @@ public sealed class LsfgApplier(AppPaths paths)
     {
         var file = SettingsPath;
         if (!File.Exists(file)) return "Lossless Scaling: settings file not found, so 2x was not set. Open Lossless Scaling once and try again.";
+        Restore(); // a record left by a crash holds the real values: put them back before recording again
         try
         {
             var (xml, changes) = Lsfg.Patch(File.ReadAllText(file), plan);

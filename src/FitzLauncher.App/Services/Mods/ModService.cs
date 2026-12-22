@@ -73,19 +73,21 @@ public sealed class ModService(AppServices s)
             var mods = g.ModSetup.Mods;
             var deployer = Deployer(g);
             var existing = meta.SourceId is null ? null : mods.FirstOrDefault(m => m.Source == meta.Source && m.SourceId == meta.SourceId);
+            // Unpack before touching the installed version, so a bad download leaves it in place.
+            var staging = deployer.StagingFor(meta);
+            if (existing?.Id != meta.Id) TryDelete(staging);
+            var files = ModArchive.Extract(source, plan.Files, staging).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (existing is not null)
             {
                 deployer.Undeploy(existing, mods);
                 RemovePlugins(g, existing);
                 mods.Remove(existing);
-                TryDelete(deployer.StagingFor(existing));
+                if (existing.Id != meta.Id) TryDelete(deployer.StagingFor(existing));
                 meta.Priority = existing.Priority;
             }
             else meta.Priority = mods.Count == 0 ? 0 : mods.Max(m => m.Priority) + 1;
 
-            var staging = deployer.StagingFor(meta);
-            TryDelete(staging);
-            meta.Files = ModArchive.Extract(source, plan.Files, staging).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            meta.Files = files;
             meta.Requires = plan.Requires;
             meta.GameVersionAtInstall = GameVersion(g);
             meta.InstallNotes = string.Join(" ", new[] { $"Installed to: {plan.TargetLabel}." }.Concat(plan.Notes));

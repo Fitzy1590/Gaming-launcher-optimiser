@@ -171,11 +171,14 @@ public sealed class EmulationService(AppServices s)
         var files = Json.Load<Dictionary<string, string>>(Path.Combine(RestoreDir(id), "files.json"));
         if (files is null || files.Count == 0) return "Fitz hasn't changed this emulator's settings.";
         var done = 0;
+        var failed = false;
         foreach (var (backup, original) in files)
         {
-            try { if (File.Exists(backup)) { File.Copy(backup, original, overwrite: true); done++; } }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { s.Log.Write($"Revert failed ({original}): {e.Message}"); }
+            // The backup goes once used, so the next Optimise saves your settings as they are then.
+            try { if (File.Exists(backup)) { File.Copy(backup, original, overwrite: true); done++; File.Delete(backup); } }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { s.Log.Write($"Revert failed ({original}): {e.Message}"); failed = true; }
         }
+        if (!failed) try { File.Delete(Path.Combine(RestoreDir(id), "files.json")); } catch (IOException) { }
         game.EmuAutoTune = false;
         game.EmuTuning = new EmuTuningState();
         s.SaveLibrary();

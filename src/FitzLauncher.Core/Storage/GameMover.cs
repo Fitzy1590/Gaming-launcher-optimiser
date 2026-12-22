@@ -26,11 +26,20 @@ public static class GameMover
         var target = Path.Combine(destinationParent, Path.GetFileName(source));
         if (Path.GetFullPath(target).Equals(Path.GetFullPath(source), StringComparison.OrdinalIgnoreCase))
             return new MoveResult(false, "That's where the game already is.");
+        if (Inside(Path.GetFullPath(target), Path.GetFullPath(source)))
+            return new MoveResult(false, "Choose a folder outside the game's own folder.");
         if (Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any())
             return new MoveResult(false, $"{target} already exists and isn't empty.");
 
-        var files = Directory.EnumerateFiles(source, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = 0 }).ToList();
-        var total = files.Sum(f => new FileInfo(f).Length);
+        List<string> files;
+        long total;
+        try
+        {
+            // A file that can't be listed must stop the move: the old folder is deleted afterwards.
+            files = Directory.EnumerateFiles(source, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = false, AttributesToSkip = 0 }).ToList();
+            total = files.Sum(f => new FileInfo(f).Length);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new MoveResult(false, "Couldn't read the whole game folder, so nothing was moved: " + e.Message); }
         if (total > freeBytes - 512L * 1024 * 1024) return new MoveResult(false, $"Not enough space: needs {total / 1e9:0.0} GB, {freeBytes / 1e9:0.0} GB free.");
 
         long done = 0;
@@ -84,10 +93,13 @@ public static class GameMover
         return new MoveResult(true, $"Moved to {target} ({total / 1e9:0.0} GB).", target);
     }
 
+    private static bool Inside(string path, string root) =>
+        path.Length > root.Length && path.StartsWith(root, StringComparison.OrdinalIgnoreCase) && path[root.Length] is '\\' or '/';
+
     /// <summary>Re-points every stored path inside the old install folder to the new one.</summary>
     public static void Repoint(Game game, string oldRoot, string newRoot)
     {
-        string Map(string p) => p.StartsWith(oldRoot, StringComparison.OrdinalIgnoreCase) ? newRoot + p[oldRoot.Length..] : p;
+        string Map(string p) => p.Equals(oldRoot, StringComparison.OrdinalIgnoreCase) || Inside(p, oldRoot) ? newRoot + p[oldRoot.Length..] : p;
         game.ExePath = Map(game.ExePath);
         game.InstallDir = Map(game.InstallDir);
         if (game.CustomConfigDir is { } c) game.CustomConfigDir = Map(c);
