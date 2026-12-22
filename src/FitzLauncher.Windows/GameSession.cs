@@ -251,6 +251,7 @@ public sealed class GameSession(
 
     private int? _livePower;
     private bool _hud;
+    private volatile bool _tctlSet;
 
     /// <summary>This session set the APU power limit (and puts it back after sleep itself).</summary>
     public bool OwnsPowerLimit { get { lock (_capLock) return _livePower is not null; } }
@@ -348,6 +349,7 @@ public sealed class GameSession(
         {
             if (RyzenAdj is not null && _livePower is { } w) RyzenAdj.Apply(w, PowerMaxWatts);
             if (RyzenAdj is not null && UndervoltApplied && UndervoltOffset is { } uv) RyzenAdj.ApplyUndervolt(uv, game.Id);
+            if (RyzenAdj is not null && _tctlSet) RyzenAdj.ApplyTctlCap(settings.TctlCapC);
             if (_rtss is not null && (_guard?.CurrentCap ?? Cap) is { } cap) { _rtss.ReloadProfile(_renderExe); _rtss.SetFramerateLimit(_renderExe, cap); }
             Note("Settings restored after sleep");
         }
@@ -563,6 +565,8 @@ public sealed class GameSession(
 
         // ---------------------------------------------------------------- RTSS: thermal guard + overlay
         var rtss = hardware is { RtssInstalled: true, RtssPath: { } rp } ? new RtssClient(rp) : null;
+        // The game's own RTSS cap before this session changes it, so it can be put back (yours, not just one Fitz set).
+        var capBefore = hardware?.RtssPath is { } rtssDir ? RtssClient.ReadFramerateLimit(rtssDir, renderExe) : null;
         // Make RTSS pick up profile edits made before launch (frame limit, limiter mode).
         rtss?.ReloadProfile(renderExe);
         // On a screen slower than the target (e.g. a 60 Hz TV), cap just under its refresh for this session.
@@ -597,7 +601,7 @@ public sealed class GameSession(
         var tctlSet = false;
         if (RyzenAdj is not null && settings.TctlCapEnabled)
         {
-            tctlSet = RyzenAdj.ApplyTctlCap(settings.TctlCapC);
+            tctlSet = _tctlSet = RyzenAdj.ApplyTctlCap(settings.TctlCapC);
             var heatCap = TctlCap.Clamp(settings.TctlCapC);
             Status?.Invoke(!tctlSet ? "Couldn't set the heat cap: " + RyzenAdj.LastError
                 : RyzenAdj.TctlReadback is { } seen
@@ -665,7 +669,7 @@ public sealed class GameSession(
             var hooks = new ClosedLoopHooks
             {
                 GamePids = () => _gamePids,
-                Context = () => new TunerContext(_auto is not null && !_autoSimulated, _guard?.IsThrottling == true, antiCheat, hasPowerProfile, Display?.MaxRefreshHz ?? 0),
+                Context = () => new TunerContext(_auto is not null && !_autoSimulated, _guard?.IsThrottling == true, antiCheat, hasPowerProfile, Display?.MaxRefreshHz ?? 0, hardware?.IsApu == true),
                 Temperatures = () => { lock (_tempLock) return _lastTemps; },
                 GetCap = () => _guard?.CurrentCap ?? Cap,
                 // While the thermal guard is cooling things down it owns the cap: the tuner doesn't touch it then.
@@ -917,7 +921,11 @@ public sealed class GameSession(
                                 if (_livePower is { } lpw)
                                 {
                                     var nextW = currentGuard.IsThrottling ? Math.Max(10, lpw - 5) : Math.Min(PowerWatts!.Value, lpw + 5);
-                                    if (nextW != lpw && SetPower(nextW)) _livePower = nextW;
+                                    if (nextW != lpw && SetPower(nextW))
+                                    {
+                                        _livePower = nextW;
+                                        if (!_autoSimulated) _auto?.Resync(nextW); // Auto TDP must work from the limit that is really set
+                                    }
                                 }
                     }
 
@@ -1040,6 +1048,7 @@ public sealed class GameSession(
 
         // ---------------------------------------------------------------- wrap up
         power.Changed -= OnPowerEvent;
+        _tctlSet = false; // a late resume must not set it again after it is put back
         if (_sleep.IsPaused) { _freezer.Unfreeze(); _sleep.CompleteResume(DateTimeOffset.Now); }
         if (settings.IdleSleepInGame) PowerRequestOverride.Clear(paths);
         var end = DateTimeOffset.Now;
@@ -1064,7 +1073,7 @@ public sealed class GameSession(
         {
             // Put back what should stay: an in-game choice, the optimised cap, or no cap if none was set.
             var hadCap = game.AppliedChanges.Any(c => c.Action is RtssFrameLimitAction);
-            rtss!.SetFramerateLimit(renderExe, _quickCap ?? (hadCap && game.FpsTarget is { } original ? original : 0));
+            rtss!.SetFramerateLimit(renderExe, _quickCap ?? (hadCap && game.FpsTarget is { } original ? original : capBefore ?? 0));
         }
         lsfg?.Restore();
         FinishAutoTdp();

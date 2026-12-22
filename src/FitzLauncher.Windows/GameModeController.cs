@@ -166,8 +166,6 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
         {
             var stops = BackgroundWhitelist.ServicesToStop(o.Services, o.NeverStopServices).Select(name => Task.Run(() => StopService(name), ct)).ToList();
             var stopped = (await Task.WhenAll(stops)).Where(n => n is not null).Cast<string>().ToList();
-            lock (_state) _state.StoppedServices.AddRange(stopped);
-            Persist();
             if (stopped.Count > 0) report.Add($"Paused {stopped.Count} background service(s): updates, downloads, indexing, telemetry");
         }
 
@@ -254,6 +252,8 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
         {
             using var sc = new ServiceController(name);
             if (sc.Status != ServiceControllerStatus.Running || !sc.CanStop) return null;
+            // Record first, so a crash while services are stopping still restarts them.
+            if (_state is { } state) lock (state) { state.StoppedServices.Add(name); Persist(); }
             sc.Stop();
             sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(8));
             return name;

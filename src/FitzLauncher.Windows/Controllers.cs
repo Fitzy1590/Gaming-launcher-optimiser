@@ -300,6 +300,7 @@ public sealed class ControllerRemapper(ControllerProfile profile, AppPaths paths
                 if (_usesSony) PlayStationPads.Shared.Signal.WaitOne(wait); else Thread.Sleep(wait);
             }
         }
+        catch (Exception e) { trace?.Invoke($"Controller remapping stopped: {e.Message}"); status("Controller settings stopped after an error (the virtual controller went away)."); }
         finally { timeEndPeriod(1); }
     }
 

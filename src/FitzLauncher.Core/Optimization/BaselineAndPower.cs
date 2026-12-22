@@ -66,6 +66,9 @@ public static class GraphicsAdvisor
         }
 
         var needed = target * 1.1 / Math.Max(1, s.AverageFps); // 10 % headroom for the lows
+        if (needed <= 1) // the average is there already, only the lows are short: fewer pixels or more wouldn't be the fix
+            return new GraphicsAdvice($"{target} FPS holds on average, but the 1% low is {s.OnePercentLowFps:0}: that is stutter, not a lack of power.",
+                ["Keep the resolution. Apply the stutter fixes and check the Stutter detective on the game page."]);
         if (!gpuBound)
         {
             return new GraphicsAdvice($"CPU-limited at {s.AverageFps:0} FPS (GPU only {s.AvgGpuLoad:0} % busy): a lower resolution won't help much.",

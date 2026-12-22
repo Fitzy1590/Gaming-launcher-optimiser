@@ -181,7 +181,8 @@ public sealed partial class RyzenAdjClient(string exePath, AppPaths paths)
     public PowerLimits? SaveOriginal()
     {
         var current = Read();
-        if (current is not null) Json.Save(RestoreFile, current);
+        // A file already there is from a restore that failed: it holds the real original, so it is kept.
+        if (current is not null && !File.Exists(RestoreFile)) Json.Save(RestoreFile, current);
         return current;
     }
 

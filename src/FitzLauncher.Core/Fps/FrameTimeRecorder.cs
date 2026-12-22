@@ -26,6 +26,7 @@ public sealed class FrameTimeRecorder
     // Rolling window for the live "current FPS" readout.
     private readonly Queue<double> _recent = new();
     private double _recentMs;
+    private long _lastFrameTick;
 
     public long FrameCount { get { lock (_lock) return _frames; } }
 
@@ -66,6 +67,7 @@ public sealed class FrameTimeRecorder
         {
             var now = System.Diagnostics.Stopwatch.GetTimestamp();
             _window.Enqueue((now, (float)frameTimeMs));
+            _lastFrameTick = now;
             var drop = now - (long)(WindowSeconds * System.Diagnostics.Stopwatch.Frequency);
             while (_window.Count > 0 && _window.Peek().tick < drop) _window.Dequeue();
 
@@ -93,10 +95,15 @@ public sealed class FrameTimeRecorder
         }
     }
 
-    /// <summary>FPS over roughly the last second.</summary>
+    /// <summary>FPS over roughly the last second; 0 when nothing has been drawn for 2 s (loading, pause, alt-tab).</summary>
     public double CurrentFps
     {
-        get { lock (_lock) return _recentMs <= 0 ? 0 : _recent.Count * 1000.0 / _recentMs; }
+        get
+        {
+            lock (_lock)
+                return _recentMs <= 0 || System.Diagnostics.Stopwatch.GetTimestamp() - _lastFrameTick > 2 * System.Diagnostics.Stopwatch.Frequency
+                    ? 0 : _recent.Count * 1000.0 / _recentMs;
+        }
     }
 
     public double AverageFps

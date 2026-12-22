@@ -73,6 +73,17 @@ public sealed class RtssClient(string rtssDirectory) : IDisposable
         catch (Exception e) when (e is SEHException or AccessViolationException or EntryPointNotFoundException) { return false; }
     }
 
+    /// <summary>The frame limit saved in an exe's RTSS profile, or null when there is none.</summary>
+    public static int? ReadFramerateLimit(string rtssDirectory, string exeName)
+    {
+        var file = Path.Combine(rtssDirectory, "Profiles", exeName + ".cfg");
+        try
+        {
+            return File.Exists(file) && int.TryParse(FitzLauncher.Core.Config.IniDocument.Load(file).Get("Framerate", "Limit"), out var fps) ? fps : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     /// <summary>
     /// Makes RTSS pick up a profile file we edited on disk (frame limit, limiter mode): load it into RTSS,
     /// save it back and notify the hooked apps, the same sequence RTSS's own SDK tools use.
