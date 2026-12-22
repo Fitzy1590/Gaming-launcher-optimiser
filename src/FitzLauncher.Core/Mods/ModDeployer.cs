@@ -1,4 +1,5 @@
 using FitzLauncher.Core.Models;
+using FitzLauncher.Core.Storage;
 
 namespace FitzLauncher.Core.Mods;
 
@@ -22,6 +23,20 @@ public sealed class ModDeployer(string gameRoot, string stagingRoot, string orig
         mods.Where(m => m.Enabled && m != except && m.Files.Contains(rel, StringComparer.OrdinalIgnoreCase))
             .OrderByDescending(m => m.Priority).FirstOrDefault();
 
+    private static readonly HashSet<string> EditableFiles = new(StringComparer.OrdinalIgnoreCase) { ".ini", ".cfg", ".json", ".xml", ".toml", ".txt", ".lua" };
+
+    /// <summary>
+    /// A game update or file check put a new file where a backed-up one was: it matches no mod's copy and not the backup.
+    /// Settings files are left out because games and players edit them.
+    /// </summary>
+    private bool GameReplaced(string rel, string dest, IReadOnlyList<InstalledMod> all)
+    {
+        if (EditableFiles.Contains(Path.GetExtension(rel)) || !File.Exists(OriginalPath(rel)) || FileCompare.Same(OriginalPath(rel), dest)) return false;
+        foreach (var m in all.Where(m => m.Files.Contains(rel, StringComparer.OrdinalIgnoreCase)))
+            if (!File.Exists(StagedPath(m, rel)) || FileCompare.Same(StagedPath(m, rel), dest)) return false;
+        return true;
+    }
+
     /// <summary>Puts an enabled mod's files into the game (where it wins), backing up originals.</summary>
     public List<string> Deploy(InstalledMod mod, IReadOnlyList<InstalledMod> all)
     {
@@ -34,10 +49,10 @@ public sealed class ModDeployer(string gameRoot, string stagingRoot, string orig
             {
                 var dest = GamePath(rel);
                 var ownedByOtherMod = all.Any(m => m != mod && m.Enabled && m.Files.Contains(rel, StringComparer.OrdinalIgnoreCase));
-                if (File.Exists(dest) && !ownedByOtherMod && !File.Exists(OriginalPath(rel)))
+                if (File.Exists(dest) && (!ownedByOtherMod && !File.Exists(OriginalPath(rel)) || GameReplaced(rel, dest, all)))
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(OriginalPath(rel))!);
-                    File.Copy(dest, OriginalPath(rel));
+                    File.Copy(dest, OriginalPath(rel), overwrite: true);
                 }
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
                 File.Copy(StagedPath(mod, rel), dest, overwrite: true);
