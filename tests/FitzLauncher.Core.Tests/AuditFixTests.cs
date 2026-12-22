@@ -22,3 +22,14 @@ public class AuditFixTests
         Assert.Null(a.Width);
     }
 }
+
+public class CrashHelperPriorityTests
+{
+    [Theory]
+    [InlineData("REDEngineErrorReporter", true)]
+    [InlineData("UnityCrashHandler64", true)]
+    [InlineData("Cyberpunk2077", false)]
+    [InlineData("witcher3", false)]
+    public void Crash_reporters_are_recognised(string name, bool helper) =>
+        Assert.Equal(helper, FitzLauncher.Core.Optimization.GamePriorityPolicy.IsCrashHelper(name));
+}

@@ -35,6 +35,10 @@ public static class GuardSampling
 public static class GamePriorityPolicy
 {
     public static ProcessPriorityClass Target(bool useHigh) => useHigh ? ProcessPriorityClass.High : ProcessPriorityClass.AboveNormal;
+
+    /// <summary>Crash reporters live in the game's folder and run beside it, but must not compete with it.</summary>
+    public static bool IsCrashHelper(string processName) =>
+        new[] { "ErrorReporter", "CrashReport", "CrashHandler", "crashpad" }.Any(x => processName.Contains(x, StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>RyzenAdj --tctl-temp: the temperature the chip's firmware starts backing off at, so it eases down instead of hitting the hard throttle near 95 C. Default 88: a 21 Dec log showed 20-40 s stalls (FPS about 3) starting at 92-94 C even at 40-50 W.</summary>

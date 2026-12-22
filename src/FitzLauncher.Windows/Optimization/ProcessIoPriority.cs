@@ -27,6 +27,7 @@ public static partial class ProcessIoPriority
         Native.EnablePrivilege("SeIncreaseBasePriorityPrivilege");
         foreach (var pid in pids)
         {
+            if (FitzLauncher.Core.Optimization.GamePriorityPolicy.IsCrashHelper(ProcessName(pid))) continue;
             var h = Native.OpenProcess(PROCESS_SET_INFORMATION | Native.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
             if (h == 0) continue;
             try

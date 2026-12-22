@@ -200,15 +200,34 @@ public sealed partial class RyzenAdjClient(string exePath, AppPaths paths)
     /// </summary>
     public bool ApplyTctlCap(int limitC)
     {
+        TctlReadback = null;
+        if (File.Exists(TctlUnsupported))
+        {
+            LastError = "RyzenAdj crashes on this chip when setting the heat cap, so there is no heat cap (delete tctl-unsupported in the Fitz data folder to retry)";
+            return false;
+        }
         var current = FitzLauncher.Core.Optimization.TctlCap.ParseLimit(Run("-i").output);
         if (current is null) { LastError = "RyzenAdj didn't report the chip's temperature limit, so it was left alone"; return false; }
         if (!File.Exists(TctlRestoreFile)) Json.Save(TctlRestoreFile, new TctlRestore(current.Value));
         var r = Run(FitzLauncher.Core.Optimization.TctlCap.Arg(limitC));
         LastError = r.code == 0 ? "" : $"exit {r.code} {Trim(r.output)}";
+        if (FitzLauncher.Core.Optimization.UndervoltProfile.IsToolCrash(r.code))
+        {
+            try
+            {
+                File.WriteAllText(TctlUnsupported, DateTime.UtcNow.ToString("O"));
+                // The record is only dropped when the chip confirms it still has its own limit.
+                var saved = Json.Load<TctlRestore>(TctlRestoreFile);
+                if (saved?.LimitC == FitzLauncher.Core.Optimization.TctlCap.ParseLimit(Run("-i").output)) File.Delete(TctlRestoreFile);
+            }
+            catch (IOException) { }
+        }
         // Read it back, so the log says whether the chip really took it (the "THM LIMIT CORE" row name is unverified on device).
         TctlReadback = r.code == 0 ? FitzLauncher.Core.Optimization.TctlCap.ParseLimit(Run("-i").output) : null;
         return r.code == 0;
     }
+
+    private string TctlUnsupported => Path.Combine(paths.Root, "tctl-unsupported");
 
     /// <summary>The chip's temperature limit read back after the last <see cref="ApplyTctlCap"/>; null when it couldn't be read.</summary>
     public int? TctlReadback { get; private set; }
