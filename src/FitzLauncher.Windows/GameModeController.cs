@@ -214,6 +214,7 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
             try
             {
                 using var p = Process.GetProcessById(pid);
+                if (FitzLauncher.Core.Optimization.GamePriorityPolicy.IsCrashHelper(p.ProcessName)) continue;
                 if (p.PriorityClass is ProcessPriorityClass.Normal or ProcessPriorityClass.BelowNormal)
                 {
                     var target = FitzLauncher.Core.Optimization.GamePriorityPolicy.Target(high);
