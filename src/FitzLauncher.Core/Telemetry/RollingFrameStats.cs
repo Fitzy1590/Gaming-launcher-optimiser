@@ -42,6 +42,9 @@ public sealed class RollingFrameStats
 
     private readonly Queue<Frame> _frames = new();
     private readonly Lock _lock = new();
+    // Reused by Snapshot (under the lock): fresh lists of a minute of frames every second would land on the large object heap.
+    private readonly List<Frame> _all = [];
+    private readonly List<double> _times = [], _cpu = [], _gpu = [];
     private double? _origin;
     private double _minFrameMs;
 
@@ -78,17 +81,19 @@ public sealed class RollingFrameStats
             if (_frames.Count == 0) return FrameStatsSnapshot.Empty;
 
             var buckets = new List<FrameBucket>();
-            var all = new List<Frame>(_frames);
+            var all = _all;
+            all.Clear();
+            all.AddRange(_frames);
             var i = 0;
             while (i < all.Count)
             {
                 var start = Math.Floor(all[i].At / BucketMs) * BucketMs;
                 var j = i;
                 while (j < all.Count && all[j].At < start + BucketMs) j++;
-                buckets.Add(Summarise(start, all.GetRange(i, j - i)));
+                buckets.Add(Summarise(start, i, j));
                 i = j;
             }
-            return new FrameStatsSnapshot(Summarise(all[0].At, all), buckets);
+            return new FrameStatsSnapshot(Summarise(all[0].At, 0, all.Count), buckets);
         }
     }
 
@@ -98,30 +103,34 @@ public sealed class RollingFrameStats
         while (_frames.Count > 0 && _frames.Peek().At <= cutoff) _frames.Dequeue();
     }
 
-    private static FrameBucket Summarise(double startMs, List<Frame> frames)
+    private FrameBucket Summarise(double startMs, int from, int to)
     {
-        var good = new List<double>(frames.Count);
+        _times.Clear();
+        _cpu.Clear();
+        _gpu.Clear();
         var stalls = 0;
         var total = 0.0;
-        foreach (var f in frames)
+        for (var k = from; k < to; k++)
         {
+            var f = _all[k];
             if (f.Ms > StallMs) { stalls++; continue; }
-            good.Add(f.Ms);
+            _times.Add(f.Ms);
             total += f.Ms;
+            if (f.Cpu is { } c) _cpu.Add(c);
+            if (f.Gpu is { } g) _gpu.Add(g);
         }
-        if (good.Count == 0) return new FrameBucket(startMs, 0, stalls, 0, 0, 0, null, null);
+        if (_times.Count == 0) return new FrameBucket(startMs, 0, stalls, 0, 0, 0, null, null);
 
-        good.Sort();
-        var p99 = good[Math.Min(good.Count - 1, (int)Math.Ceiling(good.Count * 0.99) - 1)];
-        return new FrameBucket(startMs, good.Count, stalls, good.Count * 1000.0 / total, 1000.0 / p99, 1000.0 / good[^1],
-            Median(frames.Where(f => f.Ms <= StallMs && f.Cpu.HasValue).Select(f => f.Cpu!.Value)),
-            Median(frames.Where(f => f.Ms <= StallMs && f.Gpu.HasValue).Select(f => f.Gpu!.Value)));
+        _times.Sort();
+        var p99 = _times[Math.Min(_times.Count - 1, (int)Math.Ceiling(_times.Count * 0.99) - 1)];
+        return new FrameBucket(startMs, _times.Count, stalls, _times.Count * 1000.0 / total, 1000.0 / p99, 1000.0 / _times[^1],
+            Median(_cpu), Median(_gpu));
     }
 
-    private static double? Median(IEnumerable<double> values)
+    private static double? Median(List<double> v)
     {
-        var v = values.Order().ToList();
         if (v.Count == 0) return null;
+        v.Sort();
         return v.Count % 2 == 1 ? v[v.Count / 2] : (v[v.Count / 2 - 1] + v[v.Count / 2]) / 2;
     }
 }

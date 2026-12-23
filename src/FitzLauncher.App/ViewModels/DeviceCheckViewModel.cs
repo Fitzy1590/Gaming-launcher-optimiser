@@ -72,7 +72,7 @@ public sealed partial class DeviceCheckViewModel(AppServices s) : ObservableObje
             await p.WaitForExitAsync();
             Summary = p.ExitCode is 0 or 1638 or 3010 ? $"{row.Name} installed." : $"The installer exited with code {p.ExitCode}. Use the download link to install it by hand.";
         }
-        catch (Exception e) when (e is HttpRequestException or IOException or System.ComponentModel.Win32Exception or TaskCanceledException)
+        catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or TaskCanceledException)
         {
             Summary = $"Couldn't install {row.Name}: {e.Message}. Use the download link instead.";
         }

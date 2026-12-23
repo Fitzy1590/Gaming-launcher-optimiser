@@ -145,10 +145,11 @@ public sealed class SaveBackupService(string localRoot)
         {
             if (entry.FullName == ManifestName || entry.FullName.EndsWith('/')) continue;
             var slash = entry.FullName.IndexOf('/');
-            if (slash <= 0 || !int.TryParse(entry.FullName[..slash], out var index) || index >= folders.Count) continue;
-            var root = Path.GetFullPath(folders[index]);
+            if (slash <= 0 || !int.TryParse(entry.FullName[..slash], out var index) || index < 0 || index >= folders.Count) continue;
+            var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folders[index]));
             var dest = Path.GetFullPath(Path.Combine(root, entry.FullName[(slash + 1)..]));
-            if (!dest.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue; // zip-slip guard
+            // zip-slip guard: the separator stops "Saves" matching its sibling "Saves-old"
+            if (!dest.StartsWith(Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             entry.ExtractToFile(dest, overwrite: true);
             restored++;

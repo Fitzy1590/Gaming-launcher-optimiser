@@ -33,7 +33,8 @@
             <!-- Cover carousel -->
             <ListBox Grid.Row="1" x:Name="Carousel" ItemsSource="{Binding GamesView}" SelectedItem="{Binding Selected}"
                      Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
-                     ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.CanContentScroll="False"
+                     ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.CanContentScroll="True" VirtualizingPanel.ScrollUnit="Pixel"
+                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                      Focusable="True">
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate><VirtualizingStackPanel Orientation="Horizontal" /></ItemsPanelTemplate>

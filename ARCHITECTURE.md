@@ -32,7 +32,7 @@ MainViewModel (builds options from Game + Settings)
 | Concern | Decision logic (Core) | Applier (Windows) | UI (App) |
 |---|---|---|---|
 | Power limit | `PowerTuner`, `AutoTdp`, `SessionTuners` | `RyzenAdjClient.Apply/Restore` | game page, Settings |
-| Undervolt | `UndervoltLadder` (global), planned `UndervoltProfile` (per game, §21) | `RyzenAdjClient.ApplyUndervolt/ClearUndervolt` | Settings "Undervolt", planned game-page card |
+| Undervolt | `UndervoltLadder` (global), `UndervoltProfile` (per game, §21) | `RyzenAdjClient.ApplyUndervolt/ClearUndervolt` | Settings "Undervolt", game-page card |
 | Crash recovery | `UndervoltLadder.AfterCrash`, `CrashAdvisor` | marker files, `CrashDetector` | `App.xaml.cs` toast, `CrashReporter` |
 | Freezer | `FreezeSafety`, `BackgroundWhitelist` | `GameModeController`, `ResourceGuard`, `SleepSupport` | Settings |
 | Timer | `TimerOptOut` | `GameModeController` | Settings |
@@ -40,6 +40,10 @@ MainViewModel (builds options from Game + Settings)
 | Frame stats | `RollingFrameStats`, `ClosedLoopTuner` | `EtwFpsTracker` | Telemetry page |
 | Upscalers | `Core/Upscalers` | `Windows/Optimization` | `GameDetailsViewModel.Upscaling` |
 | Overlays | `Core/Overlays` | `Windows/Overlays` | Settings |
+| Emulation | `Core/Emulation` | `Windows/Emulation` | `ViewModels/Emulation*` |
+| Mods | `Core/Mods` | `Core/Mods` (file work), `App/Services/Mods` (downloads) | Mods window |
+| Saves | `Core/Saves` | `Core/Saves` | game page |
+| Downloads | `ReleaseInfo` (version, SHA-256) | `UpdateService`, `DxvkService` | SHA-256 checked before unpack |
 
 ## Storage
 
@@ -49,7 +53,7 @@ Settings and per-game data are JSON in the data root (`Core/Storage/JsonStore.cs
 
 PresentMon, injection or hooks into games or emulators, WinUI, animated `Frame` navigation, `Services/` folders in `FitzLauncher.Windows`.
 
-## Hardware diagnoser (planned, SPEC §23)
+## Hardware diagnoser (SPEC §23)
 Extends the closed loop; adds no project and no second applier path.
 ```
 EtwFpsTracker + samplers (CPU/GPU/VRAM/disk/thermal) → RollingFrameStats
