@@ -110,6 +110,7 @@ public sealed class PlayStationPads : IDisposable
             {
                 lock (_gate)
                 {
+                    if (_users == 0 || _paused) return; // disposed or paused while Find() was running
                     if (_readers.Any(r => r.Path.Equals(path, StringComparison.OrdinalIgnoreCase))) continue;
                     if (Reader.Open(path, model, bt, length, name) is { } reader) _readers.Add(reader);
                 }
@@ -253,10 +254,11 @@ public sealed class PlayStationPads : IDisposable
         [StructLayout(LayoutKind.Sequential)]
         public struct Attributes { public int Size; public ushort VendorID, ProductID, VersionNumber; }
 
+        // hidsdi.h: the HidD_ routines below return BOOLEAN (1 byte), not BOOL.
         [DllImport("hid.dll")] public static extern void HidD_GetHidGuid(out Guid guid);
-        [DllImport("hid.dll", SetLastError = true)] public static extern bool HidD_GetAttributes(SafeFileHandle h, ref Attributes a);
-        [DllImport("hid.dll", SetLastError = true)] public static extern bool HidD_GetPreparsedData(SafeFileHandle h, out nint data);
-        [DllImport("hid.dll")] public static extern bool HidD_FreePreparsedData(nint data);
+        [DllImport("hid.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool HidD_GetAttributes(SafeFileHandle h, ref Attributes a);
+        [DllImport("hid.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.U1)] public static extern bool HidD_GetPreparsedData(SafeFileHandle h, out nint data);
+        [DllImport("hid.dll")] [return: MarshalAs(UnmanagedType.U1)] public static extern bool HidD_FreePreparsedData(nint data);
         [DllImport("hid.dll")] public static extern int HidP_GetCaps(nint data, [Out] ushort[] caps);
 
         [DllImport("setupapi.dll", SetLastError = true)] public static extern nint SetupDiGetClassDevs(ref Guid g, nint enumerator, nint parent, uint flags);

@@ -306,3 +306,8 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 ## 22. Code review pass (2026-12-23; spec `SPEC.md` §24; 861 tests pass, not run on Windows)
 - [x] DXVK download checksum, save-restore path check, emulator mod add errors, installer permission error, carousel virtualisation, frame-stats buffers.
 - [ ] Device test: Big Picture carousel scrolling and centring, DXVK download.
+
+## 23. Repo skills and second review pass (2026-12-25)
+- [x] Third-party skills in `.claude/skills/` (see `SOURCES.md`).
+- [x] OptiScaler download checksum, `BOOLEAN` marshalling for sleep and HID calls, controller scan race, emulator install error on a damaged archive.
+- [ ] Device test: sleep action, DualShock/DualSense detection, OptiScaler download.
