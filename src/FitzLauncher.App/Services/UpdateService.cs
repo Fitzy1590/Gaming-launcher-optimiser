@@ -134,6 +134,7 @@ public sealed class UpdateService(HttpClient http, AppServices services)
         var pid = Environment.ProcessId;
         await File.WriteAllTextAsync(script, $"""
             @echo off
+            chcp 65001 >nul
             rem Fitz Launcher updater: wait for the launcher to close, keep a copy of the current version, copy the
             rem new files over it, and put the old version back if the copy fails (robocopy: 8 or more = failed).
             :wait

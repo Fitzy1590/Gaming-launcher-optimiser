@@ -310,4 +310,6 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 ## 23. Repo skills and second review pass (2026-12-25)
 - [x] Third-party skills in `.claude/skills/` (see `SOURCES.md`).
 - [x] OptiScaler download checksum, `BOOLEAN` marshalling for sleep and HID calls, controller scan race, emulator install error on a damaged archive.
+- [x] WPF performance and security-review skills, `wpf-performance.md` and `security.md` rules; updater script reads accented paths.
+- [ ] Device test: in-app update under a user name with accented letters.
 - [ ] Device test: sleep action, DualShock/DualSense detection, OptiScaler download.
