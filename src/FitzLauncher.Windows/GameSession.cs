@@ -770,6 +770,8 @@ public sealed class GameSession(
         var sampler = resGuard is not null ? new ProcessResourceSampler() : null;
         foreach (var a in ResourceLaunchApplied.Where(a => a.Action == FreeAction.Restrain)) resGuard?.MarkRestrained(a.App.Name);
         (string? Name, double Cpu) guardTop = (null, 0);
+        var dipBlame = settings.DiagnosticLogging ? new FitzLauncher.Core.Fps.DipBlame() : null;
+        var cpuTimes = dipBlame is not null ? new CpuTimeReader() : null;
         var guardStutters = 0;
         double? guardTemp = null;
         var guardCalm = false;
@@ -881,6 +883,11 @@ public sealed class GameSession(
                     if (r.GpuLoad is { } gl) { gpuLoadSum += gl; gpuLoadSamples++; }
                     Push(cpuHistory, new ThermalSample(r.CpuTempC, r.CpuLoad, null));
                     Push(gpuHistory, new ThermalSample(r.GpuTempC, r.GpuLoad, r.GpuPowerW));
+                    if (dipBlame is not null && cpuTimes is not null)
+                    {
+                        var (_, avg, low) = fps.PrimaryRecorder?.RecentStats(2) ?? (0, 0, 0);
+                        if (dipBlame.Update(DateTimeOffset.UtcNow, low, avg, r.CpuLoad, cpuTimes.Read(), tracker.Pids, Environment.ProcessorCount) is { } dip) Trace?.Invoke(dip);
+                    }
                     // 95% GPU ceiling: frame generation needs headroom, so the real frame cap steps down when the GPU is maxed out.
                     if (lsfgGuard is not null && rtss is not null && _guard?.IsThrottling != true && lsfgGuard.Update(r.GpuLoad) is { } lsfgCap && rtss.SetFramerateLimit(renderExe, lsfgCap))
                         Note($"GPU near its limit: real frames {lsfgCap} FPS");
