@@ -302,3 +302,7 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 - [x] Slow RyzenAdj run (over 1 s) pauses optional step-downs for 3 min (`AutoTdpGovernor.DeferTrims`).
 - [x] Diagnostic export gains an `[events]` section: display driver resets, WHEA, Kernel-Power, sleep/wake from the System log.
 - [ ] Device test: `THM LIMIT CORE` row name, whether 88 C stops the stalls, event IDs. Cause of the graphical glitches is unproven.
+
+## 22. Code review pass (2026-12-23; spec `SPEC.md` §24; 861 tests pass, not run on Windows)
+- [x] DXVK download checksum, save-restore path check, emulator mod add errors, installer permission error, carousel virtualisation, frame-stats buffers.
+- [ ] Device test: Big Picture carousel scrolling and centring, DXVK download.

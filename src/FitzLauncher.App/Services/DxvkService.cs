@@ -2,6 +2,8 @@ using System.Formats.Tar;
 using System.IO.Compression;
 using System.Net.Http;
 using System.Text.Json;
+using FitzLauncher.Core.Updates;
+using System.Security.Cryptography;
 
 namespace FitzLauncher.App.Services;
 
@@ -26,15 +28,23 @@ public sealed class DxvkService(string root)
             http.DefaultRequestHeaders.UserAgent.ParseAdd("FitzLauncher");
             using var doc = JsonDocument.Parse(await http.GetStringAsync("https://api.github.com/repos/doitsujin/dxvk/releases/latest", ct));
             var tag = doc.RootElement.GetProperty("tag_name").GetString() ?? "latest";
-            var url = doc.RootElement.GetProperty("assets").EnumerateArray()
-                .Select(a => (name: a.GetProperty("name").GetString() ?? "", url: a.GetProperty("browser_download_url").GetString()))
+            var (_, url, digest) = doc.RootElement.GetProperty("assets").EnumerateArray()
+                .Select(a => (name: a.GetProperty("name").GetString() ?? "", url: a.GetProperty("browser_download_url").GetString(),
+                              digest: a.TryGetProperty("digest", out var d) ? d.GetString() : null))
                 .FirstOrDefault(a => a.name.StartsWith("dxvk-", StringComparison.Ordinal) && a.name.EndsWith(".tar.gz", StringComparison.Ordinal)
-                                     && !a.name.Contains("native", StringComparison.OrdinalIgnoreCase)).url;
+                                     && !a.name.Contains("native", StringComparison.OrdinalIgnoreCase));
             if (url is null) return (false, "Couldn't find the DXVK download on GitHub.");
+            if (ReleaseInfo.ParseSha256(digest) is not { } want)
+                return (false, "GitHub didn't publish a checksum for DXVK, so it can't be checked. Nothing was installed.");
+
+            // The whole file is checked before anything is unpacked (it is a few MB).
+            var bytes = await http.GetByteArrayAsync(url, ct);
+            if (!Convert.ToHexString(SHA256.HashData(bytes)).Equals(want, StringComparison.OrdinalIgnoreCase))
+                return (false, "The DXVK download's checksum doesn't match what GitHub published. Nothing was installed.");
 
             var staging = Root + ".partial";
             if (Directory.Exists(staging)) Directory.Delete(staging, true);
-            await using (var gz = new GZipStream(await http.GetStreamAsync(url, ct), CompressionMode.Decompress))
+            await using (var gz = new GZipStream(new MemoryStream(bytes), CompressionMode.Decompress))
             await using (var tar = new TarReader(gz))
             {
                 while (await tar.GetNextEntryAsync(cancellationToken: ct) is { } entry)

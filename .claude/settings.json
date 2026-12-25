@@ -25,7 +25,14 @@
       "Read(node_modules/**)",
       "Read(dist/**)",
       "Read(build/**)",
-      "Read(**/*.lock)"
+      "Read(**/*.lock)",
+      "Read(**/*.env*)",
+      "Read(Library/**)",
+      "Read(Temp/**)",
+      "Edit(.github/workflows/**)",
+      "Edit(**/*.env*)",
+      "Edit(**/*.jks)",
+      "Edit(**/*.p12)"
     ],
     "allow": [
       "Bash(dotnet build:*)",
@@ -55,12 +62,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v dotnet >/dev/null 2>&1 || exit 0; cd \"$CLAUDE_PROJECT_DIR\" && out=$(dotnet build FitzLauncher.slnx -v q -nologo 2>&1); rc=$?; echo \"$out\" | head -50 >&2; [ $rc -eq 0 ] || exit 2",
+            "command": "grep -q '\"stop_hook_active\": *true' && exit 0; command -v dotnet >/dev/null 2>&1 || exit 0; cd \"$CLAUDE_PROJECT_DIR\" && out=$(dotnet build FitzLauncher.slnx -v q -nologo 2>&1); rc=$?; echo \"$out\" | head -50 >&2; [ $rc -eq 0 ] || exit 2",
             "timeout": 300
           },
           {
             "type": "command",
-            "command": "command -v dotnet >/dev/null 2>&1 || exit 0; cd \"$CLAUDE_PROJECT_DIR\" && out=$(dotnet test tests/FitzLauncher.Core.Tests -nologo -v q 2>&1); rc=$?; echo \"$out\" | tail -50 >&2; [ $rc -eq 0 ] || exit 2",
+            "command": "grep -q '\"stop_hook_active\": *true' && exit 0; command -v dotnet >/dev/null 2>&1 || exit 0; cd \"$CLAUDE_PROJECT_DIR\" && out=$(dotnet test tests/FitzLauncher.Core.Tests -nologo -v q 2>&1); rc=$?; echo \"$out\" | tail -50 >&2; [ $rc -eq 0 ] || exit 2",
             "timeout": 300
           }
         ]

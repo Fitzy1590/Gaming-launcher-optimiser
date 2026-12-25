@@ -571,3 +571,11 @@ Rules: `.claude/rules/hardware-diagnostics.md`, `handheld-apu.md`, `ai-performan
 | New project / ryzenadj.dll / ntdll hooks | **Rejected** | CLAUDE.md: no new top-level project, CLI only, no hooks or injection. |
 
 **Voted (2026-12-20): scope A, VBS opt-in with undo, existing theme.** Built in Phase 2: `VramBound`, `PowerLimited`, `DiskStall` tuner rules (advice, except `PowerLimited` which sets EPP to Balanced with a restore entry), `Rtk*` audio services added to the never-touch prefixes, `memory-integrity` tweak is now a one-click-excluded registry change with undo (Microsoft Learn: HypervisorEnforcedCodeIntegrity\\Enabled). Not built, as voted: UMA write, SMT off, pre-warm, ONNX. Playbook card added on the Telemetry page (follow-up, Luke said yes): one real button (memory integrity on/off), advice lines for the rest. Unverified on a device: `CpuPowerW` is package power, `PERFEPP` values, the heat of EPP Balanced. Votes that were needed: (1) Scope: A = build the gaps only (new tuner rules, EPP, never-list, playbook card, VBS opt-in) [recommended]; B = A plus ONNX; C = everything literally. (2) VBS/HVCI write path: opt-in with undo [recommended], or advice only. (3) Visual: keep the Fitz theme tokens [recommended] or the new palette in the request.
+
+## 24. Code review pass (requested 2026-12-23; no vote needed)
+
+Contracts to keep (rules: `.claude/rules/downloads-and-files.md`):
+- DXVK is installed only when its release asset's SHA-256 matches GitHub's `digest`.
+- Save restore writes only inside the folders in the backup's manifest, and skips entries with a bad index.
+- `RollingFrameStats.Snapshot` reuses its buffers under its lock; callers receive copies of the results, never the buffers.
+- The Big Picture carousel stays virtualised (pixel scrolling).

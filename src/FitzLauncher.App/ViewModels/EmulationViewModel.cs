@@ -188,8 +188,14 @@ public sealed partial class EmulationViewModel : ObservableObject
         if (dlg.ShowDialog() != true) return;
         var name = Path.GetFileNameWithoutExtension(dlg.FileName);
         ModsStatus = "Adding…";
-        _ = Task.Run(() => Service.AddMod(game, dlg.FileName, kind, name)).ContinueWith(t =>
-            System.Windows.Application.Current.Dispatcher.BeginInvoke(() => { ModsStatus = t.Result; LoadDetail(); }));
+        _ = AddModAsync(game, dlg.FileName, kind, name);
+    }
+
+    private async Task AddModAsync(Game game, string file, EmuModKind kind, string name)
+    {
+        try { ModsStatus = await Task.Run(() => Service.AddMod(game, file, kind, name)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { ModsStatus = $"Couldn't add the mod: {e.Message}"; }
+        LoadDetail();
     }
 
     internal void ToggleMod(EmuModRow row) { if (SelectedGame?.Game is { } g) ModsStatus = Service.ToggleMod(g, row.Mod); }
