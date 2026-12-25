@@ -579,3 +579,4 @@ Contracts to keep (rules: `.claude/rules/downloads-and-files.md`):
 - Save restore writes only inside the folders in the backup's manifest, and skips entries with a bad index.
 - `RollingFrameStats.Snapshot` reuses its buffers under its lock; callers receive copies of the results, never the buffers.
 - The Big Picture carousel stays virtualised (pixel scrolling).
+- OptiScaler is unpacked only when its release asset's SHA-256 matches GitHub's `digest` (added 2026-12-25).

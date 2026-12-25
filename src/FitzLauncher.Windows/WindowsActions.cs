@@ -30,7 +30,10 @@ public static class WindowsActions
     public static Action? ToggleOverlay { get; set; }
 
     // https://learn.microsoft.com/windows/win32/api/powrprof/nf-powrprof-setsuspendstate
-    [DllImport("powrprof.dll", SetLastError = true)] private static extern bool SetSuspendState(bool hibernate, bool force, bool disableWakeEvent);
+    // Parameters and result are BOOLEAN (1 byte), not BOOL.
+    [DllImport("powrprof.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    private static extern bool SetSuspendState([MarshalAs(UnmanagedType.U1)] bool hibernate, [MarshalAs(UnmanagedType.U1)] bool force, [MarshalAs(UnmanagedType.U1)] bool disableWakeEvent);
 
     public static void Run(PadAction action)
     {

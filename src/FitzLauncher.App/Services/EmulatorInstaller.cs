@@ -139,7 +139,7 @@ public sealed class EmulatorInstaller(AppServices s, EmulationService emu)
             Prune(src.Id, rec);
             return $"{src.Name} {release.Tag} is installed and in use. Your settings and saves are kept in a shared folder, so updates and roll-backs don't lose them.{note}";
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or HttpRequestException or TaskCanceledException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or SharpCompress.Common.SharpCompressException or HttpRequestException or TaskCanceledException)
         {
             s.Log.Write($"Emulator install failed ({src.Id}): {e.Message}");
             try { if (Directory.Exists(partial)) Directory.Delete(partial, true); } catch (IOException) { }

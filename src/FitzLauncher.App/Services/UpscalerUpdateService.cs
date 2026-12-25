@@ -139,10 +139,18 @@ public sealed partial class UpscalerUpdateService(AppServices s)
         var tag = ModInstallPlanner.SafeName(rel["tag_name"]?.GetValue<string>() ?? "latest");
         var dir = Path.Combine(OptiScalerDir, tag);
         if (Directory.Exists(dir) && Directory.EnumerateFiles(dir, "OptiScaler.dll", SearchOption.AllDirectories).Any()) return dir;
-        var asset = (rel["assets"]?.AsArray() ?? []).Select(a => (name: a?["name"]?.GetValue<string>() ?? "", url: a?["browser_download_url"]?.GetValue<string>()))
+        var asset = (rel["assets"]?.AsArray() ?? []).Select(a => (name: a?["name"]?.GetValue<string>() ?? "", url: a?["browser_download_url"]?.GetValue<string>(), digest: a?["digest"]?.GetValue<string>()))
             .FirstOrDefault(a => a.url is not null && (a.name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase) || a.name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)));
         if (asset.url is null) throw new Mods.StoreException("The latest OptiScaler release has no download attached.");
+        if (FitzLauncher.Core.Updates.ReleaseInfo.ParseSha256(asset.digest) is not { } want)
+            throw new Mods.StoreException("GitHub didn't publish a checksum for OptiScaler, so it can't be checked. Nothing was installed.");
         var archive = await s.Mods.DownloadAsync(s.StoreHttp, asset.url, asset.name, null, ct);
+        await using (var fs = File.OpenRead(archive))
+        {
+            var got = Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(fs, ct));
+            if (!got.Equals(want, StringComparison.OrdinalIgnoreCase))
+                throw new Mods.StoreException("The OptiScaler download's checksum doesn't match what GitHub published. Nothing was installed.");
+        }
         var entries = ModArchive.ListEntries(archive).Where(ModInstallPlanner.IsSafeRelative).Select(e => new PlannedFile(e, e)).ToList();
         // Unpacked beside the folder first, so a half-finished unpack is never taken for a complete one.
         var partial = dir + ".partial";
