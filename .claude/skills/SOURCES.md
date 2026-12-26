@@ -1,6 +1,6 @@
 # Third-party skills
 
-Copied unchanged on 2026-12-25, both MIT (licence file in each folder). Read in full before adding; none contains scripts.
+Copied unchanged on 2026-12-25 unless the table says otherwise, all MIT (licence file in each folder). Read in full before adding.
 
 | Skill | Source | Commit |
 |---|---|---|
