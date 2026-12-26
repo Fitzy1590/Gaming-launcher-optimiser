@@ -31,6 +31,43 @@ jobs:
           dotnet publish src/FitzLauncher.App -c Release -r win-x64 --self-contained true
           -p:PublishReadyToRun=true -p:Version=${{ env.VERSION }} -o publish/FitzLauncher
 
+      # Starts the published app on a made-up library and saves a picture of every page. No start, no release.
+      - name: Page pictures
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $data = "$env:LOCALAPPDATA\FitzLauncher"
+          $id = '11111111-2222-3333-4444-555555555555'
+          New-Item -ItemType Directory -Force "$data\dips" | Out-Null
+          @{ Games = @(@{ Id = $id; Name = 'Sample Game'; ExePath = 'C:\Windows\System32\notepad.exe'; InstallDir = 'C:\Windows\System32' }) } |
+            ConvertTo-Json -Depth 5 | Set-Content "$data\library.json"
+          $fps = 0..119 | ForEach-Object { if ($_ -in 28, 29, 66, 72, 104) { 70 } else { 95 + 3 * [math]::Sin($_) } }
+          $dips = @(@{ Minute = 11.4; LowFps = 58; App = 'TiWorker'; AppCpu = 14 }, @{ Minute = 26.6; LowFps = 49; App = 'MsMpEng'; AppCpu = 18 },
+                    @{ Minute = 29; LowFps = 61; App = $null; AppCpu = 0 }, @{ Minute = 41.8; LowFps = 64; App = 'chrome'; AppCpu = 9 })
+          @{ GameId = $id; SessionStart = '2026-01-01T20:00:00+00:00'; Minutes = 48; Fps = $fps; Dips = $dips } | ConvertTo-Json -Depth 5 | Set-Content "$data\dips\$($id -replace '-').json"
+          New-Item -ItemType Directory -Force "$data\analysis" | Out-Null
+          @{ GameId = $id; Sessions = @(@{ GameId = $id; SessionStart = '2026-01-01T20:00:00+00:00'; Summary = 'Sample analysis.'; Findings = @() }) } |
+            ConvertTo-Json -Depth 5 | Set-Content "$data\analysis\$($id -replace '-').json"
+          $app = Start-Process publish/FitzLauncher/FitzLauncher.exe -ArgumentList '--page-pictures', "$PWD\pictures" -PassThru
+          $null = $app.Handle # keeps the exit code readable
+          $ended = $app.WaitForExit(150000)
+          if (-not $ended) { $app.Kill() }
+          New-Item -ItemType Directory -Force pictures | Out-Null
+          Copy-Item "$data\launcher.log" pictures -ErrorAction SilentlyContinue
+          Get-Content pictures/launcher.log -Tail 40 -ErrorAction SilentlyContinue
+          if (-not $ended) { throw 'The app did not finish within 150 s (a start-up error window waits for a click).' }
+          if ($app.ExitCode -ne 0) { throw "The app closed with exit code $($app.ExitCode)." }
+          if (Select-String -Path pictures/launcher.log -Pattern 'Unhandled:' -Quiet) { throw 'The app reported an error while opening its pages.' }
+          $count = (Get-ChildItem pictures/*.png).Count
+          if ($count -lt 12) { throw "Expected 12 pictures, got $count." }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: page-pictures
+          path: pictures
+          if-no-files-found: ignore
+
       - name: Zip
         shell: pwsh
         run: Compress-Archive -Path publish/FitzLauncher/* -DestinationPath FitzLauncher-win-x64.zip

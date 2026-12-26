@@ -95,6 +95,17 @@ public sealed partial class GameDetailsViewModel
     [ObservableProperty] private bool _hasAnalysis;
     [ObservableProperty] private string _analysisSummary = "";
 
+    [ObservableProperty] private SessionDips? _dips;
+    [ObservableProperty] private string _dipSummary = "";
+    public string DipEnd => Dips is { } d ? $"{d.Minutes:0} min" : "";
+    partial void OnDipsChanged(SessionDips? value) => OnPropertyChanged(nameof(DipEnd));
+
+    private void LoadDips()
+    {
+        Dips = Json.Load<SessionDips>(Path.Combine(_s.Paths.Root, "dips", $"{Game.Id:N}.json"));
+        DipSummary = Dips?.Summary() ?? "";
+    }
+
     private void LoadAnalysis()
     {
         var h = Json.Load<GameAnalysisHistory>(Path.Combine(_s.Paths.Root, "analysis", $"{Game.Id:N}.json"));
@@ -205,6 +216,7 @@ public sealed partial class GameDetailsViewModel
     {
         LoadStutters();
         LoadAnalysis();
+        LoadDips();
         RefreshSmooth();
         if (AbOptionsA.Count == 0) BuildAbOptions();
         RefreshAb();

@@ -12,7 +12,7 @@ Every push to `main` is a release: `.github/workflows/build.yml` (windows-latest
 1. `dotnet build FitzLauncher.slnx` → 0 errors (WPF compiles on Linux, it does not run).
 2. `dotnet test tests/FitzLauncher.Core.Tests` → 0 failed. CI runs the same tests in Release; a failure there means no release.
 3. `git status` is clean apart from the intended change. No `obj/`, `bin/`, keys or settings files staged.
-4. Commit as `Fitzy1590 <fitzy151290@hotmail.com>`. The first line of the commit is what users read in the generated release notes: plain English, UK spelling, say what changed for the player.
+4. Commit as `Fitzy1590 <199849801+Fitzy1590@users.noreply.github.com>` (GitHub rejects the private address). The first line of the commit is what users read in the generated release notes: plain English, UK spelling, say what changed for the player.
 5. Tick or add the item in `FEATURE_PROGRESS.md` in the same commit. Use "Not yet confirmed on device" until it has been tried on the handheld.
 
 ## Push and confirm
