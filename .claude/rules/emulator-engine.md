@@ -11,3 +11,7 @@ paths: ["**/Emulators/**/*.cs", "**/Optimization/**/*.cs"]
 - Lossless Scaling: key-level patch of its settings file, allow-listed keys, only existing elements, backup plus `lsfg-restore.json` first, restored at session end and at start-up. No hooks, no injection.
 - Unverified until a device test: registry value names, `bluestacks.conf` keys, `--cmd launchApp`, Lossless Scaling `Settings.xml` path and key names. Say so in the UI text when a step finds nothing.
 - Anti-cheat and online-only Android games are the user's call; the launcher never touches the game's own files.
+
+## Vote and placement (moved from `CLAUDE.md`)
+- **Voted 2026-11-16: option A** (direct launch, LSFG 2x, pinning, timer, shader clear, Defender shield). Timer on Windows 11 is ticked by default (voted 2026-11-16).
+- **Where it goes:** `Core/Emulators`, `Windows/Emulators`, a normal `Game` with `AndroidPackage`. Reuse the session; no new launch path.

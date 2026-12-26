@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fitz Launcher Overlay Hook Check Vote</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@600;700&display=swap">
+<style>
+:root{--bg:#0B0E14;--card:#121826;--line:#1f2937;--fg:#e6edf6;--mute:#8b98ad;--teal:#00F2FE;--ok:#10B981;--warn:#F59E0B;--ui:Inter,system-ui,sans-serif;--head:Outfit,Inter,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--ui);padding:24px max(16px,env(safe-area-inset-left))}
+main{max-width:1080px;margin:0 auto}
+h1,h2,h3{font-family:var(--head);margin:0}
+h1{font-size:clamp(24px,4vw,34px)}h2{font-size:20px;margin:32px 0 12px}
+.lead{color:var(--mute);max-width:70ch}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+label.opt{display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;cursor:pointer;min-height:44px}
+label.opt:has(input:checked){border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+label.opt input{accent-color:var(--teal);width:20px;height:20px;margin-right:8px}
+.top{display:flex;align-items:center;font-family:var(--head);font-weight:700;font-size:17px}
+.badge{margin-left:auto;font:600 11px var(--mono);letter-spacing:.06em;color:var(--ok);border:1px solid var(--ok);border-radius:4px;padding:2px 6px}
+ul{margin:0;padding-left:18px;color:var(--mute);font-size:14px}
+.hud{background:#0a0d13;border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:8px;font-family:var(--mono);font-size:12px}
+.row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+.row:last-child{border:0}.v{color:var(--teal);font-weight:700}.on{color:var(--ok)}.am{color:var(--warn)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.c{background:rgba(18,24,38,.7);border:1px solid var(--line);border-radius:6px;padding:8px;font:11px var(--mono);color:var(--mute)}
+.c b{display:block;color:var(--fg);font-size:13px}
+.nav{display:flex;gap:4px;font:11px var(--mono)}.nav span{padding:4px 8px;border:1px solid var(--line);border-radius:4px;color:var(--mute)}.nav .a{color:var(--teal);border-color:var(--teal)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600}
+.built{color:var(--ok)}.miss{color:var(--warn)}
+.note{border-left:3px solid var(--warn);background:var(--card);padding:10px 14px;color:var(--mute);font-size:14px}
+#out{font:13px var(--mono);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:20px;white-space:pre-wrap}
+</style></head><body><main>
+<h1>Fitz Launcher: Overlay hook check and ZeroHook</h1>
+<p class="lead">ZeroHook blocks overlay DLLs with file permissions and keeps them blocked. It is GPL-3.0 and clashes with RTSS and Steam Input, so Fitz does not copy or merge it. The vote is how much to build, and how far to go. Details: <code>SPEC.md</code> §20.</p>
+
+<h2>Findings</h2>
+<table><tr><th>Concern</th><th>Finding</th></tr>
+<tr><td>Licence</td><td class="miss">GPL-3.0: copying code makes Fitz GPL. Download and launch is fine.</td></tr>
+<tr><td>RTSS</td><td class="miss">Blocked by default; Fitz loads RTSSHooks64.dll itself (RtssClient.cs:113)</td></tr>
+<tr><td>Steam Input</td><td class="miss">Blocking the Steam overlay breaks non-Xbox controllers in some games</td></tr>
+<tr><td>Defender, Game DVR, timer, background apps</td><td class="built">Already owned by Fitz (one path per setting)</td></tr>
+<tr><td>Live hook list of a running game</td><td class="miss">Missing in Fitz; ZeroHook has it</td></tr></table>
+<p class="note">Unverified until a device test: the overlay DLL name table, the exact ZeroHook exclusion IDs, and the download path to reuse for GitHub Releases.</p>
+
+<h2>Vote 1: scope</h2>
+<div class="grid">
+<label class="opt"><span class="top"><input type="radio" name="scope" value="A">Option A: Hybrid<span class="badge">RECOMMENDED</span></span><ul><li>Read-only hook check of the running game</li><li>Overlay report with never-block rules (RTSS, Steam Input, HidHide, ViGEm)</li><li>Optional ZeroHook companion: official Releases, launch button, warning if it blocks RTSS</li><li>No blocking code in Fitz</li></ul><div class="hud"><div class="row"><span>Overlay hooks found</span><span class="am">3</span></div><div class="row"><span>RivaTuner</span><span class="on">NEEDED BY FITZ</span></div><div class="row"><span>Steam overlay</span><span class="am">LOADED</span></div><div class="row"><span>ZeroHook</span><span class="am">NOT INSTALLED</span></div></div></label>
+<label class="opt"><span class="top"><input type="radio" name="scope" value="B">Option B: Hook check only</span><ul><li>Hook check and overlay report</li><li>No ZeroHook download or button</li></ul><div class="hud"><div class="row"><span>Overlay hooks found</span><span class="am">3</span></div><div class="row"><span>Report line</span><span class="on">READY</span></div></div></label>
+<label class="opt"><span class="top"><input type="radio" name="scope" value="C">Option C: Pre-seed ZeroHook exclusions</span><ul><li>Fitz writes RTSS, Steam and controller entries into ZeroHook's exclusions.json</li><li>Not recommended: unverified IDs, fragile, edits another app's config</li></ul><div class="hud"><div class="row"><span>exclusions.json</span><span class="am">WRITTEN BY FITZ</span></div><div class="row"><span>ID format</span><span class="am">UNVERIFIED</span></div></div></label>
+</div>
+
+<h2>Vote 2: per-session overlay deny inside Fitz</h2>
+<div class="grid">
+<label class="opt"><span class="top"><input type="radio" name="deny" value="D1">D1: Later<span class="badge">RECOMMENDED</span></span><ul><li>Decide again after the hook check is tested on a device</li></ul></label>
+<label class="opt"><span class="top"><input type="radio" name="deny" value="D2">D2: Build now</span><ul><li>Deny permission at launch, removed at exit, restore record first</li><li>Risks: anti-cheat, Steam Input, launcher updates</li></ul></label>
+<label class="opt"><span class="top"><input type="radio" name="deny" value="D3">D3: Never</span><ul><li>Detection and advice only</li></ul></label>
+</div>
+
+<h2>Vote 3: where it shows (instant switching, no new nav tab)</h2>
+<div class="grid">
+<label class="opt"><span class="top"><input type="radio" name="layout" value="L1">L1: Settings card + session report<span class="badge">RECOMMENDED</span></span>
+<div class="nav"><span>Library</span><span>Telemetry</span><span class="a">Settings</span></div>
+<div class="cards"><div class="c">Game Mode<b>+ Overlay check</b></div><div class="c">Session report<b>+ overlay line</b></div></div></label>
+<label class="opt"><span class="top"><input type="radio" name="layout" value="L2">L2: Also a row on each game page</span>
+<div class="nav"><span class="a">Library</span><span>Telemetry</span><span>Settings</span></div>
+<div class="cards"><div class="c">Game page<b>+ Overlays row</b></div><div class="c">Game Mode<b>+ Overlay check</b></div><div class="c">Session report<b>+ overlay line</b></div></div></label>
+</div>
+<div id="out">Pick one option per vote, then reply in chat with your choices (for example "A, D1, L1").</div>
+</main>
+<script>
+document.querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{
+ const g=n=>{const e=document.querySelector('input[name='+n+']:checked');return e?e.value:'?'};
+ document.getElementById('out').textContent='Your vote: '+g('scope')+', '+g('deny')+', '+g('layout')+'\nReply in chat with this to record it.';}));
+</script></body></html>

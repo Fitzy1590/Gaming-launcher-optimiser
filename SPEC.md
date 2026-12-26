@@ -1,6 +1,6 @@
 # Emulation Hub: technical specification
 
-Status: approved scope (all voted items), nothing built yet. Values marked **VERIFY** were written from memory and must be checked against the live project before code relies on them. Each has a test or a "Test sources" button in the stage that uses it (`FEATURE_PROGRESS.md` §4).
+Status: §0-§9 cover the Emulation Hub (mostly built, see `FEATURE_PROGRESS.md` §4); later sections cover one feature or audit each, newest last. Values marked **VERIFY** were written from memory and must be checked against the live project before code relies on them. Each has a test or a "Test sources" button in the stage that uses it (`FEATURE_PROGRESS.md` §4).
 
 ## 0. Scope and rules
 
@@ -580,3 +580,35 @@ Contracts to keep (rules: `.claude/rules/downloads-and-files.md`):
 - `RollingFrameStats.Snapshot` reuses its buffers under its lock; callers receive copies of the results, never the buffers.
 - The Big Picture carousel stays virtualised (pixel scrolling).
 - OptiScaler is unpacked only when its release asset's SHA-256 matches GitHub's `digest` (added 2026-12-25).
+
+## 25. Whole-app audit and next steps (requested 2026-12-26; **vote pending**)
+Card: `VOTING_CARD.html` (the overlay card is archived as `VOTING_CARD.overlay.*`). Rules: `.claude/rules/session-restore.md`. Phase 1 changes no application code. Evidence is from reading the source at `e15985f`; nothing here was run on Windows.
+
+| # | Finding | Evidence | Status |
+|---|---|---|---|
+| 1 | A failed launch leaves CPU boost and AMD driver settings changed until Fitz next starts | `GameSession.cs:540-546` undoes the resource guard, Lossless Scaling and Game Mode only; both were applied at `:503-515` | Bug, confirmed by reading |
+| 2 | An error or cancel after launch but before the monitor loop skips every undo step | The only `try` blocks in `RunAsync` are at `:533` (launch) and `:788` (loop); the wrap-up after `:1056` is not in a `finally` | Bug, confirmed by reading |
+| 3 | Closing Fitz while a game runs may leave the power limit, heat cap, undervolt and AMD settings on, and the undervolt then looks like a crash | `App.OnExit` does not undo them; `RunAsync` is not awaited; `App.xaml.cs:90` treats the left-over marker as a crash | Likely, needs a Windows run |
+| 4 | The diagnostic export holds the last 400 log lines and lists 2 of the restore records | `DiagnosticSnapshot.Export` (`TailLog(…, 400)`); `DipBlame` alone may write 200 lines a session. Session, stutter, analysis and Auto TDP files are not included | Gap |
+| 5 | FPS dip causes are only written to the log | `DipBlame` output goes to `Trace`; the game page's "Performance analysis" card does not show it | Gap |
+| 6 | 20 open checklist items wait for a device test, and no screen has been seen by Claude | `FEATURE_PROGRESS.md`; CI runs Core tests and a publish, never the app | Gap |
+| 7 | 10 icon-only buttons have a tooltip but no accessible name | Mods (2), main window (4), game page (2), Storage (2) | Gap |
+| 8 | No known-vulnerable packages; build 0 warnings, 864 Core tests pass | `dotnet list package --vulnerable`, build and test on Linux, 2026-12-26 | Fine |
+
+### 25.1 Votes
+1. **Undo safety:** A = every session change is put back on failed launch, early error and close, with the ordering decided in Core and tested [recommended]; B = failed launch only (finding 1); C = leave.
+2. **FPS dips:** A = fuller export plus a dip summary on the game page [recommended]; B = fuller export only; C = leave.
+3. **How dips look (if 2A):** A = timeline with marked dips [recommended]; B = ranked list of causes; C = one-line summary.
+4. **Windows check:** A = CI opens the app on GitHub's Windows machine and saves a picture of each page [recommended; edits `.github/workflows`, which the project settings protect, so this vote is the permission]; B = a "Check this PC" page in the app for the open device tests; C = both; D = neither.
+5. **Small fixes:** A = names for the icon buttons, and old finished sections of `FEATURE_PROGRESS.md` moved to an archive file [recommended]; B = button names only; C = leave.
+
+### 25.2 Acceptance criteria (Given-When-Then, for the recommended options)
+- Given CPU boost is off for a game, when its launch fails, then CPU boost and AMD settings are back to their earlier values before the error message shows.
+- Given a session has applied a power limit, when an error happens before the monitor loop starts, then every applied change is undone once, in reverse order.
+- Given an undervolt is active, when Fitz is closed on purpose, then the next start does not report a crash and does not lower the undervolt.
+- Given a session with more than 400 log lines, when the package is exported, then all dip lines of the last session are in it, redacted, with a size limit.
+- Given a session with dips, when the game page opens, then the card shows when they happened and which process used the CPU, or says the cause is unknown.
+- Given a pull request, when CI runs, then a start-up failure fails the job, and page pictures are attached to the run. The pictures show a machine without a handheld, RyzenAdj or a game, so they check layout and start-up only.
+
+### 25.3 Not planned
+A new project or second engine, a restyle, PresentMon, a hard heat cap (RyzenAdj crashes on the user's chip), or any claim about FPS or temperature gains before a device test.

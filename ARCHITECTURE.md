@@ -17,7 +17,7 @@ Dependency direction: App → Windows → Core. Core depends on nothing else in 
 
 ```
 MainViewModel (builds options from Game + Settings)
-  └─ GameSession.StartAsync
+  └─ GameSession.RunAsync
        ├─ restore records written first (power-restore.json, undervolt-active, game-mode state, eqapo-restore.json)
        ├─ GameModeController   priority, freezer (NtSuspendProcess), 0.5 ms timer, Windows 11 timer opt-out
        ├─ RyzenAdjClient       STAPM/fast/slow limits, Curve Optimizer (--set-coall)
@@ -26,6 +26,8 @@ MainViewModel (builds options from Game + Settings)
        ├─ EtwFpsTracker        frame times → RollingFrameStats, Telemetry page, Auto TDP
        └─ on exit / crash      every step above put back; start-up RecoverIfNeeded for each record
 ```
+
+Known gaps in the undo steps (failed launch, early error, closing Fitz mid-game): `SPEC.md` §25 and `.claude/rules/session-restore.md`.
 
 ## Owners (reuse, never a second path)
 

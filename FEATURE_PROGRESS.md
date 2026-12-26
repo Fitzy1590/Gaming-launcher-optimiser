@@ -7,7 +7,7 @@ Checkpoint across sessions. Base checks `B` apply to every item:
 
 UI is WPF only (no WinUI). The app manifest is `requireAdministrator`.
 
-## 0. Checkpoint (2026-11-11; the newest work is in §15 at the end, resume there after `/clear`)
+## 0. Checkpoint (2026-11-11; the newest work is in the last section, resume there after `/clear`)
 
 **State:** code = `425cdcf` (release v0.3.67, CI green); later commits are docs/config only, 403 Core tests pass. Working tree clean. Nothing below is confirmed on device unless it says so.
 
@@ -317,3 +317,9 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 ## 24. Third review pass (2026-12-26)
 - [x] Artwork download writes to a temp file; a write failure no longer stops a game import or leaves a partial cover cached.
 - [x] A damaged cover or mod image no longer raises a background error; two unused key constants removed.
+
+## 25. Whole-app audit (2026-12-26; spec `SPEC.md` §25; **vote pending, no application code changed**)
+- [x] Audit of session undo paths, diagnostic export, device-test backlog, accessibility names, packages.
+- [x] `CLAUDE.md` cut from 9,989 to 1,544 bytes; the feature sections moved word for word into `.claude/rules/` (new: `csharp-conventions.md`, `emulation-hub.md`, `session-restore.md`).
+- [x] Token-saving skills reviewed, one added (`.claude/skills/SOURCES.md`). `VOTING_CARD.html` written.
+- [ ] Vote on the five questions in §25.1. Phase 2 starts only after that.
