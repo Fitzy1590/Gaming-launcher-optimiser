@@ -300,7 +300,7 @@ public sealed partial class ModsViewModel : ObservableObject
             img.Freeze();
             row.Image = img;
         }
-        catch (Exception e) when (e is System.Net.Http.HttpRequestException or NotSupportedException or TaskCanceledException or IOException) { }
+        catch (Exception e) when (e is System.Net.Http.HttpRequestException or NotSupportedException or TaskCanceledException or IOException or FileFormatException or ArgumentException) { }
     }
 
     public Task InstallResultAsync(ModResultRow row) => row.Result.Source switch

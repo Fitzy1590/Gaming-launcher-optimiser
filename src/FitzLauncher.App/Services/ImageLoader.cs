@@ -33,7 +33,8 @@ public static class ImageLoader
             Cache[(path!, decodeWidth)] = bmp;
             return bmp;
         }
-        catch (Exception e) when (e is IOException or NotSupportedException or InvalidOperationException or ArgumentException)
+        // FileFormatException: a damaged image file.
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FileFormatException or NotSupportedException or InvalidOperationException or ArgumentException)
         {
             return null;
         }
