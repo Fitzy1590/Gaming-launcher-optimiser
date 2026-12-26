@@ -313,3 +313,7 @@ Read-only audit of the four requested modules. Two are already built, so the rea
 - [x] WPF performance and security-review skills, `wpf-performance.md` and `security.md` rules; updater script reads accented paths.
 - [ ] Device test: in-app update under a user name with accented letters.
 - [ ] Device test: sleep action, DualShock/DualSense detection, OptiScaler download.
+
+## 24. Third review pass (2026-12-26)
+- [x] Artwork download writes to a temp file; a write failure no longer stops a game import or leaves a partial cover cached.
+- [x] A damaged cover or mod image no longer raises a background error; two unused key constants removed.

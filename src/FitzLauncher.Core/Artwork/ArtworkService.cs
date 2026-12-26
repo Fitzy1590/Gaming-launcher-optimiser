@@ -128,11 +128,17 @@ public sealed class ArtworkService(HttpClient http, string cacheDir, string? ste
                 if (!type.StartsWith("image/", StringComparison.Ordinal)) continue;
                 var ext = type switch { "image/png" => ".png", "image/webp" => ".webp", _ => ".jpg" };
                 var path = Path.Combine(cacheDir, cacheKey + ext);
-                await using var fs = File.Create(path);
-                await res.Content.CopyToAsync(fs, ct);
+                // Temp then rename: a half-written file (disk full) would otherwise be served from the cache for good.
+                var temp = Path.Combine(cacheDir, $"{Guid.NewGuid():N}.tmp");
+                try
+                {
+                    await using (var fs = File.Create(temp)) await res.Content.CopyToAsync(fs, ct);
+                    File.Move(temp, path, overwrite: true);
+                }
+                finally { File.Delete(temp); }
                 return path;
             }
-            catch (HttpRequestException) { }
+            catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException) { }
         }
         return null;
     }
