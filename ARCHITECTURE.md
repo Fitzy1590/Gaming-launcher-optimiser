@@ -27,7 +27,7 @@ MainViewModel (builds options from Game + Settings)
        └─ on exit / crash      every step above put back; start-up RecoverIfNeeded for each record
 ```
 
-Known gaps in the undo steps (failed launch, early error, closing Fitz mid-game): `SPEC.md` §25 and `.claude/rules/session-restore.md`.
+Each step registers its undo in `Core/Sessions/SessionUndo`, which runs newest first, once, however the session ends. Rules: `.claude/rules/session-restore.md`.
 
 ## Owners (reuse, never a second path)
 

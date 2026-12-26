@@ -581,7 +581,7 @@ Contracts to keep (rules: `.claude/rules/downloads-and-files.md`):
 - The Big Picture carousel stays virtualised (pixel scrolling).
 - OptiScaler is unpacked only when its release asset's SHA-256 matches GitHub's `digest` (added 2026-12-25).
 
-## 25. Whole-app audit and next steps (requested 2026-12-26; **vote pending**)
+## 25. Whole-app audit and next steps (requested 2026-12-26; **vote recorded 2026-12-26: 1A · 2A · 3A · 4A · 5A; built**)
 Card: `VOTING_CARD.html` (the overlay card is archived as `VOTING_CARD.overlay.*`). Rules: `.claude/rules/session-restore.md`. Phase 1 changes no application code. Evidence is from reading the source at `e15985f`; nothing here was run on Windows.
 
 | # | Finding | Evidence | Status |
@@ -610,5 +610,8 @@ Card: `VOTING_CARD.html` (the overlay card is archived as `VOTING_CARD.overlay.*
 - Given a session with dips, when the game page opens, then the card shows when they happened and which process used the CPU, or says the cause is unknown.
 - Given a pull request, when CI runs, then a start-up failure fails the job, and page pictures are attached to the run. The pictures show a machine without a handheld, RyzenAdj or a game, so they check layout and start-up only.
 
-### 25.3 Not planned
+### 25.3 Built (2026-12-26)
+Findings 1, 2, 4, 5 and 7 are fixed in code. Finding 3 is fixed by waiting for the session in `App.OnExit` (20 s limit; the start-up recovery stays as the fallback). Finding 6 is reduced: GitHub now opens the app, the device tests remain. The undo order comes from `SessionUndo` (newest first), which has tests; `GameSession` itself has none, because it needs Windows. Dips are found in every session, but every process is read only while extra-detail logging is on, to keep the handheld cool.
+
+### 25.4 Not planned
 A new project or second engine, a restyle, PresentMon, a hard heat cap (RyzenAdj crashes on the user's chip), or any claim about FPS or temperature gains before a device test.

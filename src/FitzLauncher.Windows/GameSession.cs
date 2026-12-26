@@ -460,8 +460,21 @@ public sealed class GameSession(
         return (freed, skipped);
     }
 
+    /// <summary>Runs the session. Everything it changed is put back however it ends: normally, on a failed launch, an error or a cancel.</summary>
     public async Task<SessionSummary> RunAsync(bool launchAsAdmin, CancellationToken ct)
     {
+        var undo = new FitzLauncher.Core.Sessions.SessionUndo(line => Trace?.Invoke(line));
+        try { return await RunSessionAsync(undo, launchAsAdmin, ct).ConfigureAwait(false); }
+        finally
+        {
+            _tctlSet = false; // a late resume must not set it again after it is put back
+            await undo.RunAsync().ConfigureAwait(false);
+        }
+    }
+
+    private async Task<SessionSummary> RunSessionAsync(FitzLauncher.Core.Sessions.SessionUndo undo, bool launchAsAdmin, CancellationToken ct)
+    {
+        Trace?.Invoke(FitzLauncher.Core.Diagnostics.LogExtract.SessionMarker + game.Name);
         var useGameMode = settings.GameMode.Enabled && game.UseGameMode;
         var tuning = SystemAdvisor.Tune(hardware, settings.GameMode.TrimBackgroundMemory);
         var installDir = GameScanner.ResolveInstallRoot(game);
@@ -470,11 +483,13 @@ public sealed class GameSession(
         if (useGameMode)
         {
             Status?.Invoke("Game Mode: preparing…");
+            undo.Add("Game Mode", () => { foreach (var line in gameMode.Restore()) Status?.Invoke(line); });
             foreach (var line in await Task.Run(() => gameMode.ActivatePreLaunch(settings.GameMode, tuning, settings.CoreParkingOff, game.AudioProfile), ct)) Status?.Invoke(line);
         }
 
         // Resource guard: free GPU, CPU and memory before the game loads. Everything is recorded first and undone at the end.
         var applier = ResourceMemory is not null && useGameMode ? new ResourceApplier(paths, line => Trace?.Invoke(line)) : null;
+        if (applier is not null) undo.Add("background apps", () => { foreach (var line in applier.RestoreAll()) { ResourceReport.Add(line); Status?.Invoke(line); } });
         if (applier is not null && ResourceLaunchActions.Count > 0)
         {
             await Task.Run(() =>
@@ -502,15 +517,15 @@ public sealed class GameSession(
 
         // Cooling: CPU boost mode for the session (restored afterwards, or at the next start after a crash).
         var cooling = Cooling is { BoostMode: { } boost } ? new CoolingController(paths) : null;
+        if (cooling is not null) undo.Add("CPU boost", cooling.Restore);
         if (cooling is not null && cooling.ApplyBoost(Cooling!.BoostMode!.Value))
             Status?.Invoke(Cooling.BoostMode == 0 ? "Cooling: CPU boost off" : "Cooling: CPU boost set to efficient");
 
         // AMD features (Anti-Lag, Chill, RSR, AFMF…): global driver settings, applied now and restored afterwards.
-        var amdApplied = false;
         if (Amd is { Any: true } amdProfile)
         {
+            undo.Add("AMD settings", () => AmdFeatures.RestoreAfterSession(paths));
             var line = await Task.Run(() => AmdFeatures.ApplyForSession(paths, amdProfile), ct);
-            amdApplied = line?.StartsWith("AMD: ", StringComparison.Ordinal) == true;
             if (line is not null) Status?.Invoke(line);
         }
 
@@ -521,6 +536,7 @@ public sealed class GameSession(
         // BlueStacks games: optional shader cache clear, and Lossless Scaling set to 2x (both put back after the session).
         var lsfgPlan = game.IsAndroid && game.Lsfg2x ? Lsfg.Plan(game.FpsTarget ?? 60) : null;
         var lsfg = lsfgPlan is not null ? new LsfgApplier(paths) : null;
+        if (lsfg is not null) undo.Add("Lossless Scaling", lsfg.Restore);
         if (game.IsAndroid && game.ClearShadersOnLaunch)
         {
             var (freed, _) = await Task.Run(() => ClearShaderCaches(), ct).ConfigureAwait(false);
@@ -529,21 +545,10 @@ public sealed class GameSession(
         if (lsfg is not null && lsfgPlan is not null && await Task.Run(() => lsfg.Apply(lsfgPlan), ct).ConfigureAwait(false) is { } lsfgLine) Status?.Invoke(lsfgLine);
 
         var start = DateTimeOffset.Now;
-        int pid;
-        try
-        {
-            var args = game.IsAndroid
-                ? BlueStacks.LaunchArguments(game.BlueStacksInstance ?? "Pie64", game.AndroidPackage!)
-                : $"{game.Arguments} {game.OptimizerArguments} {ExtraArguments}".Trim();
-            pid = GameLauncher.Start(game.ExePath, args, launchAsAdmin);
-        }
-        catch
-        {
-            foreach (var line in applier?.RestoreAll() ?? []) Status?.Invoke(line);
-            lsfg?.Restore();
-            if (useGameMode) foreach (var line in gameMode.Restore()) Status?.Invoke(line);
-            throw;
-        }
+        var args = game.IsAndroid
+            ? BlueStacks.LaunchArguments(game.BlueStacksInstance ?? "Pie64", game.AndroidPackage!)
+            : $"{game.Arguments} {game.OptimizerArguments} {ExtraArguments}".Trim();
+        var pid = GameLauncher.Start(game.ExePath, args, launchAsAdmin);
         Status?.Invoke($"Started {game.Name}");
         Launched?.Invoke();
 
@@ -555,6 +560,12 @@ public sealed class GameSession(
         _freezer = new GameFreezer(paths);
         using var power = new PowerEvents();
         power.Changed += OnPowerEvent;
+        undo.Add("sleep handling", () =>
+        {
+            power.Changed -= OnPowerEvent;
+            if (_sleep.IsPaused) { _freezer.Unfreeze(); _sleep.CompleteResume(DateTimeOffset.Now); }
+            if (settings.IdleSleepInGame) PowerRequestOverride.Clear(paths);
+        });
         var overridden = settings.IdleSleepInGame
             && PowerRequestOverride.Set(paths, new[] { Path.GetFileName(game.ExePath), renderExe });
         if (settings.IdleSleepInGame && !overridden) Status?.Invoke("Couldn't stop the game holding the screen on (needs the launcher to run as admin).");
@@ -570,7 +581,18 @@ public sealed class GameSession(
         // Make RTSS pick up profile edits made before launch (frame limit, limiter mode).
         rtss?.ReloadProfile(renderExe);
         // On a screen slower than the target (e.g. a 60 Hz TV), cap just under its refresh for this session.
-        var capChanged = rtss is not null && EffectiveCap is { } ec && ec != game.FpsTarget && rtss.SetFramerateLimit(renderExe, ec);
+        var capChanged = false;
+        var idleCapUsed = false;
+        undo.Add("FPS cap", () =>
+        {
+            ThermalGovernor? endGuard;
+            lock (_capLock) { endGuard = _guard; _rtss = null; }
+            if (endGuard is not { IsThrottling: true } && !capChanged && _quickCap is null && !idleCapUsed) return;
+            // Put back what should stay: an in-game choice, the optimised cap, or no cap if none was set.
+            var hadCap = game.AppliedChanges.Any(c => c.Action is RtssFrameLimitAction);
+            rtss?.SetFramerateLimit(renderExe, _quickCap ?? (hadCap && game.FpsTarget is { } original ? original : capBefore ?? 0));
+        });
+        capChanged = rtss is not null && EffectiveCap is { } ec && ec != game.FpsTarget && rtss.SetFramerateLimit(renderExe, ec);
         if (capChanged) Status?.Invoke(EffectiveCap == 0 ? "No FPS cap on this screen" : $"Cap {EffectiveCap} FPS on this screen ({Display?.MaxRefreshHz} Hz)");
         // Frame generation doubles what the screen shows, so RTSS holds the real frames at the base rate.
         if (lsfgPlan is not null && rtss is not null && rtss.SetFramerateLimit(renderExe, lsfgPlan.BaseFps))
@@ -594,14 +616,15 @@ public sealed class GameSession(
         if (RyzenAdj is not null && PowerWatts is { } watts)
         {
             var original = RyzenAdj.SaveOriginal();
+            undo.Add("the power limit", RyzenAdj.Restore);
             powerSet = RyzenAdj.Apply(watts, PowerMaxWatts);
             if (!powerSet) Trace?.Invoke($"RyzenAdj could not set {watts} W: {RyzenAdj.LastError}");
             Status?.Invoke(powerSet ? $"Power limit {watts} W" + (original is not null ? $" (was {original.StapmW:0} W)" : "") : "Couldn't set the power limit (RyzenAdj failed)");
         }
-        var tctlSet = false;
         if (RyzenAdj is not null && settings.TctlCapEnabled)
         {
-            tctlSet = _tctlSet = RyzenAdj.ApplyTctlCap(settings.TctlCapC);
+            undo.Add("the heat cap", () => { _tctlSet = false; RyzenAdj.RestoreTctl(); });
+            var tctlSet = _tctlSet = RyzenAdj.ApplyTctlCap(settings.TctlCapC);
             var heatCap = TctlCap.Clamp(settings.TctlCapC);
             Status?.Invoke(!tctlSet ? "Couldn't set the heat cap: " + RyzenAdj.LastError
                 : RyzenAdj.TctlReadback is { } seen
@@ -647,17 +670,22 @@ public sealed class GameSession(
             UndervoltApplied = RyzenAdj.ApplyUndervolt(uvOffset, game.Id);
             Status?.Invoke(UndervoltApplied ? $"Undervolt {uvOffset} (Curve Optimizer)" : "Couldn't apply the undervolt; this APU or BIOS may not allow it" + (RyzenAdj.LastError is { Length: > 0 } uvError ? $". RyzenAdj said: {uvError}" : ""));
             if (!UndervoltApplied) RyzenAdj.ClearCrashMarker();
+            else undo.Add("the undervolt", RyzenAdj.ClearUndervolt); // the crash marker stays only if this never runs (freeze, power loss)
         }
         if (settings.ThermalGuard.Enabled && game.ThermalGuard && rtss is null && game.FpsTarget is not null)
             Status?.Invoke("Thermal guard needs RTSS to change the cap live; only alerts are active.");
         var overlayLayout = game.Overlay ?? settings.EffectiveOverlay;
         var overlay = overlayLayout.Enabled && rtss is not null;
         RestoreOsdLeftOff(rtss);
+        undo.Add("the on-screen display", () =>
+        {
+            if (overlay) RtssClient.ClearOsd();
+            if (_osdTurnedOff && rtss is not null) { rtss.SetOsdEnabled(renderExe, true); _osdTurnedOff = false; } // never leave RTSS's OSD off
+            ClearOsdMarker();
+        });
         if (StartOverlayHidden && rtss is not null) ToggleOverlayHidden();
 
         // ---------------------------------------------------------------- closed-loop telemetry (SPEC §12)
-        ClosedLoopSession? telemetry = null;
-        ResourceApplier? telemetryResources = null;
         if (ClosedLoop != ClosedLoopMode.Off && settings.TrackFps)
         {
             var (antiCheat, hasPowerProfile) = await Task.Run(() => (GameModLayout.Detect(installDir, game.ExePath).HasAntiCheat, PowerPlans.GetActive().guid is not null), ct).ConfigureAwait(false);
@@ -665,7 +693,7 @@ public sealed class GameSession(
             var vramCounters = new GpuProcessCounters();
             var diskCounters = new DiskActivity();
             sampler2.Sample(); // the first reading has no CPU figures; take it now so the next one does
-            telemetryResources = applier ?? new ResourceApplier(paths, line => Trace?.Invoke(line));
+            var telemetryResources = applier ?? new ResourceApplier(paths, line => Trace?.Invoke(line));
             var hooks = new ClosedLoopHooks
             {
                 GamePids = () => _gamePids,
@@ -695,10 +723,16 @@ public sealed class GameSession(
                 Toast = a => Alert?.Invoke(a),
                 Log = line => Trace?.Invoke(line),
             };
-            telemetry = new ClosedLoopSession(ClosedLoop, hooks, new ClosedLoopApplier(paths, hooks, telemetryResources, cpuTopology, settings.GameMode.NeverCloseProcesses), () => fps.Error);
+            var telemetry = new ClosedLoopSession(ClosedLoop, hooks, new ClosedLoopApplier(paths, hooks, telemetryResources, cpuTopology, settings.GameMode.NeverCloseProcesses), () => fps.Error);
             telemetry.Updated += snap => ClosedLoopUpdated?.Invoke(snap);
             fps.SetFrameListener(telemetry.OnFrame);
             _telemetry = telemetry;
+            undo.Add("the telemetry tuner", async () =>
+            {
+                _telemetry = null;
+                await telemetry.EndAsync().ConfigureAwait(false);
+                if (applier is null) foreach (var line in telemetryResources.RestoreAll()) Status?.Invoke(line);
+            });
             telemetry.Start(ct);
             Status?.Invoke(ClosedLoop == ClosedLoopMode.WatchOnly ? "Telemetry tuner: watching only, nothing will be changed." : "Telemetry tuner: on.");
         }
@@ -770,16 +804,17 @@ public sealed class GameSession(
         var sampler = resGuard is not null ? new ProcessResourceSampler() : null;
         foreach (var a in ResourceLaunchApplied.Where(a => a.Action == FreeAction.Restrain)) resGuard?.MarkRestrained(a.App.Name);
         (string? Name, double Cpu) guardTop = (null, 0);
-        var dipBlame = settings.DiagnosticLogging ? new FitzLauncher.Core.Fps.DipBlame() : null;
-        var cpuTimes = dipBlame is not null ? new CpuTimeReader() : null;
+        var dipBlame = new FitzLauncher.Core.Fps.DipBlame();
+        var dips = new List<FitzLauncher.Core.Fps.FpsDip>();
+        var cpuTimes = settings.DiagnosticLogging ? new CpuTimeReader() : null; // reads every process, so only when asked for
         var guardStutters = 0;
         double? guardTemp = null;
         var guardCalm = false;
         var lastGuardAt = double.NegativeInfinity;
         var limiter = settings.BackgroundLimiter && resGuard is null ? new BackgroundLimiter { NeverTouch = settings.GameMode.NeverCloseProcesses } : null;
+        if (limiter is not null) undo.Add("background app priorities", limiter.RestoreAll);
         if (limiter is not null) limiter.Throttled += msg => Status?.Invoke(msg);
         var idleGov = settings.AdaptiveCap && rtss is not null ? new IdleCapGovernor(settings.AdaptiveIdleSeconds, settings.AdaptiveIdleCap) : null;
-        var idleCapUsed = false;
         DateTime? lastLoopAt = null;
         var lastAsleep = _sleep.Asleep;
         var sensorsFrozenNoted = false;
@@ -883,10 +918,15 @@ public sealed class GameSession(
                     if (r.GpuLoad is { } gl) { gpuLoadSum += gl; gpuLoadSamples++; }
                     Push(cpuHistory, new ThermalSample(r.CpuTempC, r.CpuLoad, null));
                     Push(gpuHistory, new ThermalSample(r.GpuTempC, r.GpuLoad, r.GpuPowerW));
-                    if (dipBlame is not null && cpuTimes is not null)
+                    if (settings.TrackFps)
                     {
                         var (_, avg, low) = fps.PrimaryRecorder?.RecentStats(2) ?? (0, 0, 0);
-                        if (dipBlame.Update(DateTimeOffset.UtcNow, low, avg, r.CpuLoad, cpuTimes.Read(), tracker.Pids, Environment.ProcessorCount) is { } dip) Trace?.Invoke(dip);
+                        var busiest = limiter?.LastTop ?? guardTop;
+                        if (dipBlame.Update(DateTimeOffset.UtcNow, low, avg, r.CpuLoad, cpuTimes?.Read(), tracker.Pids, Environment.ProcessorCount, busiest.Name, busiest.Cpu) is { } dip)
+                        {
+                            dips.Add(dip);
+                            Trace?.Invoke(dip.Line);
+                        }
                     }
                     // 95% GPU ceiling: frame generation needs headroom, so the real frame cap steps down when the GPU is maxed out.
                     if (lsfgGuard is not null && rtss is not null && _guard?.IsThrottling != true && lsfgGuard.Update(r.GpuLoad) is { } lsfgCap && rtss.SetFramerateLimit(renderExe, lsfgCap))
@@ -1054,46 +1094,14 @@ public sealed class GameSession(
         catch (OperationCanceledException) { /* launcher closing */ }
 
         // ---------------------------------------------------------------- wrap up
-        power.Changed -= OnPowerEvent;
         _tctlSet = false; // a late resume must not set it again after it is put back
-        if (_sleep.IsPaused) { _freezer.Unfreeze(); _sleep.CompleteResume(DateTimeOffset.Now); }
-        if (settings.IdleSleepInGame) PowerRequestOverride.Clear(paths);
         var end = DateTimeOffset.Now;
         CheckBenchmark(null, force: true);
         fps.Stop();
         _fps = null;
-        if (overlay) RtssClient.ClearOsd();
-        if (_osdTurnedOff && rtss is not null) { rtss.SetOsdEnabled(renderExe, true); _osdTurnedOff = false; } // never leave RTSS's OSD off
-        ClearOsdMarker();
-        if (telemetry is not null)
-        {
-            // Before the RTSS handle is dropped below: putting back a frame cap needs it.
-            _telemetry = null;
-            await telemetry.EndAsync().ConfigureAwait(false);
-            if (applier is null && telemetryResources is not null) foreach (var line in telemetryResources.RestoreAll()) Status?.Invoke(line);
-        }
-        ThermalGovernor? endGuard;
-        lock (_capLock) { endGuard = _guard; _rtss = null; }
-        limiter?.RestoreAll();
-        if (applier is not null) foreach (var line in applier.RestoreAll()) { ResourceReport.Add(line); Status?.Invoke(line); }
-        if (endGuard is { IsThrottling: true } || capChanged || _quickCap is not null || idleCapUsed)
-        {
-            // Put back what should stay: an in-game choice, the optimised cap, or no cap if none was set.
-            var hadCap = game.AppliedChanges.Any(c => c.Action is RtssFrameLimitAction);
-            rtss!.SetFramerateLimit(renderExe, _quickCap ?? (hadCap && game.FpsTarget is { } original ? original : capBefore ?? 0));
-        }
-        lsfg?.Restore();
         FinishAutoTdp();
-        if (powerSet) RyzenAdj!.Restore();
-        if (tctlSet) RyzenAdj!.RestoreTctl();
-        cooling?.Restore();
-        if (amdApplied) await Task.Run(() => AmdFeatures.RestoreAfterSession(paths));
-        // Clear the undervolt; the crash marker stays only if we never get here (freeze / power loss).
-        if (UndervoltApplied) RyzenAdj!.ClearUndervolt();
-        if (useGameMode)
-        {
-            foreach (var line in gameMode.Restore()) Status?.Invoke(line);
-        }
+        // The game has ended: put everything back before the reports are written.
+        await undo.RunAsync().ConfigureAwait(false);
 
         var finalRecorder = fps.PrimaryRecorder ?? new FrameTimeRecorder();
         var summary = finalRecorder.Summarise(game, start, end, Cap);
@@ -1133,6 +1141,12 @@ public sealed class GameSession(
                 Json.Save(file, history);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
+        }
+
+        if (summary.HasFpsData)
+        {
+            try { Json.Save(Path.Combine(paths.Root, "dips", $"{game.Id:N}.json"), FitzLauncher.Core.Fps.SessionDips.Build(game.Id, start.ToUniversalTime(), end.ToUniversalTime(), _samples, dips)); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
 
         // Crash check: abnormal exit code, or Windows logged an "Application Error" for the game exe.
