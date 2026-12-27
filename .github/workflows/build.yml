@@ -62,7 +62,7 @@ jobs:
           $count = (Get-ChildItem pictures/*.png).Count
           if ($count -lt 12) { throw "Expected 12 pictures, got $count." }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: page-pictures
@@ -73,7 +73,7 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path publish/FitzLauncher/* -DestinationPath FitzLauncher-win-x64.zip
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: FitzLauncher-win-x64
           path: FitzLauncher-win-x64.zip
