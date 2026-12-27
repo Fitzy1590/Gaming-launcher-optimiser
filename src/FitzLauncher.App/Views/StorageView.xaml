@@ -78,11 +78,11 @@
                                     Command="{Binding DataContext.MoveCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
                             <Button Content="Verify" Style="{StaticResource ChipButton}" Margin="0,0,8,0" ToolTip="Check files against the repack's checksums or a saved baseline"
                                     Command="{Binding DataContext.VerifyCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
-                            <Button Style="{StaticResource GhostButton}" ToolTip="Open folder"
+                            <Button Style="{StaticResource GhostButton}" ToolTip="Open folder" AutomationProperties.Name="Open folder"
                                     Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}">
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" FontSize="14" />
                             </Button>
-                            <Button Style="{StaticResource GhostButton}" ToolTip="Uninstall (saves are backed up first; folder goes to the Recycle Bin)"
+                            <Button Style="{StaticResource GhostButton}" ToolTip="Uninstall (saves are backed up first; folder goes to the Recycle Bin)" AutomationProperties.Name="Uninstall"
                                     Command="{Binding DataContext.UninstallCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}">
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" FontSize="14" />
                             </Button>

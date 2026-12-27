@@ -11,3 +11,6 @@ paths: ["**/Core/Diagnostics/**/*.cs", "**/Core/Telemetry/**/*.cs", "**/App/View
 5. **Auto-fix vs advice.** Auto only what is already reversible and has a restore record (priority, affinity, power profile, memory trim, Curve Optimizer step through `UndervoltLadder`). Everything else is advice on the playbook card with a button the user presses.
 6. **Playbook card** states: Auto-resolved, Needs you, Not available (input missing). Each button names what it changes and how it is undone. A button that needs a reboot says so.
 7. **Tests first** in `tests/FitzLauncher.Core.Tests`: state transitions, hold and cooldown, missing-input behaviour, anti-cheat skip.
+
+## Vote and placement (moved from `CLAUDE.md`)
+- **Voted 2026-12-20: A · VBS opt-in · existing theme (built).** Extend `ClosedLoopTuner`, `AutoTdp`, `AmdFeatures`; no second engine. UMA VRAM write, SMT off and shader pre-warm are unverified: read-only until a source names the key.

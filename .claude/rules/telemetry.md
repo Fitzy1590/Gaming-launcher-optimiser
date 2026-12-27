@@ -20,3 +20,9 @@ Decision logic is pure in `Core/Telemetry` with a test. Windows code gathers inp
 - ETW only. No hooks, no injection, no reading game memory. Skip priority, affinity and memory actions for anti-cheat games.
 - Background threads catch specific exception types with `when` filters and never throw out. `Update` is called under a lock from one sampler thread; applying runs on `Task.Run` with a `CancellationToken` and `ConfigureAwait(false)`.
 - Event IDs and provider GUIDs in SPEC §12.1 are unverified. Mark anything you rely on as verified only after checking it against PresentMon's source or a live trace.
+
+## Vote and placement (moved from `CLAUDE.md`)
+- **Voted:** closed-loop tuner (A), frame source extends `EtwFpsTracker` (1), separate Telemetry page in the nav (Y). Off by default; Off / Watch only / On.
+- **Where it goes:** pure logic in `Core/Telemetry` (rolling stats, `ClosedLoopTuner`), ETW and appliers in `Windows/Telemetry` and `Windows/Optimization`, page in `App/Views/Telemetry`. Reuse existing planners, governors and appliers; no second path to the same setting.
+- **Telemetry page navigation is instant:** `Visibility`/`ContentControl` swap, no `Frame`, Storyboard or transitions.
+- **ETW only:** no hooks, no injection. Event IDs and GUIDs in the spec are unverified until a stage marks them verified.

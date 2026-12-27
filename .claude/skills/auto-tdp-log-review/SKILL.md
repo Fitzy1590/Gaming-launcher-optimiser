@@ -38,7 +38,7 @@ The governor is pure logic in `src/FitzLauncher.Core/Optimization/AutoTdp.cs` (`
 4. Quote the rows (seconds, limit, fps, temp, note) that show the problem before proposing anything.
 5. Name the one rule responsible in `AutoTdp.cs`. Change the smallest thing: a threshold, a spacing, a condition. Keep constants named.
 6. Write the test first in `AutoTdpTests.cs`, replaying the logged sequence as samples (synthetic numbers taken from the rows). It must fail before the change and pass after. Run `--filter AutoTdpTests|ThermalGuardFutilityTests`.
-7. Check the change does not undo an earlier fix: read the long Auto TDP entry in `FEATURE_PROGRESS.md` §2 and make sure each behaviour listed there still has a passing test.
+7. Check the change does not undo an earlier fix: read the long Auto TDP entry in `FEATURE_PROGRESS.archive.md` §2 and make sure each behaviour listed there still has a passing test.
 8. Extend that entry with one sentence on the new behaviour and the evidence ("from a real session log"). Keep "Not yet confirmed on device".
 
 ## Rules

@@ -20,6 +20,7 @@ public sealed partial class MainViewModel : ObservableObject
 {
     private readonly AppServices _s;
     private CancellationTokenSource? _sessionCts;
+    private Task? _sessionTask;
     private GameSession? _session;
 
     public ObservableCollection<GameViewModel> Games { get; } = [];
@@ -666,7 +667,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         try
         {
-            var summary = await Task.Run(() => session.RunAsync(_s.Settings.LaunchGamesAsAdmin, _sessionCts.Token));
+            var run = Task.Run(() => session.RunAsync(_s.Settings.LaunchGamesAsAdmin, _sessionCts.Token));
+            _sessionTask = run;
+            var summary = await run;
             game.LastPlayed = summary.Start;
             game.TotalPlayTime += summary.Duration;
             if (summary.HasFpsData || game.LastSession is null) game.LastSession = summary;
@@ -1129,6 +1132,17 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public void StopSession() => _sessionCts?.Cancel();
+
+    /// <summary>The launcher is closing: end the session and wait until everything it changed is put back (RyzenAdj runs can each take seconds).</summary>
+    public void EndSessionForExit()
+    {
+        StopSession();
+        try
+        {
+            if (_sessionTask?.Wait(TimeSpan.FromSeconds(20)) == false) _s.Log.Write("Closing before the session was fully put back; the next start finishes it.");
+        }
+        catch (AggregateException e) { _s.Log.Write("Session ended with an error while closing: " + e.GetBaseException().Message); }
+    }
 
     private static void Ui(Action a) => Application.Current?.Dispatcher.BeginInvoke(a);
 

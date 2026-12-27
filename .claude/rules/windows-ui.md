@@ -53,3 +53,8 @@ Everything must be usable with keyboard and controller alone; `GamepadNavigator`
 - Page switching stays `Visibility`-based or a `ContentControl` swap. Never add a `Frame` with transitions.
 - Focus ring on the selected row and every inspector control: accent border, 3:1 contrast, no size change.
 - Pad: D-pad up/down moves the list, right moves into the inspector, left/B returns to the list.
+
+## App-wide limits (moved from `CLAUDE.md`)
+- **Navigation is instant:** no transitions, storyboards or scale-on-focus animations. Pages switch via `Visibility`/`ContentControl`, never an animated `Frame`. App is WPF, so WinUI rules apply as their WPF equivalents.
+- **Library layout** is the split view voted in `SPEC.md` §11; the `reviewer` subagent (`.claude/agents/reviewer.md`, read-only) audits UI diffs against it.
+- Don't restyle the app wholesale. Visual rules are in `.claude/rules/windows-ui.md`.

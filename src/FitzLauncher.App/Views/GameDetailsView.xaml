@@ -214,7 +214,7 @@
                     </StackPanel>
                 </DockPanel>
                 <DockPanel Margin="0,8,0,0">
-                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Command="{Binding RefreshAchievementsCommand}" ToolTip="Read achievements again">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Command="{Binding RefreshAchievementsCommand}" ToolTip="Read achievements again" AutomationProperties.Name="Read achievements again">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" FontSize="12" />
                     </Button>
                     <TextBlock Text="{Binding AchievementsText}" Style="{StaticResource Wrap}" FontSize="12" VerticalAlignment="Center" />
@@ -525,6 +525,16 @@
                                    Visibility="{Binding HasAnalysis, Converter={StaticResource NotVis}}" />
                         <StackPanel Visibility="{Binding HasAnalysis, Converter={StaticResource Vis}}">
                             <TextBlock Text="{Binding AnalysisSummary}" Style="{StaticResource Wrap}" Foreground="{StaticResource Text}" />
+                            <StackPanel Margin="0,12,0,4" Visibility="{Binding Dips, Converter={StaticResource HasValue}}">
+                                <TextBlock Text="FPS dips" FontWeight="SemiBold" Foreground="{StaticResource Text}" />
+                                <controls:DipTimeline Height="96" Margin="0,8,0,0" Session="{Binding Dips}" Line="{StaticResource Accent}" Mark="{StaticResource Warn}"
+                                                      AutomationProperties.Name="{Binding DipSummary}" />
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding DipEnd}" Style="{StaticResource MutedText}" />
+                                    <TextBlock Text="Start" Style="{StaticResource MutedText}" />
+                                </DockPanel>
+                                <TextBlock Text="{Binding DipSummary}" Style="{StaticResource Wrap}" Margin="0,4,0,0" />
+                            </StackPanel>
                             <ItemsControl ItemsSource="{Binding AnalysisFindings}" Margin="0,8,0,0">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -645,7 +655,7 @@
                 <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Warn}" Visibility="{Binding HasGuide, Converter={StaticResource Vis}}">
                     <StackPanel>
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Command="{Binding CloseGuideCommand}" ToolTip="Close"><TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="12" /></Button>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Command="{Binding CloseGuideCommand}" ToolTip="Close" AutomationProperties.Name="Close guide"><TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="12" /></Button>
                             <TextBlock Text="{Binding GuideTitle}" FontWeight="SemiBold" Foreground="{StaticResource Text}" VerticalAlignment="Center" />
                         </DockPanel>
                         <TextBlock Text="{Binding GuideReason}" Style="{StaticResource Wrap}" Foreground="{StaticResource Warn}" Margin="0,4,0,8" />

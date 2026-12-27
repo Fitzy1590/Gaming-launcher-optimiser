@@ -26,13 +26,14 @@ public static partial class DiagnosticSnapshot
                 TimerLine(),
                 $"Fitz process affinity mask: 0x{(long)System.Diagnostics.Process.GetCurrentProcess().ProcessorAffinity:X}",
             }),
-            ("restore", new[]
-            {
-                $"gamemode-restore.json present: {File.Exists(paths.GameModeState)}",
-                $"eqapo-restore.json present: {File.Exists(paths.EqualizerApoState)}",
-            }),
+            ("restore", RestoreRecords(paths.Root)),
             ("events", RecentStallEvents(72)),
-            ("log", TailLog(paths.LogFile, 400)),
+            ("sessions", Tail(paths.Sessions, 5)),
+            ("stutters", Newest(paths.Root, "stutters", "*.json")),
+            ("analysis", Newest(paths.Root, "analysis", "*.json")),
+            ("dips", Newest(paths.Root, "dips", "*.json")),
+            ("auto-tdp", Newest(paths.Root, "auto-tdp", "*.csv")),
+            ("log", LogExtract.LastSession([.. Tail(paths.LogFile + ".old", int.MaxValue), .. Tail(paths.LogFile, int.MaxValue)])),
         };
         var text = DiagnosticPackage.Build(DateTimeOffset.Now, sections);
         var dir = Path.Combine(paths.Root, "diagnostics");
@@ -78,9 +79,34 @@ public static partial class DiagnosticSnapshot
             ? $"Timer resolution now: {cur / 10000.0:0.000} ms (finest allowed {max / 10000.0:0.000} ms, coarsest {min / 10000.0:0.000} ms)"
             : "Timer resolution: unavailable";
 
-    private static IEnumerable<string> TailLog(string path, int lines)
+    private const int MaxFileLines = 6000; // an Auto TDP file has a row every second or two
+
+    /// <summary>Anything a session changed and has not put back yet, by the record it left.</summary>
+    private static IEnumerable<string> RestoreRecords(string root)
     {
-        try { return File.Exists(path) ? File.ReadLines(path).TakeLast(lines).ToList() : ["(no launcher.log yet)"]; }
-        catch (IOException e) { return ["(log unreadable: " + e.Message + ")"]; }
+        try
+        {
+            var names = Directory.EnumerateFiles(root, "*-restore.json").Concat(Directory.EnumerateFiles(root, "*-active"))
+                .Concat(Directory.EnumerateFiles(root, "*-unsupported")).Select(f => Path.GetFileName(f)!).Order().ToList();
+            return names.Count > 0 ? names.Select(n => n + " present") : ["(none: nothing is waiting to be put back)"];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return ["(unreadable: " + e.Message + ")"]; }
+    }
+
+    private static IEnumerable<string> Newest(string root, string folder, string pattern)
+    {
+        try
+        {
+            var dir = new DirectoryInfo(Path.Combine(root, folder));
+            if (!dir.Exists || dir.EnumerateFiles(pattern).MaxBy(f => f.LastWriteTimeUtc) is not { } file) return ["(none yet)"];
+            return [$"{file.Name}, written {file.LastWriteTime:yyyy-MM-dd HH:mm:ss}", .. Tail(file.FullName, MaxFileLines)];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return ["(unreadable: " + e.Message + ")"]; }
+    }
+
+    private static List<string> Tail(string path, int lines)
+    {
+        try { return File.Exists(path) ? File.ReadLines(path).TakeLast(lines).ToList() : []; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return [$"({Path.GetFileName(path)} unreadable: {e.Message})"]; }
     }
 }

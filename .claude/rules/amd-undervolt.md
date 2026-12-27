@@ -15,3 +15,6 @@ Status key: **[V]** seen in this repository's code · **[U]** unverified, needs 
 7. **Power limits.** Reuse `PowerTuner`/`AutoTdp` and `Settings.PowerMinWatts/PowerMaxWatts` **[V]**. No second clamp in Windows code.
 8. **Not here.** No PresentMon (ETW only, SPEC §13), no stress-test binary bundled or downloaded, no writes to BIOS or SMU tables beyond RyzenAdj's documented flags, nothing inside the game process.
 9. **Tests first** in `tests/FitzLauncher.Core.Tests` (`UndervoltProfileTests`): clamp, recommended order, apply-recommended, save-as-baseline, per-game crash back-off.
+
+## Vote and placement (moved from `CLAUDE.md`)
+- **Voted 2026-12-09: A** (per-game values; built). Curve Optimizer goes through `RyzenAdjClient` (CLI) and `UndervoltLadder`; clamp -30..0 in Core; crash marker first. No `ryzenadj.dll`, no PresentMon.

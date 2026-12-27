@@ -11,6 +11,7 @@ public partial class App : Application
     private static Mutex? _single;
     private static bool _ownsMutex;
     private AppServices? _services;
+    private MainViewModel? _vm;
     private readonly CancellationTokenSource _nxmStop = new();
 
     protected override void OnStartup(StartupEventArgs e)
@@ -102,7 +103,7 @@ public partial class App : Application
             }
         }
 
-        var vm = new MainViewModel(_services) { SafeMode = CrashReporter.SafeMode };
+        var vm = _vm = new MainViewModel(_services) { SafeMode = CrashReporter.SafeMode };
         if (undervoltNote is not null) vm.ShowToast("The last game didn't close normally. " + undervoltNote);
         if (previousCrash is { } pc) Dispatcher.BeginInvoke(() => CrashReporter.Show(pc.error, pc.report, fatal: false), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
@@ -116,6 +117,7 @@ public partial class App : Application
             window.Activate();
         });
         window.Show();
+        if (PagePictures.FolderFrom(e.Args) is { } pictures) _ = PagePictures.SaveAllAsync(window, vm, pictures, _services.Log.Write);
         // Started by the "start with Windows" task: stay out of the way.
         if (e.Args.Contains("--minimized", StringComparer.OrdinalIgnoreCase)) window.WindowState = WindowState.Minimized;
 
@@ -166,6 +168,7 @@ public partial class App : Application
         _nxmStop.Cancel();
         if (_services is not null)
         {
+            _vm?.EndSessionForExit();
             // Never leave a game frozen or the sleep overrides in place when the launcher closes.
             FitzLauncher.Windows.GameFreezer.RecoverIfNeeded(_services.Paths);
             FitzLauncher.Windows.PowerRequestOverride.Clear(_services.Paths);

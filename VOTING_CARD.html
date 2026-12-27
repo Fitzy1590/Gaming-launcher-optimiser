@@ -1,73 +1,46 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fitz Launcher Overlay Hook Check Vote</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@600;700&display=swap">
+<title>Fitz Launcher next steps vote</title>
+<meta name="claude:search" content="Voting card for a Windows game launcher. Five questions on undoing settings, FPS dips, how dips are shown, checking the app on Windows, and small fixes, each with a recommended option already chosen. Picking options builds a short vote line to copy. Dark theme with teal highlights and small mock-ups of the dip view.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@600&display=swap">
 <style>
-:root{--bg:#0B0E14;--card:#121826;--line:#1f2937;--fg:#e6edf6;--mute:#8b98ad;--teal:#00F2FE;--ok:#10B981;--warn:#F59E0B;--ui:Inter,system-ui,sans-serif;--head:Outfit,Inter,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--ui);padding:24px max(16px,env(safe-area-inset-left))}
-main{max-width:1080px;margin:0 auto}
-h1,h2,h3{font-family:var(--head);margin:0}
-h1{font-size:clamp(24px,4vw,34px)}h2{font-size:20px;margin:32px 0 12px}
-.lead{color:var(--mute);max-width:70ch}
-.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
-label.opt{display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;cursor:pointer;min-height:44px}
-label.opt:has(input:checked){border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
-label.opt input{accent-color:var(--teal);width:20px;height:20px;margin-right:8px}
-.top{display:flex;align-items:center;font-family:var(--head);font-weight:700;font-size:17px}
-.badge{margin-left:auto;font:600 11px var(--mono);letter-spacing:.06em;color:var(--ok);border:1px solid var(--ok);border-radius:4px;padding:2px 6px}
-ul{margin:0;padding-left:18px;color:var(--mute);font-size:14px}
-.hud{background:#0a0d13;border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:8px;font-family:var(--mono);font-size:12px}
-.row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
-.row:last-child{border:0}.v{color:var(--teal);font-weight:700}.on{color:var(--ok)}.am{color:var(--warn)}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
-.c{background:rgba(18,24,38,.7);border:1px solid var(--line);border-radius:6px;padding:8px;font:11px var(--mono);color:var(--mute)}
-.c b{display:block;color:var(--fg);font-size:13px}
-.nav{display:flex;gap:4px;font:11px var(--mono)}.nav span{padding:4px 8px;border:1px solid var(--line);border-radius:4px;color:var(--mute)}.nav .a{color:var(--teal);border-color:var(--teal)}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600}
-.built{color:var(--ok)}.miss{color:var(--warn)}
-.note{border-left:3px solid var(--warn);background:var(--card);padding:10px 14px;color:var(--mute);font-size:14px}
-#out{font:13px var(--mono);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:20px;white-space:pre-wrap}
+:root{color-scheme:dark;--bg:#0B0E14;--s:#131922;--s2:#1B2230;--ink:#F4F7FB;--sec:#C9D3E0;--mut:#9AA7BB;--ac:#00F2FE;--ok:#10B981;--warn:#F59E0B;--ln:#2A3444}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:132px}
+main{max-width:1160px;margin:0 auto;padding:32px 16px}
+h1,h2{font-family:Outfit,Inter,system-ui,sans-serif;line-height:1.15;margin:0;text-wrap:balance}h1{font-size:clamp(30px,6vw,42px)}h2{font-size:24px}
+p{margin:0}header p,.in{color:var(--sec);max-width:68ch;margin-top:8px}
+section{margin-top:48px}
+.opts{display:grid;gap:16px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:stretch}
+.opt{position:relative;display:flex;flex-direction:column;gap:8px;padding:16px;background:var(--s);border:2px solid var(--ln);border-radius:8px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--ac);background:var(--s2)}
+.opt:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
+.opt input{position:absolute;opacity:0}
+.top{display:flex;align-items:center;gap:12px;min-height:44px}
+.key{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:8px;border:2px solid var(--mut);font-weight:600}
+.opt:has(input:checked) .key{background:var(--ac);border-color:var(--ac);color:#04121C}
+.nm{font-weight:600;font-size:18px;line-height:1.25}
+.rec{color:var(--ok);font-size:14px;font-weight:600}.d{color:var(--sec)}
+ul{list-style:none;margin:0;padding:0;font-size:15px;display:grid;gap:6px}
+li{padding-left:24px;position:relative;color:var(--sec)}li::before{position:absolute;left:4px;font-weight:600}
+.p::before{content:"+";color:var(--ok)}.c::before{content:"\2212";color:var(--warn)}
+.mock{background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:12px;font-size:14px;display:grid;gap:8px;color:var(--sec)}.mock b{color:var(--ink);font-weight:600}
+svg{width:100%;height:auto;display:block;overflow:visible}polyline{fill:none;stroke:var(--ac);stroke-width:2;stroke-linejoin:round}circle{fill:var(--warn)}
+.ax{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.row{display:grid;grid-template-columns:112px 1fr 48px;gap:8px;align-items:center}.row i{height:10px;background:var(--ln);border-radius:5px;overflow:hidden}.row u{display:block;height:100%;background:var(--warn)}.row em{font-style:normal;text-align:right}
+.bar{position:fixed;inset:auto 0 0 0;background:var(--s);border-top:1px solid var(--ln);padding:12px 16px max(12px,env(safe-area-inset-bottom))}
+.bar div{max-width:1128px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+#line{font:600 18px/1.3 Inter,system-ui,sans-serif;user-select:all}#msg{font-size:14px;color:var(--mut)}
+button{min-height:48px;padding:0 20px;border:0;border-radius:8px;background:var(--ac);color:#04121C;font:600 16px Inter,system-ui,sans-serif;cursor:pointer}button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 </style></head><body><main>
-<h1>Fitz Launcher: Overlay hook check and ZeroHook</h1>
-<p class="lead">ZeroHook blocks overlay DLLs with file permissions and keeps them blocked. It is GPL-3.0 and clashes with RTSS and Steam Input, so Fitz does not copy or merge it. The vote is how much to build, and how far to go. Details: <code>SPEC.md</code> §20.</p>
-
-<h2>Findings</h2>
-<table><tr><th>Concern</th><th>Finding</th></tr>
-<tr><td>Licence</td><td class="miss">GPL-3.0: copying code makes Fitz GPL. Download and launch is fine.</td></tr>
-<tr><td>RTSS</td><td class="miss">Blocked by default; Fitz loads RTSSHooks64.dll itself (RtssClient.cs:113)</td></tr>
-<tr><td>Steam Input</td><td class="miss">Blocking the Steam overlay breaks non-Xbox controllers in some games</td></tr>
-<tr><td>Defender, Game DVR, timer, background apps</td><td class="built">Already owned by Fitz (one path per setting)</td></tr>
-<tr><td>Live hook list of a running game</td><td class="miss">Missing in Fitz; ZeroHook has it</td></tr></table>
-<p class="note">Unverified until a device test: the overlay DLL name table, the exact ZeroHook exclusion IDs, and the download path to reuse for GitHub Releases.</p>
-
-<h2>Vote 1: scope</h2>
-<div class="grid">
-<label class="opt"><span class="top"><input type="radio" name="scope" value="A">Option A: Hybrid<span class="badge">RECOMMENDED</span></span><ul><li>Read-only hook check of the running game</li><li>Overlay report with never-block rules (RTSS, Steam Input, HidHide, ViGEm)</li><li>Optional ZeroHook companion: official Releases, launch button, warning if it blocks RTSS</li><li>No blocking code in Fitz</li></ul><div class="hud"><div class="row"><span>Overlay hooks found</span><span class="am">3</span></div><div class="row"><span>RivaTuner</span><span class="on">NEEDED BY FITZ</span></div><div class="row"><span>Steam overlay</span><span class="am">LOADED</span></div><div class="row"><span>ZeroHook</span><span class="am">NOT INSTALLED</span></div></div></label>
-<label class="opt"><span class="top"><input type="radio" name="scope" value="B">Option B: Hook check only</span><ul><li>Hook check and overlay report</li><li>No ZeroHook download or button</li></ul><div class="hud"><div class="row"><span>Overlay hooks found</span><span class="am">3</span></div><div class="row"><span>Report line</span><span class="on">READY</span></div></div></label>
-<label class="opt"><span class="top"><input type="radio" name="scope" value="C">Option C: Pre-seed ZeroHook exclusions</span><ul><li>Fitz writes RTSS, Steam and controller entries into ZeroHook's exclusions.json</li><li>Not recommended: unverified IDs, fragile, edits another app's config</li></ul><div class="hud"><div class="row"><span>exclusions.json</span><span class="am">WRITTEN BY FITZ</span></div><div class="row"><span>ID format</span><span class="am">UNVERIFIED</span></div></div></label>
-</div>
-
-<h2>Vote 2: per-session overlay deny inside Fitz</h2>
-<div class="grid">
-<label class="opt"><span class="top"><input type="radio" name="deny" value="D1">D1: Later<span class="badge">RECOMMENDED</span></span><ul><li>Decide again after the hook check is tested on a device</li></ul></label>
-<label class="opt"><span class="top"><input type="radio" name="deny" value="D2">D2: Build now</span><ul><li>Deny permission at launch, removed at exit, restore record first</li><li>Risks: anti-cheat, Steam Input, launcher updates</li></ul></label>
-<label class="opt"><span class="top"><input type="radio" name="deny" value="D3">D3: Never</span><ul><li>Detection and advice only</li></ul></label>
-</div>
-
-<h2>Vote 3: where it shows (instant switching, no new nav tab)</h2>
-<div class="grid">
-<label class="opt"><span class="top"><input type="radio" name="layout" value="L1">L1: Settings card + session report<span class="badge">RECOMMENDED</span></span>
-<div class="nav"><span>Library</span><span>Telemetry</span><span class="a">Settings</span></div>
-<div class="cards"><div class="c">Game Mode<b>+ Overlay check</b></div><div class="c">Session report<b>+ overlay line</b></div></div></label>
-<label class="opt"><span class="top"><input type="radio" name="layout" value="L2">L2: Also a row on each game page</span>
-<div class="nav"><span class="a">Library</span><span>Telemetry</span><span>Settings</span></div>
-<div class="cards"><div class="c">Game page<b>+ Overlays row</b></div><div class="c">Game Mode<b>+ Overlay check</b></div><div class="c">Session report<b>+ overlay line</b></div></div></label>
-</div>
-<div id="out">Pick one option per vote, then reply in chat with your choices (for example "A, D1, L1").</div>
-</main>
-<script>
-document.querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{
- const g=n=>{const e=document.querySelector('input[name='+n+']:checked');return e?e.value:'?'};
- document.getElementById('out').textContent='Your vote: '+g('scope')+', '+g('deny')+', '+g('layout')+'\nReply in chat with this to record it.';}));
-</script></body></html>
+<header><h1>What should I build next?</h1><p>My recommended choices are already picked. Tap any you want to change, then copy the vote line and paste it in the thread. Nothing gets built until you do.</p></header>
+<section id="vote-1"><h2>1. Undo everything Fitz changes</h2><p class="in">Fitz changes Windows, driver and power settings while you play, then puts them back. Reading the code, I found cases where it does not.</p><div class="opts" role="radiogroup" aria-label="Undo everything Fitz changes"><label class="opt" for="v1A"><input type="radio" id="v1A" name="v1" value="A" checked><span class="top"><span class="key">1A</span><span class="nm">Fix every case</span></span><span class="rec">Recommended</span><span class="d">A failed launch, an early error, and closing Fitz while a game runs all put everything back.</span><ul><li class="p">CPU boost, AMD settings, power limit and undervolt are all covered</li><li class="p">The order of undoing gets its own tests</li><li class="c">Touches the main play code, so it needs one check on your PC</li></ul></label><label class="opt" for="v1B"><input type="radio" id="v1B" name="v1" value="B"><span class="top"><span class="key">1B</span><span class="nm">Fix failed launches only</span></span><span class="d">If a game will not start, CPU boost and AMD settings go back at once.</span><ul><li class="p">Smallest change</li><li class="c">Closing Fitz mid-game may still leave power settings on, and lower your saved undervolt next time</li></ul></label><label class="opt" for="v1C"><input type="radio" id="v1C" name="v1" value="C"><span class="top"><span class="key">1C</span><span class="nm">Leave it</span></span><span class="d">Settings go back the next time Fitz starts, as now.</span><ul><li class="c">The two confirmed bugs stay</li></ul></label></div></section><section id="vote-2"><h2>2. Find what causes the FPS dips</h2><p class="in">Your 22 December logs showed 1% lows of 62 to 81 FPS with no known cause. Fitz can log what used the CPU at each dip, but the export keeps only the last 400 lines.</p><div class="opts" role="radiogroup" aria-label="Find what causes the FPS dips"><label class="opt" for="v2A"><input type="radio" id="v2A" name="v2" value="A" checked><span class="top"><span class="key">2A</span><span class="nm">Fuller export and a summary in the app</span></span><span class="rec">Recommended</span><span class="d">The game page shows each dip and what was using the CPU. The export carries the whole last session.</span><ul><li class="p">You can see the cause without sending me a file</li><li class="p">One export is enough for me to work from</li><li class="c">Finds causes; does not raise FPS by itself</li></ul></label><label class="opt" for="v2B"><input type="radio" id="v2B" name="v2" value="B"><span class="top"><span class="key">2B</span><span class="nm">Fuller export only</span></span><span class="d">Everything from the last session goes in the file you send me.</span><ul><li class="p">Quick to build</li><li class="c">Nothing new to see in the app</li></ul></label><label class="opt" for="v2C"><input type="radio" id="v2C" name="v2" value="C"><span class="top"><span class="key">2C</span><span class="nm">Leave it</span></span><span class="d">Keep the export as it is.</span><ul><li class="c">Early dips in a long session can be missing from the file</li></ul></label></div></section><section id="vote-3"><h2>3. How the dips look</h2><p class="in">Only matters if you pick 2A. These are sample numbers in the app's own colours.</p><div class="opts" role="radiogroup" aria-label="How the dips look"><label class="opt" for="v3A"><input type="radio" id="v3A" name="v3" value="A" checked><span class="top"><span class="key">3A</span><span class="nm">Timeline</span></span><span class="rec">Recommended</span><span class="d">The whole session as a line, with each dip marked.</span><div class="mock"><b>4 dips in 48 minutes</b><svg viewBox="0 0 300 76" role="img" aria-label="Sample line of FPS over a session with four marked dips"><polyline points="0,12.6 5,9.4 10,11.6 15,13.1 20,10.3 25,10.6 30,15.0 35,15.6 40,12.4 45,13.1 50,15.3 55,12.5 60,9.0 65,11.2 70,57.5 75,42.5 80,10.9 85,15.2 90,16.0 95,12.5 100,12.4 105,14.7 110,12.3 115,8.8 120,10.9 125,13.8 130,12.0 135,11.3 140,15.2 145,16.3 150,12.4 155,11.6 160,14.0 165,67.8 170,48.3 175,10.8 180,54.0 185,12.9 190,11.6 195,15.1 200,16.3 205,12.3 210,10.8 215,13.3 220,12.3 225,8.9 230,10.8 235,14.8 240,13.7 245,11.9 250,14.8 255,16.1 260,50.6 265,10.1 270,12.7 275,12.5 280,9.4 285,11.0 290,15.2 295,14.5 300,12.1"/><circle cx="70" cy="57.5" r="4"/><circle cx="165" cy="67.8" r="4"/><circle cx="180" cy="54.0" r="4"/><circle cx="260" cy="50.6" r="4"/></svg><div class="ax"><span>Start</span><span>24 min</span><span>48 min</span></div><p>Lowest: 49 FPS at 26 min. Windows Update used 18% CPU.</p></div><ul><li class="p">Shows whether dips come in bursts or build up over time</li></ul></label><label class="opt" for="v3B"><input type="radio" id="v3B" name="v3" value="B"><span class="top"><span class="key">3B</span><span class="nm">Ranked causes</span></span><span class="d">The apps behind the most dips, worst first.</span><div class="mock"><b>What was busy during dips</b><div class="row"><span>Windows Update</span><i><u style="width:100%"></u></i><em>2 dips</em></div><div class="row"><span>Browser</span><i><u style="width:50%"></u></i><em>1 dip</em></div><div class="row"><span>Unknown</span><i><u style="width:50%"></u></i><em>1 dip</em></div></div><ul><li class="p">Quickest way to see what to close</li><li class="c">Hides when it happened</li></ul></label><label class="opt" for="v3C"><input type="radio" id="v3C" name="v3" value="C"><span class="top"><span class="key">3C</span><span class="nm">One line</span></span><span class="d">A single sentence under the last session.</span><div class="mock"><b>Last session</b><p>4 dips in 48 minutes, mostly while Windows Update was busy.</p></div><ul><li class="p">Takes no room</li><li class="c">Least detail</li></ul></label></div></section><section id="vote-4"><h2>4. Check the app on Windows</h2><p class="in">I cannot run Fitz here, so 20 checks are still waiting and I have never seen its screens.</p><div class="opts" role="radiogroup" aria-label="Check the app on Windows"><label class="opt" for="v4A"><input type="radio" id="v4A" name="v4" value="A" checked><span class="top"><span class="key">4A</span><span class="nm">GitHub opens the app for me</span></span><span class="rec">Recommended</span><span class="d">Each change starts Fitz on GitHub's Windows machine and saves a picture of every page.</span><ul><li class="p">Catches start-up crashes and broken layouts before you update</li><li class="p">Nothing for you to do</li><li class="c">Edits the protected build file; choosing this gives me permission</li><li class="c">No handheld, RyzenAdj or games there, so it cannot check power or FPS</li></ul></label><label class="opt" for="v4B"><input type="radio" id="v4B" name="v4" value="B"><span class="top"><span class="key">4B</span><span class="nm">A "Check this PC" page</span></span><span class="d">A button in Fitz runs the waiting checks on your handheld and saves the answers.</span><ul><li class="p">Tests the real hardware</li><li class="c">You need to run it and send me the result</li></ul></label><label class="opt" for="v4C"><input type="radio" id="v4C" name="v4" value="C"><span class="top"><span class="key">4C</span><span class="nm">Both</span></span><span class="d">GitHub checks the screens and your PC checks the hardware.</span><ul><li class="p">Covers the most</li><li class="c">Takes the longest to build</li></ul></label><label class="opt" for="v4D"><input type="radio" id="v4D" name="v4" value="D"><span class="top"><span class="key">4D</span><span class="nm">Neither</span></span><span class="d">Carry on as now.</span><ul><li class="c">Problems show up only when you hit them</li></ul></label></div></section><section id="vote-5"><h2>5. Small fixes</h2><p class="in">Ten icon-only buttons have no name for screen readers, and the progress file is long enough to slow my work.</p><div class="opts" role="radiogroup" aria-label="Small fixes"><label class="opt" for="v5A"><input type="radio" id="v5A" name="v5" value="A" checked><span class="top"><span class="key">5A</span><span class="nm">Both</span></span><span class="rec">Recommended</span><span class="d">Name the buttons and move finished notes into an archive file.</span><ul><li class="p">Later sessions read less, so they cost less</li></ul></label><label class="opt" for="v5B"><input type="radio" id="v5B" name="v5" value="B"><span class="top"><span class="key">5B</span><span class="nm">Button names only</span></span><span class="d">Leave the progress file alone.</span><ul><li class="c">Progress file keeps growing</li></ul></label><label class="opt" for="v5C"><input type="radio" id="v5C" name="v5" value="C"><span class="top"><span class="key">5C</span><span class="nm">Leave it</span></span><span class="d">Change nothing.</span></label></div></section></main>
+<div class="bar"><div><span><output id="line">1A 2A 3A 4A 5A</output><br><span id="msg" aria-live="polite">Your vote</span></span><button id="copy" type="button">Copy vote</button></div></div>
+<script>{
+const line=document.getElementById('line'),msg=document.getElementById('msg');
+const show=()=>{line.textContent=[1,2,3,4,5].map(n=>n===3&&document.querySelector('input[name=v2]:checked').value!=='A'?'':n+document.querySelector('input[name=v'+n+']:checked').value).filter(Boolean).join(' ');msg.textContent='Your vote'};
+document.addEventListener('change',show);show();
+document.getElementById('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(line.textContent);msg.textContent='Copied. Paste it in the thread.'}catch{msg.textContent='Could not copy. Type the line above in the thread.'}});
+self.claude?.hot?.snapshot?.(()=>[...document.querySelectorAll('input:checked')].map(e=>e.id));
+self.claude?.hot?.ready?.(d=>{if(Array.isArray(d))for(const i of d){const e=document.getElementById(i);if(e)e.checked=true}show()});
+}</script></body></html>
