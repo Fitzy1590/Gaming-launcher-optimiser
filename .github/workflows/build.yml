@@ -57,7 +57,8 @@ jobs:
           Get-Content pictures/launcher.log -Tail 40 -ErrorAction SilentlyContinue
           if (-not $ended) { throw 'The app did not finish within 150 s (a start-up error window waits for a click).' }
           if ($app.ExitCode -ne 0) { throw "The app closed with exit code $($app.ExitCode)." }
-          if (Select-String -Path pictures/launcher.log -Pattern 'Unhandled:' -Quiet) { throw 'The app reported an error while opening its pages.' }
+          # The app creates the log on its first line, so a clean run may have none.
+          if ((Test-Path pictures/launcher.log) -and (Select-String -Path pictures/launcher.log -Pattern 'Unhandled:' -Quiet)) { throw 'The app reported an error while opening its pages.' }
           $count = (Get-ChildItem pictures/*.png).Count
           if ($count -lt 12) { throw "Expected 12 pictures, got $count." }
 
