@@ -72,6 +72,14 @@
                 </ItemsControl>
             </Border>
 
+            <!-- Water cooling -->
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Open water cooling help" Command="{Binding OpenWaterCoolingCommand}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    <TextBlock Text="Water cooling (OneXFly Apex with Frost Bay): set it up, find out why it isn't working and look after it." Style="{StaticResource Wrap}" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+
             <!-- Shader caches -->
             <TextBlock Text="Shader caches" Style="{StaticResource H2}" Margin="0,24,0,4" />
             <TextBlock Text="Clear these after a GPU driver update so games rebuild clean caches. Expect a few minutes of stutter per game the first time, then smoother play. Files in use are skipped."
