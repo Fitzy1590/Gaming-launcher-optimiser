@@ -44,6 +44,11 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
 
     public bool IsActive => _state is not null;
 
+    private Task _serviceRestart = Task.CompletedTask;
+
+    /// <summary>The services <see cref="Restore"/> is restarting in the background. Wait on it before closing or stopping them again.</summary>
+    public Task ServiceRestart => _serviceRestart;
+
     /// <summary>Runs before the game starts: quick steps that help the game's first load.</summary>
     public List<string> ActivatePreLaunch(GameModeOptions o, GameModeTuning tuning, bool coreParkingOff = false, Core.Audio.AudioProfile? audioOverride = null)
     {
@@ -384,7 +389,7 @@ public sealed class GameModeController(AppPaths paths, Action<string>? log = nul
         var services = s.StoppedServices.ToList();
         if (services.Count > 0)
         {
-            _ = Task.Run(() =>
+            _serviceRestart = Task.Run(() =>
             {
                 foreach (var name in services)
                 {

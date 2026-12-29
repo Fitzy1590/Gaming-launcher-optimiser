@@ -269,7 +269,12 @@ public sealed partial class MainViewModel : ObservableObject
         RefreshLive();
     }
 
-    partial void OnIsPlayingChanged(bool value) => RefreshLive();
+    partial void OnIsPlayingChanged(bool value)
+    {
+        RefreshLive();
+        ToggleGameModeCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ShowGameModePill));
+    }
 
     /// <summary>Called by the main window when it gains or loses the foreground.</summary>
     public void SetWindowActive(bool active)
@@ -667,6 +672,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         try
         {
+            // The session records and undoes its own Game Mode, so the one turned on by hand steps aside until the game closes.
+            await PauseManualGameModeAsync();
             var run = Task.Run(() => session.RunAsync(_s.Settings.LaunchGamesAsAdmin, _sessionCts.Token));
             _sessionTask = run;
             var summary = await run;
@@ -728,6 +735,7 @@ public sealed partial class MainViewModel : ObservableObject
             RefreshLibraryMeta();
             if (Details?.Card == vm) Details.Reload();
             SessionEnded?.Invoke();
+            await ResumeManualGameModeAsync();
         }
     }
 

@@ -7,6 +7,12 @@
         <StackPanel Margin="32,24,32,48" MaxWidth="1280" HorizontalAlignment="Left">
             <TextBlock Text="{Binding Greeting}" Style="{StaticResource H1}" />
 
+            <!-- Game Mode without a game, for browsing or games started elsewhere -->
+            <Button Style="{StaticResource GhostButton}" MinHeight="44" Padding="16,8" HorizontalAlignment="Left" Margin="0,16,0,0"
+                    Content="{Binding DataContext.GameModeButtonText, RelativeSource={RelativeSource AncestorType=Window}}"
+                    Command="{Binding DataContext.ToggleGameModeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    AutomationProperties.Name="{Binding DataContext.GameModeButtonText, RelativeSource={RelativeSource AncestorType=Window}}" />
+
             <!-- This week: compact figures -->
             <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
                 <Border Style="{StaticResource Card}" Width="200" Margin="0,0,12,0">
