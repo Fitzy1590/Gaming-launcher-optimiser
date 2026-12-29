@@ -158,6 +158,14 @@ public sealed class AutoTdpGovernor
     private string? _lastNote;
     private double _seconds, _limitSeconds, _drawnSeconds, _drawnTotal, _healthySeconds;
 
+    // FPS locked far under the target: flat, smooth, graphics chip not busy. From a real log: 300 s flat at 37-38 FPS (target 90), GPU about 26 %,
+    // while 59 W at 88 °C bought nothing. Something else caps the frame rate, so more watts can't help.
+    private const double LockedBelow = 0.60, LockedSmooth = 0.90, LockedGpuPct = 70, LockedSpreadFps = 3;
+    private const int LockedSeconds = 10, LockedTrimSeconds = 15, LockedTrimW = 3, LockedSpanW = 12;
+    private readonly Queue<(DateTime at, double fps, int watts)> _flat = [];
+    private (double fps, int watts)? _lock;
+    private DateTime _lockBlockedUntil = DateTime.MinValue;
+
     /// <param name="thermalTriggerC">The temperature (the thermal guard's trigger) above which it lowers power to cool the chip.</param>
     public AutoTdpGovernor(int target, int minWatts, int maxWatts, int startWatts, bool simulated = false, double thermalTriggerC = 90, int? learnedTypical = null)
     {
@@ -257,6 +265,37 @@ public sealed class AutoTdpGovernor
         else if (temp > 0) _warmAt = null;
         else if (_warmAt is { } wa && (now - wa).TotalSeconds < SensorLostWarmSeconds) warm = true;
         var deepCool = smooth > 0 && smooth < _trigger - 10; // clearly cool: the chip has room, so heat-related holds no longer apply
+        var flat = !_simulated && s.Fps > 0 && s.Fps < _target * LockedBelow && s.LowFps >= s.Fps * LockedSmooth && s.GpuLoad is < LockedGpuPct;
+        if (!flat) _flat.Clear();
+        else _flat.Enqueue((now, s.Fps, Current));
+        while (_flat.Count > 0 && now - _flat.Peek().at > TimeSpan.FromSeconds(LockedSeconds + 2)) _flat.Dequeue();
+        if (_lock is { } held0)
+        {
+            // Trimming cost FPS after all: put the watts back and leave it alone for a while.
+            if (s.Fps < held0.fps - LockedSpreadFps && Current < held0.watts)
+            {
+                _lock = null; _flat.Clear(); _lockBlockedUntil = now.AddMinutes(5);
+                return Change(held0.watts, now, raised: false, $"FPS fell to {s.Fps:0} after trimming: power back");
+            }
+            if (Math.Abs(s.Fps - held0.fps) > LockedSpreadFps) _lock = null;
+        }
+        if (now >= _lockBlockedUntil && smooth < _trigger + 2 && _flat.Count > 1 && (now - _flat.Peek().at).TotalSeconds >= LockedSeconds
+            && _flat.Max(x => x.fps) - _flat.Min(x => x.fps) <= LockedSpreadFps)
+        {
+            _gain = null;
+            _healthySince = null;
+            if (_lock is null)
+            {
+                // Watts added while it sat there bought nothing: go back to where the plateau began.
+                _lock = (s.Fps, Math.Min(Current, _flat.Peek().watts));
+                if (Current > _lock.Value.watts) return Change(_lock.Value.watts, now, raised: false, $"FPS is locked at {s.Fps:0}: the added power didn't help");
+            }
+            var floor = Math.Max(_min, _lock.Value.watts - LockedSpanW);
+            if (!DeferTrims && Current > floor && (now - _lastChange).TotalSeconds >= LockedTrimSeconds)
+                return Change(Math.Max(floor, Current - LockedTrimW), now, raised: false, $"FPS is locked at {s.Fps:0} with the graphics chip {s.GpuLoad:0}% busy: extra power can't help");
+            return null;
+        }
+
         if (hot)
         {
             if (!_hotEpisode) _hotStart = Current;
