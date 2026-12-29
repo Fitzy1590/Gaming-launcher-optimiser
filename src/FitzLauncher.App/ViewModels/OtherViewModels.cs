@@ -47,6 +47,14 @@ public sealed partial class HardwareViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void OpenWaterCooling()
+    {
+        var vm = new WaterCoolingViewModel(_s.Settings.ConsoleAppPath);
+        new Views.WaterCoolingWindow(vm) { Owner = Application.Current.MainWindow }.Show();
+        _ = vm.RunCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand]
     private async Task MeasureShaderCachesAsync()
     {
         var (local, low) = CacheRoots();

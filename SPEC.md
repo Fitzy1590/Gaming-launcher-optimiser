@@ -615,3 +615,15 @@ Findings 1, 2, 4, 5 and 7 are fixed in code. Finding 3 is fixed by waiting for t
 
 ### 25.4 Not planned
 A new project or second engine, a restyle, PresentMon, a hard heat cap (RyzenAdj crashes on the user's chip), or any claim about FPS or temperature gains before a device test.
+
+## 26. Water cooling help for the OneXFly Apex (requested 2026-12-29)
+
+A window opened from the Hardware page: PC checks, yes/no questions, findings, setup steps, care and a support report.
+Decision logic: `Core/Diagnostics/WaterCooling.cs`. Reads: `Windows/Diagnostics/WaterCoolingProbe.cs`.
+
+- Read-only. It opens no Bluetooth connection: OneXConsole owns the cooler. Fixes are buttons that open OneXConsole or Windows Bluetooth settings.
+- Sources: OneXPlayer's Drivers and FAQs page (charger into Frost Bay then DC-to-DC cable, no external battery, Bluetooth on without manual pairing; written for X2 Mini Pro and Super X). The Apex manual has no water cooling section.
+- From OneXConsole 0.10.4 on an Apex: cooling shows only when the board version contains `onec1`; a flow drop over 50% counts as a pulled tube.
+- From community projects (not OneXPlayer): the cooler is BLE `CoolingSystem_ONEC1`, service `FFE0`; the pump can stop when an app stays connected and only reads (`Kuznecoff/onexFrostBay`, Super X).
+- Not built: controlling the pump or reading flow and water temperature from the launcher. Needs Luke's decision and an on-device test.
+- Maintenance lines are general water cooling care; no maker schedule was found.

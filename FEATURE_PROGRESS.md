@@ -49,3 +49,7 @@ Finished work, old decisions and the Auto TDP history are in `FEATURE_PROGRESS.a
 - [x] 4A page pictures: `--page-pictures <folder>` and a step in `build.yml`; a failed start stops the release.
 - [x] 5A names for 10 icon buttons; sections 0 to 24 moved to `FEATURE_PROGRESS.archive.md`.
 - [ ] Device test: a game that fails to launch puts CPU boost and AMD settings back; closing Fitz mid-game with an undervolt does not report a crash next time; the dip timeline fills after a session.
+
+## 26. Water cooling help (2026-12-29)
+- [x] `WaterCoolingDoctor` + `WaterCoolingProbe` + window opened from the Hardware page. Verify: `--filter WaterCoolingTests`
+- [ ] Device test on the Apex: open the window, check board version, OneXConsole and Bluetooth lines, press each button.
