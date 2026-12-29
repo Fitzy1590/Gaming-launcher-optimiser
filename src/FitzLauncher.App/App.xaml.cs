@@ -174,6 +174,7 @@ public partial class App : Application
             FitzLauncher.Windows.PowerRequestOverride.Clear(_services.Paths);
             if (_services.GameMode.IsActive) FitzLauncher.Windows.CoolingController.RecoverIfNeeded(_services.Paths); // before the power plan goes back
             if (_services.GameMode.IsActive) foreach (var line in _services.GameMode.Restore()) _services.Log.Write("Game Mode restore at exit: " + line);
+            _services.GameMode.ServiceRestart.Wait(TimeSpan.FromSeconds(10)); // closing now would leave them stopped
             if (!AppServices.SkipSaveOnExit)
             {
                 _services.FlushSettings();

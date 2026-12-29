@@ -57,6 +57,11 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <CheckBox Content="Enable Game Mode" IsChecked="{Binding G.Enabled}" FontWeight="Medium" />
+                    <Button Style="{StaticResource GhostButton}" MinHeight="44" Padding="16,8" HorizontalAlignment="Left" Margin="0,8,0,0"
+                    Content="{Binding DataContext.GameModeButtonText, RelativeSource={RelativeSource AncestorType=Window}}"
+                    Command="{Binding DataContext.ToggleGameModeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    AutomationProperties.Name="{Binding DataContext.GameModeButtonText, RelativeSource={RelativeSource AncestorType=Window}}" />
+                    <TextBlock Text="Turns Game Mode on now, with no game running, using the boxes ticked below. Game priority, the background CPU limiter and the resource guard only work with games started from Fitz. It stays on until you turn it off or close Fitz. After changing a box, turn it off and on again." Style="{StaticResource Wrap}" Margin="0,8,0,0" />
                     <StackPanel Margin="0,8,0,0" IsEnabled="{Binding G.Enabled}">
                         <CheckBox Content="Switch to the High performance power plan (skipped automatically on AMD X3D CPUs and on battery)" IsChecked="{Binding G.SwitchPowerPlan}" />
                         <CheckBox Content="Clear RAM before launch (standby list purge)" IsChecked="{Binding G.ClearRam}" />

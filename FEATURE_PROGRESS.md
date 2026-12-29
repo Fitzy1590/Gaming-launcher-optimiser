@@ -30,6 +30,7 @@ Finished work, old decisions and the Auto TDP history are in `FEATURE_PROGRESS.a
 - [ ] Device test: Big Picture carousel scrolling and centring, DXVK download. (§22)
 - [ ] Device test: in-app update under a user name with accented letters. (§23)
 - [ ] Device test: sleep action, DualShock/DualSense detection, OptiScaler download. (§23)
+- [ ] Game Mode by hand (Home and Settings button, PR 51). Not yet confirmed on device: turn on, play a Fitz game, close Fitz; services, power plan and priorities come back.
 
 ## Other open items
 - [ ] Nexus SSO login (needs an application slug from Nexus support; personal API key used meanwhile) (§2)

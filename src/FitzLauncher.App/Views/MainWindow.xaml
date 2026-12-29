@@ -33,7 +33,7 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <!-- Live session -->
                     <Border CornerRadius="14" Background="{StaticResource Surface2}" Padding="12,4" Margin="0,0,16,0" ToolTip="{Binding Activity}"
-                            Visibility="{Binding IsPlaying, Converter={StaticResource Vis}}">
+                            Visibility="{Binding ShowGameModePill, Converter={StaticResource Vis}}">
                         <StackPanel Orientation="Horizontal">
                             <Ellipse Width="8" Height="8" Fill="{StaticResource Good}" Margin="0,0,8,0" VerticalAlignment="Center" />
                             <TextBlock Text="Game Mode on" FontSize="13" FontWeight="Medium" />
