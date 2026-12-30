@@ -148,6 +148,7 @@ public sealed class AutoTdpGovernor
     private readonly Queue<(DateTime at, double c)> _temps = [];
     private DateTime? _warmAt;
     private const double SensorLostWarmSeconds = 300;
+    private bool _sawTemp;
     private int _needLevel;
     private DateTime _needAt;
     private int _floor, _ceiling;
@@ -241,7 +242,7 @@ public sealed class AutoTdpGovernor
         // Reacting to single readings cut power, which dipped FPS, which raised power again. So heat is judged on the last ~16 s;
         // only a reading far past the trigger acts alone.
         var temp = s.TempC ?? 0;
-        if (temp > 0) _temps.Enqueue((now, temp));
+        if (temp > 0) { _temps.Enqueue((now, temp)); _sawTemp = true; }
         while (_temps.Count > 0 && now - _temps.Peek().at > TimeSpan.FromSeconds(16)) _temps.Dequeue();
         var smooth = _temps.Count > 0 ? _temps.Average(x => x.c) : 0;
         var lowOnlyCollapse = collapsing && !severe && s.Fps >= _target * AvgFloor;
@@ -343,6 +344,9 @@ public sealed class AutoTdpGovernor
         if (distress)
         {
             _healthySince = null;
+            // From real logs (30 Dec 2026): the sensors hung for the rest of the session, the 5-minute warm hold ran out and power went
+            // 59 → 75 W into a chip last seen at 96 °C, then the PC froze. A sensor that has gone quiet never earns more power.
+            if (!_simulated && _sawTemp && temp <= 0) return Note("no temperature reading: not adding power");
             if (!_simulated && temp > 0 && s.Fps >= _target * HitchAvg && heatNow >= _trigger - HitchWarmMarginC)
                 return Note($"the 1% low dipped but the average is on target and the chip is at {smooth:0} °C: not adding power for a hitch");
             if ((s.ThermalHold && !deepCool) || (warm && !severe && !(temp > 0 && !collapsing && s.Fps < _target * AvgFloor && !_hotEpisode && now >= _coolCeilingUntil && heatNow < _trigger - WarmRaiseMarginC && !rising))) return Note("dipping, but it's warm: not adding power");
