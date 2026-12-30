@@ -891,6 +891,17 @@ public class AutoTdpTests
             Assert.Null(g.Update(new AutoTdpSample(500, 100, 58, null, TempC: null), T0.AddSeconds(t))?.Watts);
         Assert.Equal(held, g.Current);
     }
+
+    [Fact]
+    public void ASensorThatStaysLostNeverGetsMorePower()
+    {
+        // 30 Dec 2026 logs: sensors blind for over 5 minutes, then power climbed to the 75 W limit.
+        var g = new AutoTdpGovernor(100, 25, 75, startWatts: 59);
+        for (var t = 0; t < 20; t += 2) g.Update(new AutoTdpSample(500, 100, 95, 59, TempC: 96), T0.AddSeconds(t));
+        var held = g.Current;
+        for (var t = 20; t < 1200; t += 2) g.Update(new AutoTdpSample(500, 80, 60, null, TempC: null), T0.AddSeconds(t));
+        Assert.True(g.Current <= held, $"raised {held} → {g.Current} W with no temperature");
+    }
 }
 
 public class FrozenReadingDetectorTests
