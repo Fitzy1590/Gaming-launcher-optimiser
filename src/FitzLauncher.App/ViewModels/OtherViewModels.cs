@@ -208,6 +208,20 @@ public sealed partial class SessionsViewModel(AppServices s) : ObservableObject
         var hours = all.Sum(x => x.Duration.TotalHours);
         Totals = all.Count == 0 ? "No sessions yet. Play something!" : $"{all.Count} sessions  ·  {hours:0.#} hours";
     }
+
+    [RelayCommand]
+    private async Task ExportAsync()
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog { FileName = "play-history.csv", Filter = "Spreadsheet (*.csv)|*.csv" };
+        if (dlg.ShowDialog() != true) return;
+        var path = dlg.FileName;
+        try
+        {
+            await Task.Run(() => File.WriteAllText(path, FitzLauncher.Core.Stats.SessionCsv.Build(s.Store.LoadSessions()), new System.Text.UTF8Encoding(true)));
+            Totals = $"Saved to {path}";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Totals = "Couldn't save the file: " + e.Message; }
+    }
 }
 
 /// <summary>Settings page. Every change is saved immediately.</summary>

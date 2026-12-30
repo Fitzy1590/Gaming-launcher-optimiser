@@ -68,7 +68,7 @@
                                         <Image Source="{Binding Cover}" Stretch="UniformToFill" />
                                     </Grid>
                                 </Border>
-                                <TextBlock Grid.Row="1" Text="{Binding Name}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="40" Margin="0,6,0,0" Foreground="{StaticResource Text}" />
+                                <TextBlock Grid.Row="1" Text="{Binding Name}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="40" Margin="0,8,0,0" Foreground="{StaticResource Text}" />
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -85,11 +85,11 @@
                                     <DockPanel>
                                         <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
                                             <Button Content="Download / update" Style="{StaticResource PrimaryButton}" Command="{Binding InstallCommand}" IsEnabled="{Binding Idle}"
-                                                    Visibility="{Binding CanDownload, Converter={StaticResource Vis}}" Margin="0,0,6,0" />
+                                                    Visibility="{Binding CanDownload, Converter={StaticResource Vis}}" Margin="0,0,8,0" />
                                             <Button Content="Roll back" Style="{StaticResource GhostButton}" Command="{Binding RollbackCommand}"
-                                                    Visibility="{Binding CanDownload, Converter={StaticResource Vis}}" Margin="0,0,6,0" />
+                                                    Visibility="{Binding CanDownload, Converter={StaticResource Vis}}" Margin="0,0,8,0" />
                                             <Button Content="Open download page" Style="{StaticResource GhostButton}" Command="{Binding OpenPageCommand}"
-                                                    Visibility="{Binding IsWebsite, Converter={StaticResource Vis}}" Margin="0,0,6,0" />
+                                                    Visibility="{Binding IsWebsite, Converter={StaticResource Vis}}" Margin="0,0,8,0" />
                                             <Button Content="Browse…" Style="{StaticResource GhostButton}" Command="{Binding BrowseCommand}" />
                                         </WrapPanel>
                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{StaticResource Text}" VerticalAlignment="Center" />
@@ -111,12 +111,12 @@
             <Border Grid.Column="1" VerticalAlignment="Bottom" Style="{StaticResource Card}" Margin="0,0,16,0" Visibility="{Binding ShowEmulators, Converter={StaticResource Vis}}">
                 <StackPanel>
                     <TextBlock Text="Game descriptions (IGDB)" FontWeight="SemiBold" Foreground="{StaticResource Text}" />
-                    <TextBlock Style="{StaticResource Wrap}" FontSize="12" Margin="0,2,0,8"
+                    <TextBlock Style="{StaticResource Wrap}" FontSize="12" Margin="0,4,0,8"
                                Text="Free: create an app at dev.twitch.tv (IGDB uses Twitch sign-in) and paste its client ID and secret. The secret is stored encrypted on this PC." />
-                    <DockPanel Margin="0,0,0,6"><TextBlock Text="Client ID" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding IgdbIdInput, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
-                    <DockPanel Margin="0,0,0,6"><TextBlock Text="Secret" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding IgdbSecretInput, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+                    <DockPanel Margin="0,0,0,8"><TextBlock Text="Client ID" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding IgdbIdInput, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+                    <DockPanel Margin="0,0,0,8"><TextBlock Text="Secret" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding IgdbSecretInput, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
                     <Button Content="Save keys" Style="{StaticResource GhostButton}" Command="{Binding SaveIgdbCommand}" HorizontalAlignment="Left" />
-                    <TextBlock Text="{Binding IgdbStatus}" Style="{StaticResource Wrap}" FontSize="12" Margin="0,6,0,0" />
+                    <TextBlock Text="{Binding IgdbStatus}" Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
 
@@ -177,7 +177,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel Margin="0,0,0,4">
-                                        <Button DockPanel.Dock="Right" Content="Remove" Style="{StaticResource GhostButton}" Command="{Binding RemoveCommand}" Margin="6,0,0,0" />
+                                        <Button DockPanel.Dock="Right" Content="Remove" Style="{StaticResource GhostButton}" Command="{Binding RemoveCommand}" Margin="8,0,0,0" />
                                         <Button DockPanel.Dock="Right" Content="{Binding ToggleLabel}" Style="{StaticResource GhostButton}" Command="{Binding ToggleCommand}" />
                                         <TextBlock Style="{StaticResource Wrap}" VerticalAlignment="Center"><Run Text="{Binding Name, Mode=OneWay}" Foreground="{StaticResource Text}" /><Run Text="{Binding Kind, Mode=OneWay, StringFormat=' · {0}'}" /></TextBlock>
                                     </DockPanel>
@@ -188,12 +188,12 @@
                             <ItemsControl ItemsSource="{Binding ModKinds}">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate><Button Content="{Binding Label}" Style="{StaticResource GhostButton}" Command="{Binding PickCommand}" Margin="0,0,6,4" /></DataTemplate>
+                                    <DataTemplate><Button Content="{Binding Label}" Style="{StaticResource GhostButton}" Command="{Binding PickCommand}" Margin="0,0,8,4" /></DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <Button Content="Find mods online" Style="{StaticResource GhostButton}" Command="{Binding FindModsCommand}" Margin="0,0,6,4"
+                            <Button Content="Find mods online" Style="{StaticResource GhostButton}" Command="{Binding FindModsCommand}" Margin="0,0,8,4"
                                     ToolTip="Opens a GameBanana search for this game in your browser. Download a mod, then use Add above to install it in the right folder" />
-                            <Button Content="Get description" Style="{StaticResource GhostButton}" Command="{Binding FetchMetaCommand}" Margin="0,0,6,4" />
+                            <Button Content="Get description" Style="{StaticResource GhostButton}" Command="{Binding FetchMetaCommand}" Margin="0,0,8,4" />
                         </WrapPanel>
                         <TextBlock Text="{Binding ModsStatus}" Style="{StaticResource Wrap}" FontSize="12" Margin="0,0,0,12" Visibility="{Binding ModsStatus, Converter={StaticResource HasValue}}" />
 

@@ -110,7 +110,7 @@
                                         <TextBlock Text="{Binding State}" Foreground="{StaticResource Text}" TextWrapping="Wrap" />
                                         <TextBlock Text="{Binding Count}" Style="{StaticResource MutedText}" TextWrapping="Wrap" />
                                     </StackPanel>
-                                    <Button Grid.Column="2" Content="Revert" Style="{StaticResource GhostButton}" VerticalAlignment="Top" MinHeight="32"
+                                    <Button Grid.Column="2" Content="Revert" Style="{StaticResource GhostButton}" VerticalAlignment="Top" MinHeight="44"
                                             Visibility="{Binding CanRevert, Converter={StaticResource Vis}}"
                                             Command="{Binding DataContext.RevertCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding Rule}"

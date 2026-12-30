@@ -220,6 +220,16 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void SurpriseMe() => Selected = LibraryStats.Surprise(GamesView.Cast<GameViewModel>().ToList(), Selected, Random.Shared) ?? Selected;
 
+    /// <summary>Starts the named game ("--play" from a shortcut).</summary>
+    public void PlayByName(string name)
+    {
+        var game = FitzLauncher.Core.Sessions.PlayRequest.Find(Games.Select(g => g.Game), name);
+        if (game is null) { ShowToast($"No game called \"{name}\" is in your library."); return; }
+        if (IsPlaying) { ShowToast("Finish the game you're playing first."); return; }
+        Selected = Games.First(g => g.Game == game);
+        _ = PlayAsync(Selected);
+    }
+
     [RelayCommand] private void SetTagFilter(string? tag) => TagFilter = TagFilter == tag ? null : tag;
 
     /// <summary>Tag list and hours totals (library header).</summary>

@@ -76,7 +76,7 @@
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <RadioButton Style="{StaticResource ChipToggle}" GroupName="profile" MinHeight="32" VerticalContentAlignment="Center" Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding PickCommand}" />
+                                        <RadioButton Style="{StaticResource ChipToggle}" GroupName="profile" MinHeight="44" VerticalContentAlignment="Center" Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding PickCommand}" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -171,11 +171,11 @@
                 <Border Style="{StaticResource Card}" Margin="0,12,0,0" Visibility="{Binding HasAdvice, Converter={StaticResource Vis}}">
                     <StackPanel>
                         <TextBlock Text="In-game settings for your target" FontWeight="SemiBold" Foreground="{StaticResource Text}" />
-                        <TextBlock Text="{Binding AdviceHeadline}" Style="{StaticResource Wrap}" Margin="0,4,0,6" />
+                        <TextBlock Text="{Binding AdviceHeadline}" Style="{StaticResource Wrap}" Margin="0,4,0,8" />
                         <ItemsControl ItemsSource="{Binding AdviceSteps}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <DockPanel Margin="0,2">
+                                    <DockPanel Margin="0,4">
                                         <TextBlock DockPanel.Dock="Left" Text="•" Margin="0,0,8,0" Foreground="{DynamicResource Accent}" />
                                         <TextBlock Text="{Binding}" Style="{StaticResource Wrap}" />
                                     </DockPanel>
@@ -280,7 +280,7 @@
                 <ItemsControl ItemsSource="{Binding DisplayProfiles}" Margin="0,8,0,0">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <DockPanel Margin="0,2">
+                            <DockPanel Margin="0,4">
                                 <Button DockPanel.Dock="Right" Content="Reset" Style="{StaticResource GhostButton}" ToolTip="Forget what was learned for this screen"
                                         Command="{Binding DataContext.ResetDisplayProfileCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                                 <TextBlock VerticalAlignment="Center" FontSize="12">
@@ -411,7 +411,7 @@
                 <ItemsControl ItemsSource="{Binding SaveDirs}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <DockPanel Margin="0,2">
+                            <DockPanel Margin="0,4">
                                 <Button DockPanel.Dock="Right" Content="×" Style="{StaticResource GhostButton}" ToolTip="Remove this folder"
                                         Command="{Binding DataContext.RemoveSaveDirCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                                 <TextBlock Text="{Binding}" FontSize="12" VerticalAlignment="Center" ToolTip="{Binding}" TextTrimming="CharacterEllipsis" />
@@ -429,7 +429,7 @@
                 <ItemsControl ItemsSource="{Binding Backups}" Margin="0,8,0,0">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <DockPanel Margin="0,2">
+                            <DockPanel Margin="0,4">
                                 <Button DockPanel.Dock="Right" Content="Restore" Style="{StaticResource ChipButton}" Margin="0"
                                         Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                                 <TextBlock VerticalAlignment="Center" FontSize="12">
@@ -451,7 +451,7 @@
                 <ItemsControl ItemsSource="{Binding Runtimes}" Margin="0,8,0,0">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <DockPanel Margin="0,2">
+                            <DockPanel Margin="0,4">
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding State}" FontSize="12" Foreground="{StaticResource Muted}" />
                                 <TextBlock Text="{Binding Name}" FontSize="13" />
                             </DockPanel>
@@ -471,7 +471,7 @@
                                     <StackPanel Margin="0,0,0,8">
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{StaticResource Text}" />
                                         <TextBlock Text="{Binding Why}" Style="{StaticResource Wrap}" />
-                                        <Button Content="{Binding ButtonLabel}" Command="{Binding ToggleCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                                        <Button Content="{Binding ButtonLabel}" Command="{Binding ToggleCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,8,0,0" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -500,7 +500,7 @@
                                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{StaticResource Text}" />
                                             <TextBlock Text="{Binding Detail}" Style="{StaticResource Wrap}" />
                                             <TextBlock Text="{Binding Fix}" Style="{StaticResource Wrap}" Foreground="{StaticResource Text}" />
-                                            <Button Content="{Binding ActionLabel}" Command="{Binding ApplyCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                            <Button Content="{Binding ActionLabel}" Command="{Binding ApplyCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,8,0,0"
                                                     Visibility="{Binding HasAction, Converter={StaticResource Vis}}" />
                                             <TextBlock Text="{Binding Result}" Style="{StaticResource Wrap}" Margin="0,4,0,0" />
                                         </StackPanel>
@@ -510,7 +510,7 @@
                             <TextBlock Text="Worst moments (time into the session)" Style="{StaticResource MutedText}" Margin="0,4,0,4" />
                             <ItemsControl ItemsSource="{Binding StutterMoments}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Figure}" FontSize="12" Margin="0,0,0,2" /></DataTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Figure}" FontSize="12" Margin="0,0,0,4" /></DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
@@ -544,15 +544,15 @@
                                                        Visibility="{Binding IsRecurring, Converter={StaticResource Vis}}" />
                                             <TextBlock Text="{Binding Detail}" Style="{StaticResource Wrap}" />
                                             <TextBlock Text="{Binding Evidence}" Style="{StaticResource Wrap}" />
-                                            <TextBlock Text="In the game" Style="{StaticResource MutedText}" Margin="0,6,0,2" />
+                                            <TextBlock Text="In the game" Style="{StaticResource MutedText}" Margin="0,8,0,4" />
                                             <ItemsControl ItemsSource="{Binding InGame}">
-                                                <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Wrap}" Foreground="{StaticResource Text}" Margin="0,0,0,2" /></DataTemplate></ItemsControl.ItemTemplate>
+                                                <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Wrap}" Foreground="{StaticResource Text}" Margin="0,0,0,4" /></DataTemplate></ItemsControl.ItemTemplate>
                                             </ItemsControl>
-                                            <TextBlock Text="Outside the game" Style="{StaticResource MutedText}" Margin="0,6,0,2" />
+                                            <TextBlock Text="Outside the game" Style="{StaticResource MutedText}" Margin="0,8,0,4" />
                                             <ItemsControl ItemsSource="{Binding OutOfGame}">
-                                                <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Wrap}" Foreground="{StaticResource Text}" Margin="0,0,0,2" /></DataTemplate></ItemsControl.ItemTemplate>
+                                                <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Wrap}" Foreground="{StaticResource Text}" Margin="0,0,0,4" /></DataTemplate></ItemsControl.ItemTemplate>
                                             </ItemsControl>
-                                            <Button Content="{Binding ActionLabel}" Command="{Binding ApplyCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                            <Button Content="{Binding ActionLabel}" Command="{Binding ApplyCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,8,0,0"
                                                     Visibility="{Binding HasAction, Converter={StaticResource Vis}}" />
                                             <TextBlock Text="{Binding Result}" Style="{StaticResource Wrap}" Margin="0,4,0,0" />
                                         </StackPanel>
@@ -666,6 +666,7 @@
                         </ItemsControl>
                         <WrapPanel Margin="0,8,0,0">
                             <Button Content="Open game folder" Margin="0,0,8,8" Command="{Binding OpenFolderCommand}" />
+                            <Button Content="Copy shortcut command" Margin="0,0,8,8" Command="{Binding CopyShortcutCommand}" ToolTip="For a desktop shortcut, Steam or a Stream Deck button" />
                             <ItemsControl ItemsSource="{Binding GuideLinks}">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
@@ -737,7 +738,7 @@
                             </StackPanel>
                             <StackPanel>
                                 <TextBlock Text="{Binding TrainerName}" FontWeight="SemiBold" Foreground="{StaticResource Text}" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding TrainerMatchText}" Style="{StaticResource MutedText}" Margin="0,2,0,0" />
+                                <TextBlock Text="{Binding TrainerMatchText}" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
                             </StackPanel>
                         </DockPanel>
                         <CheckBox Content="Open it with the game" IsChecked="{Binding TrainerLaunchWithGame}" Margin="0,12,0,0" />
@@ -751,9 +752,9 @@
                         <CheckBox Content="Close it when the game closes" IsChecked="{Binding TrainerCloseWithGame}" Margin="0,8,0,0" />
                         <TextBlock Text="Your cheats" Style="{StaticResource MutedText}" Margin="0,12,0,4" />
                         <TextBlock Text="Tick &quot;On at launch&quot; for the on/off options you always use: once the trainer has found the game, Fitz presses their hotkeys for you. Don't tick one-shot actions (add experience, teleport, save location): they'd run at every launch. Favourites are shown in the overlay when the trainer opens."
-                                   Style="{StaticResource Wrap}" FontSize="12" Margin="0,0,0,6" />
-                        <CheckBox Content="After switching them on, go back to the game (otherwise the trainer stays in front)" IsChecked="{Binding TrainerReturnToGame}" Margin="0,0,0,6" />
-                        <Button Content="Read the option list from FLiNG" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,0,0,6" Command="{Binding RefreshCheatsCommand}"
+                                   Style="{StaticResource Wrap}" FontSize="12" Margin="0,0,0,8" />
+                        <CheckBox Content="After switching them on, go back to the game (otherwise the trainer stays in front)" IsChecked="{Binding TrainerReturnToGame}" Margin="0,0,0,8" />
+                        <Button Content="Read the option list from FLiNG" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,0,0,8" Command="{Binding RefreshCheatsCommand}"
                                 ToolTip="Fills in the list from the trainer's page, keeping the options you've ticked" />
                         <ItemsControl ItemsSource="{Binding Cheats}">
                             <ItemsControl.ItemTemplate>
@@ -773,7 +774,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Text="Add an option by hand" Style="{StaticResource MutedText}" Margin="0,10,0,4" />
+                        <TextBlock Text="Add an option by hand" Style="{StaticResource MutedText}" Margin="0,8,0,4" />
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="Add" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding AddCheatCommand}" />
                             <TextBox DockPanel.Dock="Left" Width="150" Text="{Binding NewCheatHotkey, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Hotkey, for example Num 2" ToolTip="The hotkey as the trainer shows it: Num 2, Ctrl+Num 5, Alt+Num 1" />
@@ -800,7 +801,7 @@
                         <ItemsControl ItemsSource="{Binding SavedDeviceCaps}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <DockPanel Margin="0,0,0,2">
+                                    <DockPanel Margin="0,0,0,4">
                                         <Button DockPanel.Dock="Right" Content="Remove" Style="{StaticResource GhostButton}" Command="{Binding RemoveCommand}" />
                                         <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
                                     </DockPanel>
@@ -830,7 +831,7 @@
                 <TextBlock Text="Sound" Style="{StaticResource H2}" />
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <ComboBox SelectedIndex="{Binding GameAudioIndex}" HorizontalAlignment="Left" MinWidth="220" MinHeight="32" AutomationProperties.Name="Sound profile for this game">
+                        <ComboBox SelectedIndex="{Binding GameAudioIndex}" HorizontalAlignment="Left" MinWidth="220" MinHeight="44" AutomationProperties.Name="Sound profile for this game">
                             <ComboBoxItem Content="Default (from Settings)" />
                             <ComboBoxItem Content="Off" />
                             <ComboBoxItem Content="Clarity (voices and detail)" />
@@ -852,7 +853,7 @@
                         <TextBlock Text="{Binding UpscalerInGame}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,8,0,0" />
                         <ItemsControl ItemsSource="{Binding UpscalerDllLines}" Margin="0,4,0,0">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Figure}" FontSize="12" Margin="0,0,0,2" /></DataTemplate>
+                                <DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Figure}" FontSize="12" Margin="0,0,0,4" /></DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <TextBlock Text="{Binding UpscalerFrameGen}" Style="{StaticResource Wrap}" Margin="0,8,0,0" Visibility="{Binding UpscalerFrameGen, Converter={StaticResource HasValue}}" />
@@ -862,7 +863,7 @@
                                 <TextBlock Text="{Binding OptiScalerWhy}" Style="{StaticResource Wrap}" Margin="0,4,0,8" />
                                 <WrapPanel Visibility="{Binding OptiScalerInstalled, Converter={StaticResource NotVis}}" Margin="0,0,0,8">
                                     <TextBlock Text="Quality mode" VerticalAlignment="Center" Margin="0,0,8,0" Style="{StaticResource MutedText}" />
-                                    <ComboBox ItemsSource="{Binding OptiScalerModes}" SelectedIndex="{Binding OptiScalerModeIndex, Mode=TwoWay}" MinHeight="32" MinWidth="170" AutomationProperties.Name="OptiScaler quality mode" />
+                                    <ComboBox ItemsSource="{Binding OptiScalerModes}" SelectedIndex="{Binding OptiScalerModeIndex, Mode=TwoWay}" MinHeight="44" MinWidth="170" AutomationProperties.Name="OptiScaler quality mode" />
                                 </WrapPanel>
                                 <TextBlock Text="{Binding OptiScalerStatus}" Style="{StaticResource Wrap}" Margin="0,0,0,8" Visibility="{Binding OptiScalerStatus, Converter={StaticResource HasValue}}" />
                                 <StackPanel Orientation="Horizontal">
@@ -877,7 +878,7 @@
                                 <TextBlock Text="AMD NR (neural rendering)" FontWeight="SemiBold" Foreground="{StaticResource Text}" />
                                 <TextBlock Text="A neural-network picture pass for AMD graphics, built into a modified OptiScaler. Experimental: it replaces OptiScaler in this game, needs AMD Adrenalin 26.9.1 or newer and a download of about 0.5 GB, and slows the game down on weaker chips." Style="{StaticResource Wrap}" Margin="0,4,0,8" />
                                 <TextBlock Text="{Binding AmdNrNote}" Style="{StaticResource Wrap}" Margin="0,0,0,8" Visibility="{Binding AmdNrNote, Converter={StaticResource HasValue}}" />
-                                <Button Content="Install AMD NR" HorizontalAlignment="Left" MinHeight="32" Command="{Binding InstallAmdNrCommand}" IsEnabled="{Binding CanInstallAmdNr}" AutomationProperties.Name="Install AMD NR" />
+                                <Button Content="Install AMD NR" HorizontalAlignment="Left" MinHeight="44" Command="{Binding InstallAmdNrCommand}" IsEnabled="{Binding CanInstallAmdNr}" AutomationProperties.Name="Install AMD NR" />
                                 <TextBlock Text="Official pre-release from github.com/3zwr1/AMD-NR---OptiScaler, checked against its published checksum. Single-player only. Remove it with Remove OptiScaler above." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,8,0,0" />
                             </StackPanel>
                         </Border>

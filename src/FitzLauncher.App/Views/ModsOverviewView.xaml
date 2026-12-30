@@ -18,7 +18,7 @@
                                 <Button DockPanel.Dock="Right" Content="Manage mods" Style="{StaticResource PrimaryButton}" Command="{Binding OpenCommand}" />
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" Foreground="{StaticResource Text}" />
-                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource MutedText}" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
                                 </StackPanel>
                             </DockPanel>
                         </Border>

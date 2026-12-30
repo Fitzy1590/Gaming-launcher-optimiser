@@ -17,11 +17,13 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         var nxm = FitzLauncher.App.Services.Mods.NxmHandler.FromArgs(e.Args);
+        var play = FitzLauncher.Core.Sessions.PlayRequest.FromArgs(e.Args);
         _single = new Mutex(true, @"Local\FitzLauncher.SingleInstance", out _ownsMutex);
         if (!_ownsMutex)
         {
             // Started by a Nexus "Mod Manager Download" link: hand it to the launcher that's already open.
             if (nxm is not null) FitzLauncher.App.Services.Mods.NxmHandler.SendToRunning(nxm);
+            else if (play is not null) FitzLauncher.App.Services.Mods.NxmHandler.SendToRunning(FitzLauncher.App.Services.Mods.NxmHandler.PlayPrefix + play);
             Shutdown();
             return;
         }
@@ -57,7 +59,7 @@ public partial class App : Application
 
         // Undo a Game Mode / power limit left active by a crash or power cut, before anything else.
         var services = _services;
-        _ = Task.Run(() =>
+        var recovery = Task.Run(() =>
         {
             // Cooling and the tuner changed the power plan Game Mode had switched to, so they are undone first, while it is still active.
             FitzLauncher.Windows.CoolingController.RecoverIfNeeded(services.Paths);
@@ -108,7 +110,11 @@ public partial class App : Application
         if (previousCrash is { } pc) Dispatcher.BeginInvoke(() => CrashReporter.Show(pc.error, pc.report, fatal: false), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
         // Nexus "Mod Manager Download" links: from this start-up, and from later clicks while running.
-        if (!CrashReporter.SafeMode) _ = FitzLauncher.App.Services.Mods.NxmHandler.ListenAsync(link => Dispatcher.BeginInvoke(() => _ = vm.HandleNxmAsync(link)), _nxmStop.Token);
+        if (!CrashReporter.SafeMode) _ = FitzLauncher.App.Services.Mods.NxmHandler.ListenAsync(link => Dispatcher.BeginInvoke(() =>
+        {
+            if (link.StartsWith(FitzLauncher.App.Services.Mods.NxmHandler.PlayPrefix, StringComparison.Ordinal)) vm.PlayByName(link[FitzLauncher.App.Services.Mods.NxmHandler.PlayPrefix.Length..]);
+            else _ = vm.HandleNxmAsync(link);
+        }), _nxmStop.Token);
         var window = new MainWindow(vm);
         MainWindow = window;
         FitzLauncher.Windows.WindowsActions.OpenLauncher = () => Dispatcher.BeginInvoke(() =>
@@ -147,6 +153,8 @@ public partial class App : Application
         _ = vm.UpscalersDailyAsync();
         if (_services.Settings.StartInBigPicture) Dispatcher.BeginInvoke(() => vm.BigPictureCommand.Execute(null), DispatcherPriority.ApplicationIdle);
         if (nxm is not null) _ = vm.HandleNxmAsync(nxm);
+        // Only once crash recovery has finished, so it can't undo what this session is about to change.
+        if (play is not null) _ = recovery.ContinueWith(_ => Dispatcher.BeginInvoke(() => vm.PlayByName(play)), TaskScheduler.Default);
     }
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)

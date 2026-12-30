@@ -1,5 +1,3 @@
-using FitzLauncher.Core.Models;
-
 namespace FitzLauncher.Core.Optimization;
 
 public enum AbKind { Cooling, FpsCap, Manual }

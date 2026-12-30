@@ -23,7 +23,7 @@
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{StaticResource Text}" />
-                                <TextBlock Text="{Binding Why}" Style="{StaticResource Wrap}" Margin="0,2,0,0" />
+                                <TextBlock Text="{Binding Why}" Style="{StaticResource Wrap}" Margin="0,4,0,0" />
                                 <TextBlock Text="{Binding History}" Style="{StaticResource Wrap}" Margin="0,4,0,0" Foreground="{StaticResource Secondary}"
                                            Visibility="{Binding HasHistory, Converter={StaticResource Vis}}" />
                                 <Grid Margin="0,12,0,0">
@@ -34,11 +34,11 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
                                         <TextBlock Text="Now" Style="{StaticResource MutedText}" />
-                                        <ComboBox ItemsSource="{x:Static vm:ResourceChoiceRow.NowOptions}" MinHeight="32" SelectedIndex="{Binding Now, Mode=TwoWay}" AutomationProperties.Name="What to do with this app now" />
+                                        <ComboBox ItemsSource="{x:Static vm:ResourceChoiceRow.NowOptions}" MinHeight="44" SelectedIndex="{Binding Now, Mode=TwoWay}" AutomationProperties.Name="What to do with this app now" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="Next time" Style="{StaticResource MutedText}" />
-                                        <ComboBox ItemsSource="{x:Static vm:ResourceChoiceRow.NextOptions}" MinHeight="32" SelectedIndex="{Binding Next, Mode=TwoWay}" AutomationProperties.Name="What to do next time" />
+                                        <ComboBox ItemsSource="{x:Static vm:ResourceChoiceRow.NextOptions}" MinHeight="44" SelectedIndex="{Binding Next, Mode=TwoWay}" AutomationProperties.Name="What to do next time" />
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>

@@ -13,7 +13,7 @@
                                 <ColumnDefinition Width="40" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Style="{StaticResource Icon}" Text="{TemplateBinding Tag}" Foreground="{StaticResource Secondary}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                            <TextBlock Style="{StaticResource Icon}" Text="{TemplateBinding Tag}" Foreground="{StaticResource Secondary}" VerticalAlignment="Top" Margin="0,4,0,0" />
                             <ContentPresenter Grid.Column="1" />
                         </Grid>
                     </ControlTemplate>

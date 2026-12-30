@@ -3,7 +3,6 @@ using System.Text;
 using FitzLauncher.Core.Models;
 using FitzLauncher.Core.Mods;
 using FitzLauncher.Core.Trainers;
-using Xunit;
 
 namespace FitzLauncher.Core.Tests;
 

@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using FitzLauncher.Core.Optimization;
 
 namespace FitzLauncher.App.ViewModels;
 

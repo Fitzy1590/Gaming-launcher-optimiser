@@ -1,6 +1,5 @@
 using FitzLauncher.Core.Input;
 using FitzLauncher.Core.Models;
-using Xunit;
 
 namespace FitzLauncher.Core.Tests;
 

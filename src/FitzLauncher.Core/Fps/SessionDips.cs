@@ -1,5 +1,3 @@
-using FitzLauncher.Core.Models;
-
 namespace FitzLauncher.Core.Fps;
 
 /// <summary>One FPS dip as shown on the game page. <paramref name="App"/> is null when nothing else was seen using the CPU.</summary>

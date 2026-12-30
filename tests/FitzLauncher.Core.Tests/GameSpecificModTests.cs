@@ -1,5 +1,4 @@
 using FitzLauncher.Core.Mods;
-using Xunit;
 
 namespace FitzLauncher.Core.Tests;
 

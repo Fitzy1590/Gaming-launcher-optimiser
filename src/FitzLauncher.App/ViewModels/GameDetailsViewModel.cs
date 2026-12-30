@@ -105,6 +105,14 @@ public sealed partial class GameDetailsViewModel : ObservableObject
 
     // ------------------------------------------------------------------ commands
 
+    /// <summary>A command for a desktop shortcut, Steam or a Stream Deck button.</summary>
+    [RelayCommand]
+    private void CopyShortcut()
+    {
+        try { System.Windows.Clipboard.SetText($"\"{Environment.ProcessPath}\" --play \"{Game.Name}\""); Status = "Copied. Paste it into a shortcut's target to start this game."; }
+        catch (System.Runtime.InteropServices.COMException) { Status = "The clipboard is busy. Try again."; }
+    }
+
     [RelayCommand] private void Play() => _play(Card);
     [RelayCommand] private void Remove() => _remove(Card);
     [RelayCommand] private void Edit() => _edit(Card);

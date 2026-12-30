@@ -55,3 +55,10 @@ Finished work, old decisions and the Auto TDP history are in `FEATURE_PROGRESS.a
 - [x] "Surprise me" picks a random game from those shown; search also matches tags (`#tag` for tags only); Ctrl+5/6/7 open Home, Mods, Storage. Core logic tested.
 - [x] Buttons, filter chips, text boxes and sliders are at least 44 high.
 - [ ] Not seen on Windows: check the new sizes on the handheld.
+
+## 27. Store folders, play history export, launch shortcuts (2026-12-30)
+- [x] "Find Steam, Epic and GOG" adds their game folders in the scan window (read-only).
+- [x] Play history exports to CSV; `--play "Name"` starts a game, with a button that copies the command.
+- [x] Session history is parsed again only when the file changes. Unused `using` lines removed.
+- [x] Margins and padding moved to the 4/8 grid; remaining 32 px buttons and drop-downs raised to 44.
+- [ ] Not seen on Windows: layout, store detection, shortcut launch.

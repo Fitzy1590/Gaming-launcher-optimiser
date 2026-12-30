@@ -3,7 +3,6 @@ using FitzLauncher.Core.Diagnostics;
 using FitzLauncher.Core.Models;
 using FitzLauncher.Core.Telemetry;
 using FitzLauncher.Core.Upscalers;
-using Xunit;
 
 namespace FitzLauncher.Core.Tests;
 
