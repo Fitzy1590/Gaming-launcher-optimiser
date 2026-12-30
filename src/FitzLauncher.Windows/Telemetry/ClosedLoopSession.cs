@@ -1,8 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using FitzLauncher.Core.Fps;
-using FitzLauncher.Core.Optimization;
-using FitzLauncher.Core.Storage;
 using FitzLauncher.Core.Telemetry;
 
 namespace FitzLauncher.Windows;

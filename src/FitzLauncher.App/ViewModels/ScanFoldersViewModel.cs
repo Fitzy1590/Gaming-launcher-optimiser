@@ -160,6 +160,17 @@ public sealed partial class ScanFoldersViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task AddStoreFoldersAsync()
+    {
+        var found = await Task.Run(FitzLauncher.App.Services.InstalledStores.Folders);
+        var added = found.Where(f => !Folders.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList();
+        if (added.Count == 0) { Summary = found.Count == 0 ? "No Steam, Epic or GOG game folders were found." : "Your Steam, Epic and GOG folders are already listed."; return; }
+        foreach (var f in added) Folders.Add(f);
+        SaveFolders();
+        await ScanAsync();
+    }
+
+    [RelayCommand]
     private void RemoveFolder(string folder)
     {
         Folders.Remove(folder);

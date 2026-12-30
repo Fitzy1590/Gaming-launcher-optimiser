@@ -8,8 +8,11 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <StackPanel>
-            <TextBlock Text="FPS history" Style="{StaticResource H1}" />
-            <TextBlock Text="{Binding Totals}" Style="{StaticResource MutedText}" Margin="0,2,0,16" />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Export to spreadsheet" Style="{StaticResource GhostButton}" Command="{Binding ExportCommand}" ToolTip="Save your play history as a CSV file" />
+                <TextBlock Text="FPS history" Style="{StaticResource H1}" />
+            </DockPanel>
+            <TextBlock Text="{Binding Totals}" Style="{StaticResource MutedText}" Margin="0,4,0,16" />
         </StackPanel>
 
         <Grid Grid.Row="1" Margin="0,0,0,8" TextElement.Foreground="{StaticResource Muted}">

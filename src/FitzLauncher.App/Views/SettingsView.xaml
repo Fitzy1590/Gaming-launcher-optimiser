@@ -69,7 +69,7 @@
                         <CheckBox Content="Pause Windows Update, background downloads, indexing and telemetry services" IsChecked="{Binding G.StopServices}" />
                         <CheckBox Content="Close updaters and pause sync apps (OneDrive) during play" IsChecked="{Binding G.CloseBackgroundApps}" />
                         <CheckBox Content="Raise the game's priority (Above normal)" IsChecked="{Binding G.RaiseGamePriority}" />
-                        <CheckBox Content="Use High instead of Above normal (can starve audio and the overlay on handhelds)" IsChecked="{Binding G.HighGamePriority}" IsEnabled="{Binding G.RaiseGamePriority}" Margin="26,0,0,0" />
+                        <CheckBox Content="Use High instead of Above normal (can starve audio and the overlay on handhelds)" IsChecked="{Binding G.HighGamePriority}" IsEnabled="{Binding G.RaiseGamePriority}" Margin="24,0,0,0" />
                         <CheckBox Content="Push idle background apps out of memory at game start (PCs under 20 GB; they load back slower)" IsChecked="{Binding G.TrimBackgroundMemory}" />
                         <CheckBox Content="Give the game's disk reads top priority (needs admin; ends when the game closes)" IsChecked="{Binding G.RaiseIoPriority}" />
                         <CheckBox Content="Lower the priority of browsers and other background apps" IsChecked="{Binding G.LowerBackgroundPriority}" />
@@ -92,7 +92,7 @@
                     <TextBlock Text="Everything is restored when the game closes, and also on the next start if the PC crashes mid-game." Style="{StaticResource Wrap}" Margin="0,8,0,0" />
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0" IsEnabled="{Binding G.Enabled}">
                         <TextBlock Text="Sound profile while playing (needs Equalizer APO):" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <ComboBox SelectedIndex="{Binding AudioProfileIndex}" MinWidth="160" MinHeight="32" AutomationProperties.Name="Sound profile">
+                        <ComboBox SelectedIndex="{Binding AudioProfileIndex}" MinWidth="160" MinHeight="44" AutomationProperties.Name="Sound profile">
                             <ComboBoxItem Content="Off" />
                             <ComboBoxItem Content="Clarity (voices and detail)" />
                             <ComboBoxItem Content="Footsteps (less rumble)" />
@@ -116,13 +116,13 @@
                     <TextBlock Text="{Binding ZeroHookText}" Style="{StaticResource Wrap}" />
                     <TextBlock Text="Scan for heavy background apps" FontWeight="SemiBold" Margin="0,16,0,4" />
                     <TextBlock Text="A one-second look at what is using the most CPU, GPU and memory right now. It changes nothing; during a game the resource guard (above) does the holding back." Style="{StaticResource Wrap}" />
-                    <Button Content="Scan now" Command="{Binding ScanNowCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" MinHeight="32" Padding="12,4" AutomationProperties.Name="Scan for heavy background apps" />
+                    <Button Content="Scan now" Command="{Binding ScanNowCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" MinHeight="44" Padding="12,4" AutomationProperties.Name="Scan for heavy background apps" />
                     <TextBlock Text="{Binding ScanText}" Style="{StaticResource Wrap}" />
                     <ItemsControl ItemsSource="{Binding ScanRows}" Margin="0,4,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <DockPanel Margin="0,4">
-                                    <Button DockPanel.Dock="Right" Content="Never touch" Command="{Binding NeverTouchCommand}" Visibility="{Binding CanProtect, Converter={StaticResource Vis}}" MinHeight="32" Padding="12,4" AutomationProperties.Name="Never touch this app" />
+                                    <Button DockPanel.Dock="Right" Content="Never touch" Command="{Binding NeverTouchCommand}" Visibility="{Binding CanProtect, Converter={StaticResource Vis}}" MinHeight="44" Padding="12,4" AutomationProperties.Name="Never touch this app" />
                                     <StackPanel>
                                         <TextBlock Text="{Binding Name, Mode=OneWay}" FontWeight="Medium" />
                                         <TextBlock Text="{Binding Usage, Mode=OneWay}" Style="{StaticResource Wrap}" />
@@ -137,8 +137,8 @@
                     <ItemsControl ItemsSource="{Binding ResourceRules}" Margin="0,8,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <DockPanel Margin="0,2">
-                                    <Button DockPanel.Dock="Right" Content="Forget" Command="{Binding ForgetCommand}" MinHeight="32" Padding="12,4" AutomationProperties.Name="Forget this choice" />
+                                <DockPanel Margin="0,4">
+                                    <Button DockPanel.Dock="Right" Content="Forget" Command="{Binding ForgetCommand}" MinHeight="44" Padding="12,4" AutomationProperties.Name="Forget this choice" />
                                     <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="Medium" /><Run Text=" · " /><Run Text="{Binding Text, Mode=OneWay}" /></TextBlock>
                                 </DockPanel>
                             </DataTemplate>
@@ -147,11 +147,11 @@
                     <ItemsControl ItemsSource="{Binding ResourceHistory}" Margin="0,8,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock Style="{StaticResource Wrap}" Margin="0,2"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="Medium" /><Run Text=" · " /><Run Text="{Binding Text, Mode=OneWay}" /></TextBlock>
+                                <TextBlock Style="{StaticResource Wrap}" Margin="0,4"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="Medium" /><Run Text=" · " /><Run Text="{Binding Text, Mode=OneWay}" /></TextBlock>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Button Content="Forget everything it has learned" HorizontalAlignment="Left" Margin="0,8,0,0" MinHeight="32" Padding="12,4" Command="{Binding ResetResourceGuardCommand}" />
+                    <Button Content="Forget everything it has learned" HorizontalAlignment="Left" Margin="0,8,0,0" MinHeight="44" Padding="12,4" Command="{Binding ResetResourceGuardCommand}" />
                 </StackPanel>
             </Border>
 
@@ -212,7 +212,7 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <CheckBox Content="Set a power limit per game and learn the lowest one that still holds the FPS target" IsChecked="{Binding S.PowerControl}" />
-                    <CheckBox Content="Tune it live while playing (+3 W when the target is missed, −2 W while it holds easily)" IsChecked="{Binding S.LivePowerTuning}" IsEnabled="{Binding S.PowerControl}" Margin="26,4,0,0" />
+                    <CheckBox Content="Tune it live while playing (+3 W when the target is missed, −2 W while it holds easily)" IsChecked="{Binding S.LivePowerTuning}" IsEnabled="{Binding S.PowerControl}" Margin="24,4,0,0" />
                     <TextBlock Text="Uses RyzenAdj, the free tool handheld utilities use. Download it once from github.com/FlyGoat/RyzenAdj. If your device's own app (OneXConsole) also sets the power limit, turn that off while the launcher manages it, or the two will fight."
                                Style="{StaticResource Wrap}" Margin="0,8,0,8" />
                     <DockPanel Margin="0,0,0,8">
@@ -286,7 +286,7 @@
                     <ItemsControl ItemsSource="{Binding Snapshots}" Margin="0,8,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <DockPanel Margin="0,0,0,2">
+                                <DockPanel Margin="0,0,0,4">
                                     <Button DockPanel.Dock="Right" Content="Restore" Style="{StaticResource GhostButton}" Command="{Binding RestoreCommand}" />
                                     <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
                                 </DockPanel>
@@ -318,7 +318,7 @@
                         <TextBlock DockPanel.Dock="Left" Text="Nexus API key" Width="110" VerticalAlignment="Center" />
                         <TextBox Text="{Binding NexusKeyInput, UpdateSourceTrigger=PropertyChanged}" ToolTip="Paste the key and Save. Save with the box empty to remove it." />
                     </DockPanel>
-                    <TextBlock Text="A Nexus key is saved." Style="{StaticResource MutedText}" Margin="110,0,0,8" Visibility="{Binding HasNexusKey, Converter={StaticResource Vis}}" />
+                    <TextBlock Text="A Nexus key is saved." Style="{StaticResource MutedText}" Margin="112,0,0,8" Visibility="{Binding HasNexusKey, Converter={StaticResource Vis}}" />
                     <CheckBox Content="Open Nexus &quot;Mod Manager Download&quot; links in Fitz Launcher (your previous mod manager gets them back if you turn this off)" IsChecked="{Binding NxmHandler}" Margin="0,0,0,4" />
                     <CheckBox Content="Track mods on my Nexus account when Fitz installs them (their updates show on Nexus too)" IsChecked="{Binding S.NexusTrackOnInstall}" Margin="0,0,0,4" />
                     <CheckBox Content="Check mods before each launch: put back missing mod files and turn required mods back on automatically; warn about anything else" IsChecked="{Binding S.ModLaunchCheck}" Margin="0,0,0,12" />
@@ -330,7 +330,7 @@
                         <TextBlock DockPanel.Dock="Left" Text="mod.io API key" Width="110" VerticalAlignment="Center" />
                         <TextBox Text="{Binding ModIoKeyInput, UpdateSourceTrigger=PropertyChanged}" />
                     </DockPanel>
-                    <TextBlock Text="A mod.io key is saved." Style="{StaticResource MutedText}" Margin="110,0,0,8" Visibility="{Binding HasModIoKey, Converter={StaticResource Vis}}" />
+                    <TextBlock Text="A mod.io key is saved." Style="{StaticResource MutedText}" Margin="112,0,0,8" Visibility="{Binding HasModIoKey, Converter={StaticResource Vis}}" />
                     <TextBlock Text="{Binding ModsStatus}" Style="{StaticResource Wrap}" Foreground="{StaticResource Text}" Visibility="{Binding ModsStatus, Converter={StaticResource HasValue}}" />
                 </StackPanel>
             </Border>
@@ -347,7 +347,7 @@
                     </DockPanel>
                     <ItemsControl ItemsSource="{Binding Connected}">
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate><TextBlock Text="{Binding}" Margin="0,0,0,2" /></DataTemplate>
+                            <DataTemplate><TextBlock Text="{Binding}" Margin="0,0,0,4" /></DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <DockPanel Margin="0,12,0,4">
@@ -375,12 +375,12 @@
 
                     <TextBlock Text="PS button" FontWeight="SemiBold" Foreground="{StaticResource Text}" Margin="0,16,0,4" />
                     <CheckBox Content="PS button shortcuts: hold PS and press a button for a Windows action (a quick PS tap on its own still opens OneXConsole)" IsChecked="{Binding CombosEnabled}" />
-                    <StackPanel Margin="26,6,0,8" Visibility="{Binding CombosEnabled, Converter={StaticResource Vis}}">
+                    <StackPanel Margin="24,8,0,8" Visibility="{Binding CombosEnabled, Converter={StaticResource Vis}}">
                         <ItemsControl ItemsSource="{Binding ComboRows}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <DockPanel Margin="0,0,16,6">
+                                    <DockPanel Margin="0,0,16,8">
                                         <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" Width="150" VerticalAlignment="Center" />
                                         <ComboBox ItemsSource="{x:Static vm:PadComboRow.Choices}" DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Action}" AutomationProperties.Name="{Binding Name}" />
                                     </DockPanel>
@@ -391,12 +391,12 @@
 
                         <TextBlock Text="Actions wheel" FontWeight="SemiBold" Foreground="{StaticResource Text}" Margin="0,16,0,4" />
                         <CheckBox Content="Show the actions wheel (experimental) when PS is held on its own: flick the right stick to a slot and release PS to run it. It also lists every PS + button shortcut as a guide" IsChecked="{Binding WheelEnabled}" />
-                        <StackPanel Visibility="{Binding WheelEnabled, Converter={StaticResource Vis}}" Margin="0,6,0,0">
+                        <StackPanel Visibility="{Binding WheelEnabled, Converter={StaticResource Vis}}" Margin="0,8,0,0">
                             <ItemsControl ItemsSource="{Binding WheelRows}">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <DockPanel Margin="0,0,16,6">
+                                        <DockPanel Margin="0,0,16,8">
                                             <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" Width="110" VerticalAlignment="Center" />
                                             <ComboBox ItemsSource="{x:Static vm:PadComboRow.Choices}" DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Action}" AutomationProperties.Name="{Binding Name}" />
                                         </DockPanel>
@@ -404,14 +404,14 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <Button Content="Preview the wheel" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Command="{Binding PreviewWheelCommand}" />
-                            <TextBlock Text="The wheel shows over borderless games (not exclusive fullscreen), without taking focus from the game. A quick tap of PS still opens OneXConsole." Style="{StaticResource Wrap}" FontSize="12" Margin="0,6,0,0" />
+                            <TextBlock Text="The wheel shows over borderless games (not exclusive fullscreen), without taking focus from the game. A quick tap of PS still opens OneXConsole." Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
                         </StackPanel>
-                        <Button Content="Reset to defaults" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,6,0,0" Command="{Binding ResetCombosCommand}" />
+                        <Button Content="Reset to defaults" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ResetCombosCommand}" />
                     </StackPanel>
                     <CheckBox Content="PS button opens OneXConsole (press again to go back to the game), in games too" IsChecked="{Binding PsButtonOpensConsole}" />
-                    <StackPanel Margin="26,4,0,0" Visibility="{Binding PsButtonOpensConsole, Converter={StaticResource Vis}}">
+                    <StackPanel Margin="24,4,0,0" Visibility="{Binding PsButtonOpensConsole, Converter={StaticResource Vis}}">
                         <CheckBox Content="Drive OneXConsole with the DualShock while it's open (acts as an Xbox controller; uses ViGEmBus, otherwise arrow keys, Enter and Esc)" IsChecked="{Binding ConsolePadMirror}" />
-                        <DockPanel Margin="0,6,0,0">
+                        <DockPanel Margin="0,8,0,0">
                             <Button DockPanel.Dock="Right" Content="Try it" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding TestConsoleCommand}" />
                             <Button DockPanel.Dock="Right" Content="Choose…" Style="{StaticResource GhostButton}" Command="{Binding ChooseConsoleCommand}" />
                             <TextBlock Text="{Binding ConsoleText}" Style="{StaticResource Wrap}" FontSize="12" VerticalAlignment="Center" />
@@ -426,7 +426,7 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <CheckBox Content="Open AI Game Companion with every game: ask about a quest or puzzle, with a screenshot, without leaving the game" IsChecked="{Binding GameHelpWithGames}" />
-                    <TextBlock Text="{Binding GameHelpText}" Style="{StaticResource Wrap}" FontSize="12" Margin="0,6,0,0" />
+                    <TextBlock Text="{Binding GameHelpText}" Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <Button Content="Get it" Command="{Binding GetGameHelpCommand}" />
                         <Button Content="Choose…" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding ChooseGameHelpCommand}" />
@@ -442,7 +442,7 @@
                     <CheckBox Content="Pause the game when the screen turns off or the device sleeps, and carry on where you left off when it wakes" IsChecked="{Binding S.PauseOnSleep}" />
                     <CheckBox Content="Let the device sleep when idle during a game (controller input counts as activity)" IsChecked="{Binding S.IdleSleepInGame}" />
                     <CheckBox Content="Low-power sleep: best power efficiency mode, a low APU power limit and no launcher polling while asleep (quieter fans)" IsChecked="{Binding S.LowPowerSleep}" />
-                    <DockPanel Margin="26,4,0,0" Visibility="{Binding S.LowPowerSleep, Converter={StaticResource Vis}}">
+                    <DockPanel Margin="24,4,0,0" Visibility="{Binding S.LowPowerSleep, Converter={StaticResource Vis}}">
                         <TextBlock DockPanel.Dock="Left" Text="Power while asleep" Width="140" VerticalAlignment="Center" />
                         <TextBlock DockPanel.Dock="Right" Text="{Binding S.SleepWatts, StringFormat={}{0} W}" Width="48" TextAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Figure}" FontSize="12" />
                         <Slider Minimum="4" Maximum="15" Value="{Binding S.SleepWatts}" ToolTip="APU power limit while the screen is off (needs RyzenAdj)" />
@@ -573,9 +573,9 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <CheckBox Content="Show the launcher's in-game overlay (through RTSS; each game can have its own layout or turn it off on its page)" IsChecked="{Binding OverlayEditor.Enabled}" Margin="0,0,0,8" />
-                    <views:OverlayEditor DataContext="{Binding OverlayEditor}" Margin="26,0,0,8" Visibility="{Binding Enabled, Converter={StaticResource Vis}}" />
+                    <views:OverlayEditor DataContext="{Binding OverlayEditor}" Margin="24,0,0,8" Visibility="{Binding Enabled, Converter={StaticResource Vis}}" />
                     <TextBlock Text="Seeing two FPS counters? MSI Afterburner draws its own block too. Keep one: turn this overlay off, or in Afterburner → Settings → Monitoring untick &quot;Show in On-Screen Display&quot; for framerate, temperatures and power."
-                               Style="{StaticResource Wrap}" Margin="0,2,0,8" />
+                               Style="{StaticResource Wrap}" Margin="0,4,0,8" />
                     <CheckBox Content="Use MSI Afterburner's sensor readings when it's running (no double sensor polling)" IsChecked="{Binding S.PreferAfterburnerSensors}" />
                     <TextBlock Text="Designed not to conflict: the overlay line uses its own RTSS slot (Afterburner's lines stay as they are), only per-game RTSS profiles are touched (just the frame limit), and RTSS's global settings are never changed."
                                Style="{StaticResource Wrap}" Margin="0,8,0,0" />

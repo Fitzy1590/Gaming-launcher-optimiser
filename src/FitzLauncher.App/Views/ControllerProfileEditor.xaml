@@ -17,7 +17,7 @@
                         <Ellipse Width="16" Height="16" Stroke="{DynamicResource Accent}" StrokeThickness="2" Canvas.Left="{Binding LeftOutX}" Canvas.Top="{Binding LeftOutY}" />
                         <Ellipse Width="12" Height="12" Fill="{StaticResource Text}" Canvas.Left="{Binding LeftRawX}" Canvas.Top="{Binding LeftRawY}" />
                     </Canvas>
-                <StackPanel Margin="0,0,0,10" ToolTip="Stops drift: movement inside this is ignored">
+                <StackPanel Margin="0,0,0,8" ToolTip="Stops drift: movement inside this is ignored">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="%" VerticalAlignment="Center" Margin="4,0,0,0" />
                         <TextBox DockPanel.Dock="Right" Width="56" TextAlignment="Right" Text="{Binding LeftInner, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type an exact value (0-90)" AutomationProperties.Name="Deadzone percent" />
@@ -25,7 +25,7 @@
                     </DockPanel>
                     <Slider Minimum="0" Maximum="90" Value="{Binding LeftInner}" AutomationProperties.Name="Deadzone" />
                 </StackPanel>
-                <StackPanel Margin="0,0,0,10" ToolTip="Full output before the edge of the stick">
+                <StackPanel Margin="0,0,0,8" ToolTip="Full output before the edge of the stick">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="%" VerticalAlignment="Center" Margin="4,0,0,0" />
                         <TextBox DockPanel.Dock="Right" Width="56" TextAlignment="Right" Text="{Binding LeftOuter, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type an exact value (0-50)" AutomationProperties.Name="Outer deadzone percent" />
@@ -33,7 +33,7 @@
                     </DockPanel>
                     <Slider Minimum="0" Maximum="50" Value="{Binding LeftOuter}" AutomationProperties.Name="Outer deadzone" />
                 </StackPanel>
-                <StackPanel Margin="0,0,0,10" ToolTip="Counter the game's own deadzone so small movements register">
+                <StackPanel Margin="0,0,0,8" ToolTip="Counter the game's own deadzone so small movements register">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="%" VerticalAlignment="Center" Margin="4,0,0,0" />
                         <TextBox DockPanel.Dock="Right" Width="56" TextAlignment="Right" Text="{Binding LeftAnti, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type an exact value (0-50)" AutomationProperties.Name="Anti-deadzone percent" />
@@ -41,7 +41,7 @@
                     </DockPanel>
                     <Slider Minimum="0" Maximum="50" Value="{Binding LeftAnti}" AutomationProperties.Name="Anti-deadzone" />
                 </StackPanel>
-                <StackPanel Margin="0,0,0,10">
+                <StackPanel Margin="0,0,0,8">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="%" VerticalAlignment="Center" Margin="4,0,0,0" />
                         <TextBox DockPanel.Dock="Right" Width="56" TextAlignment="Right" Text="{Binding LeftSensitivity, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type an exact value (50-150)" AutomationProperties.Name="Sensitivity percent" />
@@ -67,7 +67,7 @@
                         <Ellipse Width="16" Height="16" Stroke="{DynamicResource Accent}" StrokeThickness="2" Canvas.Left="{Binding RightOutX}" Canvas.Top="{Binding RightOutY}" />
                         <Ellipse Width="12" Height="12" Fill="{StaticResource Text}" Canvas.Left="{Binding RightRawX}" Canvas.Top="{Binding RightRawY}" />
                     </Canvas>
-                <StackPanel Margin="0,0,0,10" ToolTip="Stops drift: movement inside this is ignored">
+                <StackPanel Margin="0,0,0,8" ToolTip="Stops drift: movement inside this is ignored">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="%" VerticalAlignment="Center" Margin="4,0,0,0" />
                         <TextBox DockPanel.Dock="Right" Width="56" TextAlignment="Right" Text="{Binding RightInner, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type an exact value (0-90)" AutomationProperties.Name="Deadzone percent" />
@@ -75,7 +75,7 @@
                     </DockPanel>
                     <Slider Minimum="0" Maximum="90" Value="{Binding RightInner}" AutomationProperties.Name="Deadzone" />
                 </StackPanel>
-                <StackPanel Margin="0,0,0,10" ToolTip="Full output before the edge of the stick">
+                <StackPanel Margin="0,0,0,8" ToolTip="Full output before the edge of the stick">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="%" VerticalAlignment="Center" Margin="4,0,0,0" />
                         <TextBox DockPanel.Dock="Right" Width="56" TextAlignment="Right" Text="{Binding RightOuter, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type an exact value (0-50)" AutomationProperties.Name="Outer deadzone percent" />
@@ -83,7 +83,7 @@
                     </DockPanel>
                     <Slider Minimum="0" Maximum="50" Value="{Binding RightOuter}" AutomationProperties.Name="Outer deadzone" />
                 </StackPanel>
-                <StackPanel Margin="0,0,0,10" ToolTip="Counter the game's own deadzone so small movements register">
+                <StackPanel Margin="0,0,0,8" ToolTip="Counter the game's own deadzone so small movements register">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="%" VerticalAlignment="Center" Margin="4,0,0,0" />
                         <TextBox DockPanel.Dock="Right" Width="56" TextAlignment="Right" Text="{Binding RightAnti, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type an exact value (0-50)" AutomationProperties.Name="Anti-deadzone percent" />
@@ -91,7 +91,7 @@
                     </DockPanel>
                     <Slider Minimum="0" Maximum="50" Value="{Binding RightAnti}" AutomationProperties.Name="Anti-deadzone" />
                 </StackPanel>
-                <StackPanel Margin="0,0,0,10">
+                <StackPanel Margin="0,0,0,8">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="%" VerticalAlignment="Center" Margin="4,0,0,0" />
                         <TextBox DockPanel.Dock="Right" Width="56" TextAlignment="Right" Text="{Binding RightSensitivity, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type an exact value (50-150)" AutomationProperties.Name="Sensitivity percent" />
@@ -112,7 +112,7 @@
         <Border Style="{StaticResource Card}">
             <StackPanel>
                 <TextBlock Text="Triggers" FontWeight="SemiBold" Foreground="{StaticResource Text}" Margin="0,0,0,8" />
-                <StackPanel Margin="0,0,0,10" ToolTip="Light presses below this are ignored">
+                <StackPanel Margin="0,0,0,8" ToolTip="Light presses below this are ignored">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="%" VerticalAlignment="Center" Margin="4,0,0,0" />
                         <TextBox DockPanel.Dock="Right" Width="56" TextAlignment="Right" Text="{Binding TriggerDeadzone, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type an exact value (0-90)" AutomationProperties.Name="Deadzone percent" />
@@ -120,7 +120,7 @@
                     </DockPanel>
                     <Slider Minimum="0" Maximum="90" Value="{Binding TriggerDeadzone}" AutomationProperties.Name="Deadzone" />
                 </StackPanel>
-                <StackPanel Margin="0,0,0,10" ToolTip="Lower = hair trigger: full output from a partial press">
+                <StackPanel Margin="0,0,0,8" ToolTip="Lower = hair trigger: full output from a partial press">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="%" VerticalAlignment="Center" Margin="4,0,0,0" />
                         <TextBox DockPanel.Dock="Right" Width="56" TextAlignment="Right" Text="{Binding TriggerMax, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type an exact value (10-100)" AutomationProperties.Name="Full press at percent" />

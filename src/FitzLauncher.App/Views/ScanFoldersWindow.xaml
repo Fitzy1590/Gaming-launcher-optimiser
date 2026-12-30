@@ -38,6 +38,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             <Button Content="+ Add folder…" Style="{StaticResource ChipButton}" Command="{Binding AddFolderCommand}" ToolTip="You can pick several folders at once" />
+            <Button Content="Find Steam, Epic and GOG" Style="{StaticResource ChipButton}" Command="{Binding AddStoreFoldersCommand}" ToolTip="Add the folders these stores install games into" />
             <Button Content="Scan again" Style="{StaticResource ChipButton}" Command="{Binding ScanCommand}" Visibility="{Binding HasFolders, Converter={StaticResource Vis}}" />
         </WrapPanel>
 
@@ -85,7 +86,7 @@
                         <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanAdd}" VerticalAlignment="Center" ToolTip="Add this game" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" ToolTip="Display name (you can edit it)" />
-                            <TextBlock Text="{Binding Folder}" Style="{StaticResource MutedText}" Margin="2,4,0,0" ToolTip="{Binding Folder}" />
+                            <TextBlock Text="{Binding Folder}" Style="{StaticResource MutedText}" Margin="4,4,0,0" ToolTip="{Binding Folder}" />
                         </StackPanel>
                         <Button Grid.Column="3" Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Command="{Binding NextExeCommand}"
                                 IsEnabled="{Binding HasChoices}" ToolTip="{Binding Hint}" VerticalAlignment="Center">

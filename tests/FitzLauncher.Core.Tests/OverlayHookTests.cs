@@ -1,6 +1,5 @@
 using FitzLauncher.Core.Emulation;
 using FitzLauncher.Core.Overlays;
-using Xunit;
 
 namespace FitzLauncher.Core.Tests;
 

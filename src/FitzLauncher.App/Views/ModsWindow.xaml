@@ -93,7 +93,7 @@
                             <DataTemplate>
                                 <Border Style="{StaticResource Card}" x:Name="card">
                                     <DockPanel>
-                                        <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Enabled}" VerticalAlignment="Top" Margin="0,2,12,0" ToolTip="On / off" />
+                                        <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Enabled}" VerticalAlignment="Top" Margin="0,4,12,0" ToolTip="On / off" />
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
                                             <Button Style="{StaticResource GhostButton}" Command="{Binding UpCommand}" ToolTip="Earlier (loses conflicts)" AutomationProperties.Name="Move earlier"><TextBlock Style="{StaticResource Icon}" Text="&#xE70E;" FontSize="12" /></Button>
                                             <Button Style="{StaticResource GhostButton}" Command="{Binding DownCommand}" ToolTip="Later (wins conflicts)" AutomationProperties.Name="Move later"><TextBlock Style="{StaticResource Icon}" Text="&#xE70D;" FontSize="12" /></Button>
@@ -105,12 +105,12 @@
                                         <StackPanel>
                                             <StackPanel Orientation="Horizontal">
                                                 <WrapPanel>
-                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" Foreground="{StaticResource Text}" Margin="0,0,10,0" />
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" Foreground="{StaticResource Text}" Margin="0,0,8,0" />
                                     <TextBlock Text="{Binding Dates}" Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,0,1" />
                                 </WrapPanel>
                                                 <Ellipse Width="8" Height="8" Fill="{StaticResource Warn}" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="{Binding HasIssue, Converter={StaticResource Vis}}" ToolTip="See Check" />
                                             </StackPanel>
-                                            <TextBlock Text="{Binding Meta}" Style="{StaticResource MutedText}" Margin="0,2,0,0" />
+                                            <TextBlock Text="{Binding Meta}" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
                                             <TextBlock Text="{Binding Notes}" Style="{StaticResource Wrap}" FontSize="12" Margin="0,4,0,0" />
                                         </StackPanel>
                                     </DockPanel>
@@ -212,13 +212,13 @@
                             </StackPanel>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" Foreground="{StaticResource Text}" />
-                                <TextBlock Text="{Binding Meta}" Style="{StaticResource MutedText}" Margin="0,2,0,0" />
+                                <TextBlock Text="{Binding Meta}" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
                                 <TextBlock Text="{Binding Summary}" Foreground="{StaticResource Secondary}" FontSize="13" TextWrapping="Wrap" MaxHeight="36" Margin="0,4,0,0" />
-                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding HasCompat, Converter={StaticResource Vis}}">
-                                    <TextBlock Style="{StaticResource Icon}" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0" Text="{Binding Verdict, Converter={StaticResource VerdictIcon}}" Foreground="{Binding Verdict, Converter={StaticResource VerdictBrush}}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding HasCompat, Converter={StaticResource Vis}}">
+                                    <TextBlock Style="{StaticResource Icon}" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0" Text="{Binding Verdict, Converter={StaticResource VerdictIcon}}" Foreground="{Binding Verdict, Converter={StaticResource VerdictBrush}}" />
                                     <TextBlock Text="{Binding CompatText}" FontWeight="SemiBold" Foreground="{Binding Verdict, Converter={StaticResource VerdictBrush}}" VerticalAlignment="Center" />
                                 </StackPanel>
-                                <TextBlock Text="{Binding CompatDetail}" Style="{StaticResource Wrap}" FontSize="12" Margin="0,2,0,0" Visibility="{Binding HasCompat, Converter={StaticResource Vis}}" />
+                                <TextBlock Text="{Binding CompatDetail}" Style="{StaticResource Wrap}" FontSize="12" Margin="0,4,0,0" Visibility="{Binding HasCompat, Converter={StaticResource Vis}}" />
                             </StackPanel>
                         </DockPanel>
                     </DataTemplate>

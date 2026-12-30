@@ -1,6 +1,5 @@
 using System.Globalization;
 using FitzLauncher.Core.Optimization;
-using Xunit;
 using Xunit.Abstractions;
 
 namespace FitzLauncher.Core.Tests;

@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 using FitzLauncher.Core.Emulation;
-using FitzLauncher.Core.Models;
 
 namespace FitzLauncher.Core.Tests;
 

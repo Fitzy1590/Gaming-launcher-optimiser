@@ -1,5 +1,4 @@
 using FitzLauncher.Core.Patcher;
-using Xunit;
 
 namespace FitzLauncher.Core.Tests;
 

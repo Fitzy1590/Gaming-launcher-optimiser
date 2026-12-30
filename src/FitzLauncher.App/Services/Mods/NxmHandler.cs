@@ -12,6 +12,8 @@ public static class NxmHandler
 {
     private const string Key = @"Software\Classes\nxm";
     private const string PipeName = "FitzLauncher.nxm";
+    /// <summary>The same pipe carries "--play" requests from a second launcher process.</summary>
+    public const string PlayPrefix = "play:";
 
     public static string OurCommand => $"\"{Environment.ProcessPath}\" --nxm \"%1\"";
 
@@ -79,7 +81,8 @@ public static class NxmHandler
                 await pipe.WaitForConnectionAsync(ct);
                 using var r = new StreamReader(pipe);
                 var line = await r.ReadLineAsync(ct);
-                if (line is not null && NxmLink.Parse(line.Trim()) is not null) onLink(line.Trim());
+                var message = line?.Trim();
+                if (message is not null && (message.StartsWith(PlayPrefix, StringComparison.Ordinal) || NxmLink.Parse(message) is not null)) onLink(message);
             }
             catch (OperationCanceledException) { return; }
             catch (IOException) { await Task.Delay(500, CancellationToken.None); }

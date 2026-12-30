@@ -1,6 +1,5 @@
 using FitzLauncher.Core.Diagnostics;
 using FitzLauncher.Core.Optimization;
-using Xunit;
 
 namespace FitzLauncher.Core.Tests;
 

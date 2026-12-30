@@ -83,7 +83,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE73E;" FontSize="12" Foreground="{StaticResource Good}" VerticalAlignment="Top" Margin="0,4,0,0" Visibility="{Binding IsApplied, Converter={StaticResource Vis}}" />
-                    <Ellipse Width="8" Height="8" Stroke="{StaticResource Muted}" StrokeThickness="1" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,6,0,0" Visibility="{Binding IsApplied, Converter={StaticResource NotVis}}" />
+                    <Ellipse Width="8" Height="8" Stroke="{StaticResource Muted}" StrokeThickness="1" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,8,0,0" Visibility="{Binding IsApplied, Converter={StaticResource NotVis}}" />
                     <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="13" />
                     <TextBlock Grid.Column="2" Text="{Binding Gain}" Style="{StaticResource MutedText}" Margin="8,0,0,0" />
                 </Grid>

@@ -15,6 +15,8 @@ public sealed class LibraryData
 public sealed class LibraryStore(AppPaths paths)
 {
     private readonly Lock _sessionLock = new();
+    // Home, the library header and game pages all read the history, so parse the file again only when it has changed.
+    private (DateTime Written, long Length, List<SessionSummary> Sessions) _history = (default, -1, []);
 
     public AppPaths Paths => paths;
 
@@ -82,21 +84,25 @@ public sealed class LibraryStore(AppPaths paths)
 
     public List<SessionSummary> LoadSessions(Guid? gameId = null)
     {
-        var list = new List<SessionSummary>();
-        if (!File.Exists(paths.Sessions)) return list;
         lock (_sessionLock)
         {
-            foreach (var line in File.ReadLines(paths.Sessions))
+            var file = new FileInfo(paths.Sessions);
+            if (!file.Exists) return [];
+            if (file.LastWriteTimeUtc != _history.Written || file.Length != _history.Length)
             {
-                if (string.IsNullOrWhiteSpace(line)) continue;
-                try
+                var list = new List<SessionSummary>();
+                foreach (var line in File.ReadLines(paths.Sessions))
                 {
-                    var s = JsonSerializer.Deserialize<SessionSummary>(line, Json.Compact);
-                    if (s is not null && (gameId is null || s.GameId == gameId)) list.Add(s);
+                    if (string.IsNullOrWhiteSpace(line)) continue;
+                    try
+                    {
+                        if (JsonSerializer.Deserialize<SessionSummary>(line, Json.Compact) is { } s) list.Add(s);
+                    }
+                    catch (JsonException) { /* skip a torn line */ }
                 }
-                catch (JsonException) { /* skip a torn line */ }
+                _history = (file.LastWriteTimeUtc, file.Length, list);
             }
+            return _history.Sessions.Where(s => gameId is null || s.GameId == gameId).ToList();
         }
-        return list;
     }
 }

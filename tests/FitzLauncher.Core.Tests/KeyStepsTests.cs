@@ -1,5 +1,4 @@
 using FitzLauncher.Core.Input;
-using Xunit;
 
 namespace FitzLauncher.Core.Tests;
 

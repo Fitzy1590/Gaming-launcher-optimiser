@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using FitzLauncher.Core.Audio;
 using FitzLauncher.Core.Storage;
 using Microsoft.Win32;

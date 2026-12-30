@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using FitzLauncher.Core.Telemetry;
 using FitzLauncher.Core.Optimization;
-using Xunit;
 
 namespace FitzLauncher.Core.Tests;
 
