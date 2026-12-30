@@ -203,7 +203,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (g.Game.Hidden && !ShowHidden) return false;
         if (StatusFilter is { } st && g.Game.Status != st) return false;
         if (TagFilter is { } tag && !g.Game.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)) return false;
-        return Search.Length == 0 || g.Name.Contains(Search, StringComparison.OrdinalIgnoreCase);
+        return LibraryStats.Matches(g.Game, Search);
     }
 
     partial void OnSearchChanged(string value) => GamesView.Refresh();
@@ -215,6 +215,10 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void SetStatusFilter(string? status) =>
         StatusFilter = Enum.TryParse<PlayStatus>(status, out var s) ? s : null;
+
+    /// <summary>Selects a random game from the ones the filters are showing.</summary>
+    [RelayCommand]
+    private void SurpriseMe() => Selected = LibraryStats.Surprise(GamesView.Cast<GameViewModel>().ToList(), Selected, Random.Shared) ?? Selected;
 
     [RelayCommand] private void SetTagFilter(string? tag) => TagFilter = TagFilter == tag ? null : tag;
 

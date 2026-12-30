@@ -22,6 +22,22 @@ public static class LibraryStats
             games.Count(g => g.Status == PlayStatus.Backlog));
     }
 
+    /// <summary>Library search: part of the name or of a tag; a leading # searches tags only.</summary>
+    public static bool Matches(Game game, string search)
+    {
+        var tagsOnly = search.StartsWith('#');
+        var text = tagsOnly ? search[1..] : search;
+        return text.Length == 0 || (!tagsOnly && game.Name.Contains(text, StringComparison.OrdinalIgnoreCase))
+            || game.Tags.Any(t => t.Contains(text, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>A random pick that isn't the one already selected, when there is a choice.</summary>
+    public static T? Surprise<T>(IReadOnlyList<T> items, T? current, Random random) where T : class
+    {
+        var others = items.Where(i => !Equals(i, current)).ToList();
+        return others.Count > 0 ? others[random.Next(others.Count)] : items.FirstOrDefault();
+    }
+
     public static IEnumerable<Game> Sort(IEnumerable<Game> games, LibrarySort sort) =>
         games.Order(Comparer<Game>.Create((a, b) => Compare(a, b, sort)));
 

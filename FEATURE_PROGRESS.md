@@ -50,3 +50,8 @@ Finished work, old decisions and the Auto TDP history are in `FEATURE_PROGRESS.a
 - [x] 4A page pictures: `--page-pictures <folder>` and a step in `build.yml`; a failed start stops the release.
 - [x] 5A names for 10 icon buttons; sections 0 to 24 moved to `FEATURE_PROGRESS.archive.md`.
 - [ ] Device test: a game that fails to launch puts CPU boost and AMD settings back; closing Fitz mid-game with an undervolt does not report a crash next time; the dip timeline fills after a session.
+
+## 26. Library shortcuts and 44 px targets (2026-12-30)
+- [x] "Surprise me" picks a random game from those shown; search also matches tags (`#tag` for tags only); Ctrl+5/6/7 open Home, Mods, Storage. Core logic tested.
+- [x] Buttons, filter chips, text boxes and sliders are at least 44 high.
+- [ ] Not seen on Windows: check the new sizes on the handheld.
