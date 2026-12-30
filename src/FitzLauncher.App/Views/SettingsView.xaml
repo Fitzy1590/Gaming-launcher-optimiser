@@ -4,695 +4,709 @@
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              xmlns:views="clr-namespace:FitzLauncher.App.Views"
              xmlns:vm="clr-namespace:FitzLauncher.App.ViewModels">
-    <!-- Settings are plain objects; every toggle/edit saves via the Save command or when you leave the page. -->
+    <UserControl.Resources>
+        <!-- Every button on this page is outlined in the accent colour so actions are easy to spot. -->
+        <Style TargetType="Button" BasedOn="{StaticResource ActionButton}" />
+    </UserControl.Resources>
+    <!-- Categories start closed on every launch. Settings are plain objects; every toggle/edit saves via the Save command or when you leave the page. -->
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="32,24,32,40" MaxWidth="760" HorizontalAlignment="Left">
             <TextBlock Text="Settings" Style="{StaticResource H1}" />
 
-            <TextBlock Text="Updates" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
+            <Expander Style="{StaticResource SettingsCategory}" Header="General" Tag="Updates, start with Windows, look, artwork, data folder">
                 <StackPanel>
-                    <DockPanel>
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button Content="Install and restart" Style="{StaticResource PrimaryButton}" Command="{Binding InstallUpdateNowCommand}" Margin="0,0,8,0"
-                                    Visibility="{Binding UpdateReady, Converter={StaticResource Vis}}" />
-                            <Button Content="Check for updates" Command="{Binding CheckUpdatesCommand}" />
+                <TextBlock Text="Updates" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Install and restart" Style="{StaticResource PrimaryButton}" Command="{Binding InstallUpdateNowCommand}" Margin="0,0,8,0"
+                                        Visibility="{Binding UpdateReady, Converter={StaticResource Vis}}" />
+                                <Button Content="Check for updates" Command="{Binding CheckUpdatesCommand}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding CurrentVersion}" VerticalAlignment="Center" FontSize="14" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Wrap}" Margin="0,8,0,0" Visibility="{Binding UpdateStatus, Converter={StaticResource HasValue}}" />
+                        <CheckBox Content="Check for a new version when the launcher starts" IsChecked="{Binding S.AutoCheckUpdates}" Margin="0,8,0,0" />
+                        <DockPanel Margin="0,12,0,0">
+                            <Button DockPanel.Dock="Right" Content="Run device check" Command="{Binding DataContext.RunDeviceCheckCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                            <TextBlock Text="Device check: Windows version, admin rights, Visual C++ and DirectX runtimes, .NET Framework, controller support and optional tools, with fix links."
+                                       Style="{StaticResource Wrap}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        </DockPanel>
+                        <CheckBox Content="Check my games for official updates once a day (Steam/GOG versions; on the first launch of the day)" IsChecked="{Binding S.GameUpdateCheckDaily}" Margin="0,8,0,0" />
+                        <CheckBox Content="Install it automatically (the launcher restarts itself; never while a game is running)" IsChecked="{Binding S.AutoInstallUpdates}" Margin="24,4,0,0"
+                                  IsEnabled="{Binding S.AutoCheckUpdates}" />
+                        <DockPanel Margin="0,12,0,0">
+                            <Button DockPanel.Dock="Right" Content="Reinstall latest version" Command="{Binding ReinstallLatestCommand}" />
+                            <TextBlock Text="Force update: downloads the latest release and reinstalls it, even if you already have it. Use it if files are damaged or antivirus removed one."
+                                       Style="{StaticResource Wrap}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        </DockPanel>
+                        <TextBlock Text="Private repository? Paste a GitHub token with read access to it (fine-grained token → Contents: Read-only). It's stored encrypted with your Windows account. Not needed if the repository is public."
+                                   Style="{StaticResource Wrap}" Margin="0,8,0,8" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Save token" Command="{Binding SaveTokenCommand}" Margin="8,0,0,0" />
+                            <TextBox Text="{Binding TokenInput, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+                        <TextBlock Text="Token saved" Style="{StaticResource MutedText}" Margin="0,4,0,0" Visibility="{Binding HasToken, Converter={StaticResource Vis}}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Startup" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Desktop shortcut that opens Fitz Launcher without the admin (UAC) prompt" IsChecked="{Binding NoUacShortcut}" />
+                        <CheckBox Content="Start with Windows (minimised, no prompt)" IsChecked="{Binding StartWithWindows}" />
+                        <TextBlock Text="Both use a Windows Task Scheduler task that runs with highest privileges, the standard way to skip the prompt. Turn them off to remove the tasks."
+                                   Style="{StaticResource Wrap}" Margin="0,8,0,0" />
+                        <TextBlock Text="{Binding StartupStatus}" Style="{StaticResource Wrap}" Foreground="{StaticResource Text}" Visibility="{Binding StartupStatus, Converter={StaticResource HasValue}}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Launcher" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Record FPS during play (ETW, no overlay or injection: anti-cheat safe)" IsChecked="{Binding S.TrackFps}" />
+                        <CheckBox Content="Minimise the launcher while a game is running" IsChecked="{Binding S.MinimizeWhilePlaying}" />
+                        <CheckBox Content="Launch games as administrator (only for old games that need it; breaks some Steam games)" IsChecked="{Binding S.LaunchGamesAsAdmin}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Look" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Match colours to the selected game (accent and background come from its cover art)" IsChecked="{Binding MatchGameColours}" />
+                        <CheckBox Content="Low-impact mode: turn off the live CPU, GPU and memory readings on the game panel" IsChecked="{Binding LowImpactMode}" Margin="0,8,0,0" />
+                        <TextBlock Text="They already stop while a game runs or another window is in front. Tick this if you'd rather the launcher never reads sensors on its own." Style="{StaticResource Wrap}" FontSize="12" Margin="28,4,0,0" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Artwork" Style="{StaticResource H2}" />
+                <TextBlock Text="Covers come from Steam automatically. For games not on Steam, add a free SteamGridDB API key (steamgriddb.com → Preferences → API)." Style="{StaticResource Wrap}" Margin="0,0,0,8" />
+                <TextBox Text="{Binding S.SteamGridDbApiKey}" Width="420" HorizontalAlignment="Left" />
+                <TextBlock Text="Data" Style="{StaticResource H2}" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding DataFolder}" Style="{StaticResource MutedText}" VerticalAlignment="Center" FontSize="13" />
+                    <Button Content="Open" Margin="8,0,0,0" Command="{Binding OpenDataFolderCommand}" />
+                </StackPanel>
+                <TextBlock Text="Library, sessions, settings, artwork and backups of every config file the launcher edited live here." Style="{StaticResource Wrap}" Margin="0,8,0,0" />
+                </StackPanel>
+            </Expander>
+
+            <Expander Style="{StaticResource SettingsCategory}" Header="Game Mode and FPS" Tag="Game Mode, app and service lists, FPS target, in-game shortcuts, benchmarks">
+                <StackPanel>
+                <TextBlock Text="Default FPS target for new games" Style="{StaticResource H2}" />
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource TargetToggle}" GroupName="def" Content="90"  IsChecked="{Binding S.DefaultFpsTarget, Converter={StaticResource Eq}, ConverterParameter=90}" />
+                    <RadioButton Style="{StaticResource TargetToggle}" GroupName="def" Content="100" IsChecked="{Binding S.DefaultFpsTarget, Converter={StaticResource Eq}, ConverterParameter=100}" />
+                    <RadioButton Style="{StaticResource TargetToggle}" GroupName="def" Content="110" IsChecked="{Binding S.DefaultFpsTarget, Converter={StaticResource Eq}, ConverterParameter=110}" />
+                    <RadioButton Style="{StaticResource TargetToggle}" GroupName="def" Content="117" IsChecked="{Binding S.DefaultFpsTarget, Converter={StaticResource Eq}, ConverterParameter=117}" />
+                </StackPanel>
+                <TextBlock Text="Game Mode (turns on automatically when you press Play)" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Enable Game Mode" IsChecked="{Binding G.Enabled}" FontWeight="Medium" />
+                        <Button MinHeight="44" Padding="16,8" HorizontalAlignment="Left" Margin="0,8,0,0"
+                        Content="{Binding DataContext.GameModeButtonText, RelativeSource={RelativeSource AncestorType=Window}}"
+                        Command="{Binding DataContext.ToggleGameModeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                        AutomationProperties.Name="{Binding DataContext.GameModeButtonText, RelativeSource={RelativeSource AncestorType=Window}}" />
+                        <TextBlock Text="Turns Game Mode on now, with no game running, using the boxes ticked below. Game priority, the background CPU limiter and the resource guard only work with games started from Fitz. It stays on until you turn it off or close Fitz. After changing a box, turn it off and on again." Style="{StaticResource Wrap}" Margin="0,8,0,0" />
+                        <StackPanel Margin="0,8,0,0" IsEnabled="{Binding G.Enabled}">
+                            <CheckBox Content="Switch to the High performance power plan (skipped automatically on AMD X3D CPUs and on battery)" IsChecked="{Binding G.SwitchPowerPlan}" />
+                            <CheckBox Content="Clear RAM before launch (standby list purge)" IsChecked="{Binding G.ClearRam}" />
+                            <CheckBox Content="Memory guard: purge standby memory during play when free RAM runs low" IsChecked="{Binding G.StandbyListGuard}" />
+                            <CheckBox Content="Pause Windows Update, background downloads, indexing and telemetry services" IsChecked="{Binding G.StopServices}" />
+                            <CheckBox Content="Close updaters and pause sync apps (OneDrive) during play" IsChecked="{Binding G.CloseBackgroundApps}" />
+                            <CheckBox Content="Raise the game's priority (Above normal)" IsChecked="{Binding G.RaiseGamePriority}" />
+                            <CheckBox Content="Use High instead of Above normal (can starve audio and the overlay on handhelds)" IsChecked="{Binding G.HighGamePriority}" IsEnabled="{Binding G.RaiseGamePriority}" Margin="24,0,0,0" />
+                            <CheckBox Content="Push idle background apps out of memory at game start (PCs under 20 GB; they load back slower)" IsChecked="{Binding G.TrimBackgroundMemory}" />
+                            <CheckBox Content="Give the game's disk reads top priority (needs admin; ends when the game closes)" IsChecked="{Binding G.RaiseIoPriority}" />
+                            <CheckBox Content="Lower the priority of browsers and other background apps" IsChecked="{Binding G.LowerBackgroundPriority}" />
+                            <CheckBox Content="Background CPU limiter: throttle any app that grabs a lot of CPU while you play, until it calms down" IsChecked="{Binding S.BackgroundLimiter}" />
+                            <CheckBox Content="Resource guard (experimental, off by default): free up GPU, CPU and memory for the game, and keep watching while you play" IsChecked="{Binding S.ResourceGuard.Enabled}" FontWeight="Medium" />
+                            <CheckBox Content="Resource guard: ask me before launch about optional steps (pausing or closing heavy apps)" IsChecked="{Binding S.ResourceGuard.AskAtLaunch}" Margin="24,0,0,0" IsEnabled="{Binding S.ResourceGuard.Enabled}" />
+                            <CheckBox Content="Resource guard: keep freeing resources during play, and undo anything that makes the game run worse" IsChecked="{Binding S.ResourceGuard.LiveGuard}" Margin="24,0,0,0" IsEnabled="{Binding S.ResourceGuard.Enabled}" />
+                            <CheckBox Content="Keep all CPU cores awake while playing (core parking off; skipped on X3D CPUs, which rely on it)" IsChecked="{Binding S.CoreParkingOff}" />
+                            <CheckBox Content="0.5 ms timer resolution (on by default for Windows 10)" IsChecked="{Binding G.HighResolutionTimer}" />
+                            <CheckBox Content="Also ask for the 0.5 ms timer on Windows 11 (may do nothing for the game there; put back when it closes)" IsChecked="{Binding G.TimerOnWindows11}" Margin="24,0,0,0" IsEnabled="{Binding G.HighResolutionTimer}" />
+                            <CheckBox Content="Keep Windows Defender's scheduled and catch-up scans gentle and idle-only while you play (real-time protection stays on; put back afterwards)" IsChecked="{Binding G.DeferDefenderScans}" />
+                            <CheckBox Content="Pause Windows maintenance and the scheduled drive optimise (TRIM/defrag) while you play, then resume" IsChecked="{Binding G.HoldMaintenance}" />
+                            <CheckBox Content="Warn before launch if the memory reserved for graphics leaves too little for the game (handhelds and APUs; advice only)" IsChecked="{Binding G.ShowApuMemoryWarning}" />
                         </StackPanel>
-                        <TextBlock Text="{Binding CurrentVersion}" VerticalAlignment="Center" FontSize="14" />
-                    </DockPanel>
-                    <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Wrap}" Margin="0,8,0,0" Visibility="{Binding UpdateStatus, Converter={StaticResource HasValue}}" />
-                    <CheckBox Content="Check for a new version when the launcher starts" IsChecked="{Binding S.AutoCheckUpdates}" Margin="0,8,0,0" />
-                    <DockPanel Margin="0,12,0,0">
-                        <Button DockPanel.Dock="Right" Content="Run device check" Command="{Binding DataContext.RunDeviceCheckCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-                        <TextBlock Text="Device check: Windows version, admin rights, Visual C++ and DirectX runtimes, .NET Framework, controller support and optional tools, with fix links."
-                                   Style="{StaticResource Wrap}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                    </DockPanel>
-                    <CheckBox Content="Check my games for official updates once a day (Steam/GOG versions; on the first launch of the day)" IsChecked="{Binding S.GameUpdateCheckDaily}" Margin="0,8,0,0" />
-                    <CheckBox Content="Install it automatically (the launcher restarts itself; never while a game is running)" IsChecked="{Binding S.AutoInstallUpdates}" Margin="24,4,0,0"
-                              IsEnabled="{Binding S.AutoCheckUpdates}" />
-                    <DockPanel Margin="0,12,0,0">
-                        <Button DockPanel.Dock="Right" Content="Reinstall latest version" Command="{Binding ReinstallLatestCommand}" />
-                        <TextBlock Text="Force update: downloads the latest release and reinstalls it, even if you already have it. Use it if files are damaged or antivirus removed one."
-                                   Style="{StaticResource Wrap}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                    </DockPanel>
-                    <TextBlock Text="Private repository? Paste a GitHub token with read access to it (fine-grained token → Contents: Read-only). It's stored encrypted with your Windows account. Not needed if the repository is public."
-                               Style="{StaticResource Wrap}" Margin="0,8,0,8" />
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Save token" Command="{Binding SaveTokenCommand}" Margin="8,0,0,0" />
-                        <TextBox Text="{Binding TokenInput, UpdateSourceTrigger=PropertyChanged}" />
-                    </DockPanel>
-                    <TextBlock Text="Token saved" Style="{StaticResource MutedText}" Margin="0,4,0,0" Visibility="{Binding HasToken, Converter={StaticResource Vis}}" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Default FPS target for new games" Style="{StaticResource H2}" />
-            <StackPanel Orientation="Horizontal">
-                <RadioButton Style="{StaticResource TargetToggle}" GroupName="def" Content="90"  IsChecked="{Binding S.DefaultFpsTarget, Converter={StaticResource Eq}, ConverterParameter=90}" />
-                <RadioButton Style="{StaticResource TargetToggle}" GroupName="def" Content="100" IsChecked="{Binding S.DefaultFpsTarget, Converter={StaticResource Eq}, ConverterParameter=100}" />
-                <RadioButton Style="{StaticResource TargetToggle}" GroupName="def" Content="110" IsChecked="{Binding S.DefaultFpsTarget, Converter={StaticResource Eq}, ConverterParameter=110}" />
-                <RadioButton Style="{StaticResource TargetToggle}" GroupName="def" Content="117" IsChecked="{Binding S.DefaultFpsTarget, Converter={StaticResource Eq}, ConverterParameter=117}" />
-            </StackPanel>
-
-            <TextBlock Text="Game Mode (turns on automatically when you press Play)" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Enable Game Mode" IsChecked="{Binding G.Enabled}" FontWeight="Medium" />
-                    <Button Style="{StaticResource GhostButton}" MinHeight="44" Padding="16,8" HorizontalAlignment="Left" Margin="0,8,0,0"
-                    Content="{Binding DataContext.GameModeButtonText, RelativeSource={RelativeSource AncestorType=Window}}"
-                    Command="{Binding DataContext.ToggleGameModeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                    AutomationProperties.Name="{Binding DataContext.GameModeButtonText, RelativeSource={RelativeSource AncestorType=Window}}" />
-                    <TextBlock Text="Turns Game Mode on now, with no game running, using the boxes ticked below. Game priority, the background CPU limiter and the resource guard only work with games started from Fitz. It stays on until you turn it off or close Fitz. After changing a box, turn it off and on again." Style="{StaticResource Wrap}" Margin="0,8,0,0" />
-                    <StackPanel Margin="0,8,0,0" IsEnabled="{Binding G.Enabled}">
-                        <CheckBox Content="Switch to the High performance power plan (skipped automatically on AMD X3D CPUs and on battery)" IsChecked="{Binding G.SwitchPowerPlan}" />
-                        <CheckBox Content="Clear RAM before launch (standby list purge)" IsChecked="{Binding G.ClearRam}" />
-                        <CheckBox Content="Memory guard: purge standby memory during play when free RAM runs low" IsChecked="{Binding G.StandbyListGuard}" />
-                        <CheckBox Content="Pause Windows Update, background downloads, indexing and telemetry services" IsChecked="{Binding G.StopServices}" />
-                        <CheckBox Content="Close updaters and pause sync apps (OneDrive) during play" IsChecked="{Binding G.CloseBackgroundApps}" />
-                        <CheckBox Content="Raise the game's priority (Above normal)" IsChecked="{Binding G.RaiseGamePriority}" />
-                        <CheckBox Content="Use High instead of Above normal (can starve audio and the overlay on handhelds)" IsChecked="{Binding G.HighGamePriority}" IsEnabled="{Binding G.RaiseGamePriority}" Margin="24,0,0,0" />
-                        <CheckBox Content="Push idle background apps out of memory at game start (PCs under 20 GB; they load back slower)" IsChecked="{Binding G.TrimBackgroundMemory}" />
-                        <CheckBox Content="Give the game's disk reads top priority (needs admin; ends when the game closes)" IsChecked="{Binding G.RaiseIoPriority}" />
-                        <CheckBox Content="Lower the priority of browsers and other background apps" IsChecked="{Binding G.LowerBackgroundPriority}" />
-                        <CheckBox Content="Background CPU limiter: throttle any app that grabs a lot of CPU while you play, until it calms down" IsChecked="{Binding S.BackgroundLimiter}" />
-                        <CheckBox Content="Resource guard (experimental, off by default): free up GPU, CPU and memory for the game, and keep watching while you play" IsChecked="{Binding S.ResourceGuard.Enabled}" FontWeight="Medium" />
-                        <CheckBox Content="Resource guard: ask me before launch about optional steps (pausing or closing heavy apps)" IsChecked="{Binding S.ResourceGuard.AskAtLaunch}" Margin="24,0,0,0" IsEnabled="{Binding S.ResourceGuard.Enabled}" />
-                        <CheckBox Content="Resource guard: keep freeing resources during play, and undo anything that makes the game run worse" IsChecked="{Binding S.ResourceGuard.LiveGuard}" Margin="24,0,0,0" IsEnabled="{Binding S.ResourceGuard.Enabled}" />
-                        <CheckBox Content="Keep all CPU cores awake while playing (core parking off; skipped on X3D CPUs, which rely on it)" IsChecked="{Binding S.CoreParkingOff}" />
-                        <CheckBox Content="0.5 ms timer resolution (on by default for Windows 10)" IsChecked="{Binding G.HighResolutionTimer}" />
-                        <CheckBox Content="Also ask for the 0.5 ms timer on Windows 11 (may do nothing for the game there; put back when it closes)" IsChecked="{Binding G.TimerOnWindows11}" Margin="24,0,0,0" IsEnabled="{Binding G.HighResolutionTimer}" />
-                        <CheckBox Content="Keep Windows Defender's scheduled and catch-up scans gentle and idle-only while you play (real-time protection stays on; put back afterwards)" IsChecked="{Binding G.DeferDefenderScans}" />
-                        <CheckBox Content="Pause Windows maintenance and the scheduled drive optimise (TRIM/defrag) while you play, then resume" IsChecked="{Binding G.HoldMaintenance}" />
-                        <CheckBox Content="Warn before launch if the memory reserved for graphics leaves too little for the game (handhelds and APUs; advice only)" IsChecked="{Binding G.ShowApuMemoryWarning}" />
-                    </StackPanel>
-                    <TextBlock Text="Never stop these services (one per line; * at the end matches a prefix)" FontWeight="SemiBold" Margin="0,12,0,4" />
-                    <TextBox Text="{Binding NeverStopServicesText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="64" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Services Game Mode never stops" />
-                    <TextBlock Text="Never close these apps (one per line, with or without .exe)" FontWeight="SemiBold" Margin="0,8,0,4" />
-                    <TextBox Text="{Binding NeverCloseProcessesText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="64" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Apps Game Mode never closes" />
-                    <TextBlock Text="These always win. Power, audio, display, controller and handheld-control services are protected even if listed elsewhere." Style="{StaticResource Wrap}" />
-                    <TextBlock Text="Everything is restored when the game closes, and also on the next start if the PC crashes mid-game." Style="{StaticResource Wrap}" Margin="0,8,0,0" />
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0" IsEnabled="{Binding G.Enabled}">
-                        <TextBlock Text="Sound profile while playing (needs Equalizer APO):" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <ComboBox SelectedIndex="{Binding AudioProfileIndex}" MinWidth="160" MinHeight="44" AutomationProperties.Name="Sound profile">
-                            <ComboBoxItem Content="Off" />
-                            <ComboBoxItem Content="Clarity (voices and detail)" />
-                            <ComboBoxItem Content="Footsteps (less rumble)" />
-                        </ComboBox>
-                    </StackPanel>
-                    <TextBlock Text="Adds one line to Equalizer APO's config.txt and removes it when the game closes. If its folder needs admin, run Fitz as administrator. Nothing happens if Equalizer APO is not installed." Style="{StaticResource Wrap}" />
-                    <TextBlock Text="Diagnostics" FontWeight="SemiBold" Margin="0,16,0,4" />
-                    <CheckBox Content="Write extra detail to launcher.log while I play (off by default; passwords, keys and cookies are always removed)" IsChecked="{Binding DiagnosticLogging}" />
-                    <Button Content="Export diagnostic package" Command="{Binding ExportDiagnosticCommand}" HorizontalAlignment="Left" MinHeight="44" Padding="16,4" Margin="0,8,0,0" AutomationProperties.Name="Export diagnostic package" />
-                    <TextBlock Text="{Binding DiagnosticExportText}" Style="{StaticResource Wrap}" />
-                    <TextBlock Text="Overlay hooks" FontWeight="SemiBold" Margin="0,16,0,4" />
-                    <TextBlock Text="After you start a game, Fitz looks (from outside, without touching the game) at which overlay hooks it loaded. Games with anti-cheat are not checked. Fitz needs RivaTuner (RTSS) for the frame counter and frame caps, so never block it." Style="{StaticResource Wrap}" />
-                    <TextBlock Text="{Binding OverlayCheckText}" Style="{StaticResource Wrap}" Margin="0,8,0,0" />
-                    <Button Content="Check again" Command="{Binding RefreshOverlaysCommand}" HorizontalAlignment="Left" MinHeight="44" Padding="16,4" Margin="0,8,0,0" AutomationProperties.Name="Check overlay hooks again" />
-                    <TextBlock Text="ZeroHook (optional, separate free app)" FontWeight="SemiBold" Margin="0,16,0,4" />
-                    <TextBlock Text="ZeroHook blocks overlays and background apps for the whole PC, and keeps them blocked until you restore them in ZeroHook. It can also block RivaTuner and the Steam overlay, so use its Exclusions List. Fitz only downloads it from its official GitHub page and starts it; it never changes ZeroHook's settings." Style="{StaticResource Wrap}" />
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <Button Content="Download ZeroHook" Command="{Binding GetZeroHookCommand}" MinHeight="44" Padding="16,4" Margin="0,0,8,0" AutomationProperties.Name="Download ZeroHook" />
-                        <Button Content="Open ZeroHook" Command="{Binding OpenZeroHookCommand}" MinHeight="44" Padding="16,4" AutomationProperties.Name="Open ZeroHook" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding ZeroHookText}" Style="{StaticResource Wrap}" />
-                    <TextBlock Text="Scan for heavy background apps" FontWeight="SemiBold" Margin="0,16,0,4" />
-                    <TextBlock Text="A one-second look at what is using the most CPU, GPU and memory right now. It changes nothing; during a game the resource guard (above) does the holding back." Style="{StaticResource Wrap}" />
-                    <Button Content="Scan now" Command="{Binding ScanNowCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" MinHeight="44" Padding="12,4" AutomationProperties.Name="Scan for heavy background apps" />
-                    <TextBlock Text="{Binding ScanText}" Style="{StaticResource Wrap}" />
-                    <ItemsControl ItemsSource="{Binding ScanRows}" Margin="0,4,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="0,4">
-                                    <Button DockPanel.Dock="Right" Content="Never touch" Command="{Binding NeverTouchCommand}" Visibility="{Binding CanProtect, Converter={StaticResource Vis}}" MinHeight="44" Padding="12,4" AutomationProperties.Name="Never touch this app" />
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Name, Mode=OneWay}" FontWeight="Medium" />
-                                        <TextBlock Text="{Binding Usage, Mode=OneWay}" Style="{StaticResource Wrap}" />
-                                        <TextBlock Text="{Binding StatusText, Mode=OneWay}" Style="{StaticResource Wrap}" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Text="What the resource guard has learned" FontWeight="SemiBold" Margin="0,16,0,4" />
-                    <TextBlock Text="Apps it always handles or never touches, and what helped or didn't. It never touches Windows, security software, game launchers, anti-cheat or overlay tools." Style="{StaticResource Wrap}" />
-                    <ItemsControl ItemsSource="{Binding ResourceRules}" Margin="0,8,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="0,4">
-                                    <Button DockPanel.Dock="Right" Content="Forget" Command="{Binding ForgetCommand}" MinHeight="44" Padding="12,4" AutomationProperties.Name="Forget this choice" />
-                                    <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="Medium" /><Run Text=" · " /><Run Text="{Binding Text, Mode=OneWay}" /></TextBlock>
-                                </DockPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <ItemsControl ItemsSource="{Binding ResourceHistory}" Margin="0,8,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Style="{StaticResource Wrap}" Margin="0,4"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="Medium" /><Run Text=" · " /><Run Text="{Binding Text, Mode=OneWay}" /></TextBlock>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <Button Content="Forget everything it has learned" HorizontalAlignment="Left" Margin="0,8,0,0" MinHeight="44" Padding="12,4" Command="{Binding ResetResourceGuardCommand}" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Game Mode lists (one per line)" Style="{StaticResource H2}" />
-            <UniformGrid Columns="2">
-                <StackPanel Margin="0,0,8,8">
-                    <TextBlock Text="Services paused while playing" Style="{StaticResource MutedText}" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding ServicesText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="150" VerticalScrollBarVisibility="Auto" />
-                </StackPanel>
-                <StackPanel Margin="0,0,0,8">
-                    <TextBlock Text="Apps closed while playing" Style="{StaticResource MutedText}" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding CloseText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="150" VerticalScrollBarVisibility="Auto" />
-                </StackPanel>
-                <StackPanel Margin="0,0,8,0">
-                    <TextBlock Text="Apps paused (suspended) while playing" Style="{StaticResource MutedText}" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding SuspendText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="110" VerticalScrollBarVisibility="Auto" />
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="Apps lowered to below-normal priority" Style="{StaticResource MutedText}" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding LowPriorityText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="110" VerticalScrollBarVisibility="Auto" />
-                </StackPanel>
-            </UniformGrid>
-            <Button Content="Reset lists to defaults" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ResetGameModeListsCommand}" />
-
-            <TextBlock Text="Temperature alerts" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBlock Text="CPU alert at" VerticalAlignment="Center" Width="110" />
-                        <TextBox Text="{Binding S.CpuTempAlertC}" Width="70" />
-                        <TextBlock Text="°C" VerticalAlignment="Center" Margin="8,0,32,0" />
-                        <TextBlock Text="GPU alert at" VerticalAlignment="Center" Width="100" />
-                        <TextBox Text="{Binding S.GpuTempAlertC}" Width="70" />
-                        <TextBlock Text="°C" VerticalAlignment="Center" Margin="8,0,0,0" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBlock Text="Only alert after" VerticalAlignment="Center" Width="110" />
-                        <TextBox Text="{Binding S.TempAlertSustainSeconds}" Width="70" />
-                        <TextBlock Text="seconds above the limit" VerticalAlignment="Center" Margin="8,0,0,0" />
-                    </StackPanel>
-                    <CheckBox Content="Show an on-screen alert over the game (borderless / windowed games)" IsChecked="{Binding S.TempAlertOverlay}" />
-                    <CheckBox Content="Play a warning sound (works in exclusive fullscreen too)" IsChecked="{Binding S.TempAlertSound}" />
-                    <TextBlock Text="Typical safe limits: CPU 90-95 °C (many laptops and Ryzen 7000 run at 95 °C by design); GPU core 83-87 °C." Style="{StaticResource Wrap}" Margin="0,8,0,0" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Display" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="At launch, set each game's resolution for the active screen (handheld or monitor) and learn the render scale that holds the FPS target there" IsChecked="{Binding S.AutoDisplay}" />
-                    <CheckBox Content="Allow a lower output resolution for engines without a render-scale setting (Unity/Source) when the target isn't reachable" IsChecked="{Binding S.AllowLowerOutputResolution}" />
-                    <TextBlock Text="Unreal games keep your screen's native resolution and render internally at a lower scale (upscaled by the engine), which keeps the image sharp. Other engines use native resolution unless you allow the option above."
-                               Style="{StaticResource Wrap}" Margin="0,8,0,0" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Power limit (Ryzen APUs)" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Set a power limit per game and learn the lowest one that still holds the FPS target" IsChecked="{Binding S.PowerControl}" />
-                    <CheckBox Content="Tune it live while playing (+3 W when the target is missed, −2 W while it holds easily)" IsChecked="{Binding S.LivePowerTuning}" IsEnabled="{Binding S.PowerControl}" Margin="24,4,0,0" />
-                    <TextBlock Text="Uses RyzenAdj, the free tool handheld utilities use. Download it once from github.com/FlyGoat/RyzenAdj. If your device's own app (OneXConsole) also sets the power limit, turn that off while the launcher manages it, or the two will fight."
-                               Style="{StaticResource Wrap}" Margin="0,8,0,8" />
-                    <DockPanel Margin="0,0,0,8">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button Content="Browse…" Command="{Binding PickRyzenAdjCommand}" Margin="8,0,0,0" />
-                            <Button Content="Test" Command="{Binding TestPowerCommand}" Margin="8,0,0,0" />
+                        <TextBlock Text="Never stop these services (one per line; * at the end matches a prefix)" FontWeight="SemiBold" Margin="0,12,0,4" />
+                        <TextBox Text="{Binding NeverStopServicesText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="64" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Services Game Mode never stops" />
+                        <TextBlock Text="Never close these apps (one per line, with or without .exe)" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <TextBox Text="{Binding NeverCloseProcessesText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="64" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Apps Game Mode never closes" />
+                        <TextBlock Text="These always win. Power, audio, display, controller and handheld-control services are protected even if listed elsewhere." Style="{StaticResource Wrap}" />
+                        <TextBlock Text="Everything is restored when the game closes, and also on the next start if the PC crashes mid-game." Style="{StaticResource Wrap}" Margin="0,8,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0" IsEnabled="{Binding G.Enabled}">
+                            <TextBlock Text="Sound profile while playing (needs Equalizer APO):" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox SelectedIndex="{Binding AudioProfileIndex}" MinWidth="160" MinHeight="44" AutomationProperties.Name="Sound profile">
+                                <ComboBoxItem Content="Off" />
+                                <ComboBoxItem Content="Clarity (voices and detail)" />
+                                <ComboBoxItem Content="Footsteps (less rumble)" />
+                            </ComboBox>
                         </StackPanel>
-                        <TextBlock Text="{Binding RyzenAdjText}" Style="{StaticResource Figure}" FontSize="12" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <StackPanel Orientation="Horizontal" IsEnabled="{Binding S.PowerControl}">
-                        <TextBlock Text="Start at" VerticalAlignment="Center" Width="64" />
-                        <TextBox Text="{Binding S.PowerDefaultWatts}" Width="56" />
-                        <TextBlock Text="W, between" VerticalAlignment="Center" Margin="8,0" />
-                        <TextBox Text="{Binding S.PowerMinWatts}" Width="56" />
-                        <TextBlock Text="and" VerticalAlignment="Center" Margin="8,0" />
-                        <TextBox Text="{Binding S.PowerMaxWatts}" Width="56" />
-                        <TextBlock Text="W" VerticalAlignment="Center" Margin="8,0" />
+                        <TextBlock Text="Adds one line to Equalizer APO's config.txt and removes it when the game closes. If its folder needs admin, run Fitz as administrator. Nothing happens if Equalizer APO is not installed." Style="{StaticResource Wrap}" />
                     </StackPanel>
-                    <TextBlock Text="{Binding PowerStatus}" Style="{StaticResource Wrap}" Margin="0,8,0,0" Visibility="{Binding PowerStatus, Converter={StaticResource HasValue}}" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Auto TDP (handhelds)" Style="{StaticResource H2}" Visibility="{Binding ShowAutoTdp, Converter={StaticResource Vis}}" />
-            <Border Style="{StaticResource Card}" Visibility="{Binding ShowAutoTdp, Converter={StaticResource Vis}}">
-                <StackPanel>
-                    <TextBlock Text="Holds your FPS target with the least power that stays smooth, and works in the background from the moment a game starts. Power goes up fast when frames dip while the chip is at its limit, and creeps down slowly while the target is held with room to spare. It remembers the power range that worked for each game, so the next session starts in the right place. Your previous limits are put back when the game closes."
-                               Style="{StaticResource Wrap}" Margin="0,0,0,8" />
-                    <WrapPanel>
-                        <RadioButton Style="{StaticResource ChipToggle}" GroupName="autotdp" Content="Off" IsChecked="{Binding S.AutoTdp, Converter={StaticResource Eq}, ConverterParameter=Off}" />
-                        <RadioButton Style="{StaticResource ChipToggle}" GroupName="autotdp" Content="Watch only" IsChecked="{Binding S.AutoTdp, Converter={StaticResource Eq}, ConverterParameter=Observe}"
-                                     ToolTip="Changes nothing: logs the power it would have used, to check it against how the game felt" />
-                        <RadioButton Style="{StaticResource ChipToggle}" GroupName="autotdp" Content="On" IsChecked="{Binding S.AutoTdp, Converter={StaticResource Eq}, ConverterParameter=On}" />
-                    </WrapPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Start at" VerticalAlignment="Center" />
-                        <TextBox Text="{Binding S.AutoTdpStartWatts}" Width="56" Margin="8,0,16,0" AutomationProperties.Name="Starting watts" ToolTip="Where a game it hasn't learned yet starts; it then goes up or down from here" />
-                        <TextBlock Text="Stay between" VerticalAlignment="Center" Width="100" />
-                        <TextBox Text="{Binding S.AutoTdpMinWatts}" Width="56" AutomationProperties.Name="Lowest watts" />
-                        <TextBlock Text="and" VerticalAlignment="Center" Margin="8,0" />
-                        <TextBox Text="{Binding S.AutoTdpMaxWatts}" Width="56" AutomationProperties.Name="Highest watts" />
-                        <TextBlock Text="W" VerticalAlignment="Center" Margin="8,0" />
+                </Border>
+                <TextBlock Text="Game Mode lists (one per line)" Style="{StaticResource H2}" />
+                <UniformGrid Columns="2">
+                    <StackPanel Margin="0,0,8,8">
+                        <TextBlock Text="Services paused while playing" Style="{StaticResource MutedText}" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding ServicesText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="150" VerticalScrollBarVisibility="Auto" />
                     </StackPanel>
-                    <TextBlock Text="Smooth means the 1% low stays above 90% of your FPS target. When the chip reaches the thermal guard temperature (90°C unless your cooling mode lowers it), Auto TDP lowers power first and keeps the FPS target; the FPS cap only comes down if power is already at its minimum. Each game can choose its own mode on its page. Needs RyzenAdj (above) and an FPS target. Watch mode is the safe way to start: after a session, the launcher log and the auto-tdp folder in Fitz's data folder hold a line per two seconds (limit, FPS, 1% low, watts, temperature, decision)."
-                               Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
-                    <TextBlock Text="The in-game overlay shows what it's doing as &quot;TDP 45 W&quot; (the limit it holds; &quot;watching&quot; means nothing is changed in Watch only mode). If the game doesn't use all its power limit, for example because it is CPU-limited, the limit is trimmed to just above what it draws."
-                               Style="{StaticResource Wrap}" FontSize="12" Margin="0,4,0,0" />
-                    <TextBlock Style="{StaticResource Wrap}" Margin="0,8,0,0" Visibility="{Binding S.AutoTdpLastNote, Converter={StaticResource HasValue}}">
-                        <Run Text="Last game: " Foreground="{StaticResource Muted}" /><Run Text="{Binding S.AutoTdpLastNote, Mode=OneWay}" />
-                    </TextBlock>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <Button Content="Check Auto TDP works on this device" Style="{StaticResource GhostButton}" Command="{Binding CheckAutoTdpCommand}" />
+                    <StackPanel Margin="0,0,0,8">
+                        <TextBlock Text="Apps closed while playing" Style="{StaticResource MutedText}" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding CloseText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="150" VerticalScrollBarVisibility="Auto" />
                     </StackPanel>
-                    <TextBlock Text="{Binding AutoTdpCheck}" Style="{StaticResource Wrap}" FontSize="12" Margin="0,4,0,0" Visibility="{Binding AutoTdpCheck, Converter={StaticResource HasValue}}" />
-                    <TextBlock Text="What it works with: Auto TDP uses RyzenAdj to set the limit, so RyzenAdj must be set up (it doesn't conflict, it's required). While Auto TDP is on for a game it replaces the older 'tune live' power learning for that game, and a manual change with PS + power up/down pauses it for the session. OneXConsole's per-game TDP is the one thing that can fight it; Fitz tells you if the limit keeps being changed back. Without an FPS target on the game it holds your default target. The thermal guard still protects temperatures: Auto TDP lowers power first."
-                               Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
-                    <Button Content="Open the log folder" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding OpenAutoTdpFolderCommand}" />
-                    <TextBlock Text="OneXConsole also sets power per game. Turn its per-game TDP off for games Fitz manages, or the two will fight; Fitz checks every few seconds and tells you if something keeps changing the limit."
-                               Style="{StaticResource Wrap}" FontSize="12" Margin="0,4,0,0" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Library snapshots" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Take snapshot now" Command="{Binding TakeSnapshotCommand}" />
-                        <TextBlock Text="A copy of your library, settings, mods list, trainer and controller setups and play history is saved every day (last 14 kept). Restore any day if something goes wrong."
-                                   Style="{StaticResource Wrap}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                    </DockPanel>
-                    <TextBlock Text="{Binding SnapshotStatus}" Style="{StaticResource MutedText}" Margin="0,8,0,0" Visibility="{Binding SnapshotStatus, Converter={StaticResource HasValue}}" />
-                    <ItemsControl ItemsSource="{Binding Snapshots}" Margin="0,8,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="0,0,0,4">
-                                    <Button DockPanel.Dock="Right" Content="Restore" Style="{StaticResource GhostButton}" Command="{Binding RestoreCommand}" />
-                                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
-                                </DockPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Look" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Match colours to the selected game (accent and background come from its cover art)" IsChecked="{Binding MatchGameColours}" />
-                    <CheckBox Content="Low-impact mode: turn off the live CPU, GPU and memory readings on the game panel" IsChecked="{Binding LowImpactMode}" Margin="0,8,0,0" />
-                    <TextBlock Text="They already stop while a game runs or another window is in front. Tick this if you'd rather the launcher never reads sensors on its own." Style="{StaticResource Wrap}" FontSize="12" Margin="28,4,0,0" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Mods" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="Nexus Mods needs your free account's personal API key (Nexus → Site preferences → API keys). It's stored encrypted for your Windows user only. Free accounts install through the site's Mod Manager Download button; Premium accounts can install straight from the launcher. Thunderstore needs nothing."
-                               Style="{StaticResource Wrap}" Margin="0,0,0,8" />
-                    <DockPanel Margin="0,0,0,8">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button Content="Save" Margin="8,0,0,0" Command="{Binding SaveNexusKeyCommand}" />
-                            <Button Content="Get key" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding OpenNexusKeyPageCommand}" />
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="Apps paused (suspended) while playing" Style="{StaticResource MutedText}" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding SuspendText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="110" VerticalScrollBarVisibility="Auto" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Apps lowered to below-normal priority" Style="{StaticResource MutedText}" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding LowPriorityText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="110" VerticalScrollBarVisibility="Auto" />
+                    </StackPanel>
+                </UniformGrid>
+                <Button Content="Reset lists to defaults" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ResetGameModeListsCommand}" />
+                <TextBlock Text="In-game" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Quick FPS target switch from the keyboard: Ctrl+Alt+Up/Down" IsChecked="{Binding S.QuickSwitch}" />
+                        <CheckBox Content="Also use the older handheld View-button shortcuts: View + D-pad up/down (FPS target), View + LB quick menu. Off by default: PS + a button and the PS actions wheel are the controller shortcuts" IsChecked="{Binding S.LegacyPadShortcuts}" />
+                        <CheckBox Content="Quick menu: View + LB shows target and power in the overlay; D-pad left/right changes power by 5 W (needs the older shortcuts above)" IsChecked="{Binding S.QuickMenu}" IsEnabled="{Binding S.LegacyPadShortcuts}" />
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox Content="Adaptive cap: after" IsChecked="{Binding S.AdaptiveCap}" VerticalAlignment="Center" />
+                            <TextBox Text="{Binding S.AdaptiveIdleSeconds}" Width="44" Margin="8,0" IsEnabled="{Binding S.AdaptiveCap}" />
+                            <TextBlock Text="s with no input (menus, maps, cutscenes) cap at" VerticalAlignment="Center" />
+                            <TextBox Text="{Binding S.AdaptiveIdleCap}" Width="44" Margin="8,0" IsEnabled="{Binding S.AdaptiveCap}" />
+                            <TextBlock Text="FPS; any input restores it" VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock DockPanel.Dock="Left" Text="Nexus API key" Width="110" VerticalAlignment="Center" />
-                        <TextBox Text="{Binding NexusKeyInput, UpdateSourceTrigger=PropertyChanged}" ToolTip="Paste the key and Save. Save with the box empty to remove it." />
-                    </DockPanel>
-                    <TextBlock Text="A Nexus key is saved." Style="{StaticResource MutedText}" Margin="112,0,0,8" Visibility="{Binding HasNexusKey, Converter={StaticResource Vis}}" />
-                    <CheckBox Content="Open Nexus &quot;Mod Manager Download&quot; links in Fitz Launcher (your previous mod manager gets them back if you turn this off)" IsChecked="{Binding NxmHandler}" Margin="0,0,0,4" />
-                    <CheckBox Content="Track mods on my Nexus account when Fitz installs them (their updates show on Nexus too)" IsChecked="{Binding S.NexusTrackOnInstall}" Margin="0,0,0,4" />
-                    <CheckBox Content="Check mods before each launch: put back missing mod files and turn required mods back on automatically; warn about anything else" IsChecked="{Binding S.ModLaunchCheck}" Margin="0,0,0,12" />
-                    <DockPanel Margin="0,0,0,8">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button Content="Save" Margin="8,0,0,0" Command="{Binding SaveModIoKeyCommand}" />
-                            <Button Content="Get key" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding OpenModIoKeyPageCommand}" />
-                        </StackPanel>
-                        <TextBlock DockPanel.Dock="Left" Text="mod.io API key" Width="110" VerticalAlignment="Center" />
-                        <TextBox Text="{Binding ModIoKeyInput, UpdateSourceTrigger=PropertyChanged}" />
-                    </DockPanel>
-                    <TextBlock Text="A mod.io key is saved." Style="{StaticResource MutedText}" Margin="112,0,0,8" Visibility="{Binding HasModIoKey, Converter={StaticResource Vis}}" />
-                    <TextBlock Text="{Binding ModsStatus}" Style="{StaticResource Wrap}" Foreground="{StaticResource Text}" Visibility="{Binding ModsStatus, Converter={StaticResource HasValue}}" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Controllers" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}" DataContext="{Binding Controllers}">
-                <StackPanel>
-                    <CheckBox Content="Open straight into Big Picture (good for handhelds)" IsChecked="{Binding DataContext.S.StartInBigPicture, RelativeSource={RelativeSource AncestorType=UserControl}}" Margin="0,0,0,8" />
-                    <CheckBox Content="Open the launcher full screen with no title bar (Alt+Enter or the button at the top right switches any time)" IsChecked="{Binding DataContext.S.FullScreen, RelativeSource={RelativeSource AncestorType=UserControl}}" Margin="0,0,0,8" />
-                    <CheckBox Content="Use a controller in the launcher's menus (D-pad or stick to move, A select, B back, LB/RB pages, Start play, X mods, Y search)" IsChecked="{Binding GamepadNavigation}" />
-                    <DockPanel Margin="0,12,0,4">
-                        <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" />
-                        <TextBlock Text="Connected" FontWeight="SemiBold" Foreground="{StaticResource Text}" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <ItemsControl ItemsSource="{Binding Connected}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate><TextBlock Text="{Binding}" Margin="0,0,0,4" /></DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <DockPanel Margin="0,12,0,4">
-                        <Button DockPanel.Dock="Right" Content="Check for double inputs" Style="{StaticResource GhostButton}" Command="{Binding CheckDoubleInputsCommand}" />
-                        <TextBlock Text="{Binding InputCheckSummary}" Style="{StaticResource Wrap}" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <ItemsControl ItemsSource="{Binding InputFindings}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Margin="0,4,0,4">
-                                    <TextBlock FontWeight="SemiBold" Foreground="{StaticResource Text}"><Run Text="{Binding SeverityLabel, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding Title, Mode=OneWay}" /></TextBlock>
-                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Wrap}" FontSize="12" />
-                                    <Button Content="{Binding FixLabel}" Command="{Binding FixCommand}" HorizontalAlignment="Left" Margin="0,4,0,0" Visibility="{Binding HasFix, Converter={StaticResource Vis}}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Text="{Binding DriverText}" Style="{StaticResource Wrap}" Margin="0,12,0,0" />
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding DriversReady, Converter={StaticResource NotVis}}">
-                        <Button Content="Get ViGEmBus" Command="{Binding GetViGEmCommand}" />
-                        <Button Content="Get HidHide" Margin="8,0,0,0" Command="{Binding GetHidHideCommand}" />
+                        <CheckBox Content="Compare RTSS limiter modes per game (async vs front-edge sync) and keep the smoother one" IsChecked="{Binding S.AutoLimiterMode}" />
+                        <TextBlock Text="The new target shows briefly in the overlay and is kept for that game. The limiter comparison needs an RTSS version that stores the mode in its profiles; otherwise it stays off."
+                                   Style="{StaticResource Wrap}" Margin="0,8,0,0" />
                     </StackPanel>
-                    <TextBlock Text="Xbox-style (XInput) pads, handheld built-in controls, DualShock 4 and DualSense (USB or Bluetooth) all work in the menus and can be tuned per game. Switch pads work through Steam Input."
-                               Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
+                </Border>
+                <TextBlock Text="Auto-tune &amp; benchmarks" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Turn on auto-tune for newly added games" IsChecked="{Binding S.AutoTuneNewGames}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="Benchmark length" VerticalAlignment="Center" Width="120" />
+                            <TextBox Text="{Binding S.BenchmarkSeconds}" Width="60" />
+                            <TextBlock Text="seconds. Start one in-game with Ctrl+Alt+B." VerticalAlignment="Center" Margin="8,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                </StackPanel>
+            </Expander>
 
-                    <TextBlock Text="PS button" FontWeight="SemiBold" Foreground="{StaticResource Text}" Margin="0,16,0,4" />
-                    <CheckBox Content="PS button shortcuts: hold PS and press a button for a Windows action (a quick PS tap on its own still opens OneXConsole)" IsChecked="{Binding CombosEnabled}" />
-                    <StackPanel Margin="24,8,0,8" Visibility="{Binding CombosEnabled, Converter={StaticResource Vis}}">
-                        <ItemsControl ItemsSource="{Binding ComboRows}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <Expander Style="{StaticResource SettingsCategory}" Header="Graphics and display" Tag="Resolution, in-game overlay, upscaler files, mods">
+                <StackPanel>
+                <TextBlock Text="Display" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="At launch, set each game's resolution for the active screen (handheld or monitor) and learn the render scale that holds the FPS target there" IsChecked="{Binding S.AutoDisplay}" />
+                        <CheckBox Content="Allow a lower output resolution for engines without a render-scale setting (Unity/Source) when the target isn't reachable" IsChecked="{Binding S.AllowLowerOutputResolution}" />
+                        <TextBlock Text="Unreal games keep your screen's native resolution and render internally at a lower scale (upscaled by the engine), which keeps the image sharp. Other engines use native resolution unless you allow the option above."
+                                   Style="{StaticResource Wrap}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="RTSS &amp; MSI Afterburner" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Show the launcher's in-game overlay (through RTSS; each game can have its own layout or turn it off on its page)" IsChecked="{Binding OverlayEditor.Enabled}" Margin="0,0,0,8" />
+                        <views:OverlayEditor DataContext="{Binding OverlayEditor}" Margin="24,0,0,8" Visibility="{Binding Enabled, Converter={StaticResource Vis}}" />
+                        <TextBlock Text="Seeing two FPS counters? MSI Afterburner draws its own block too. Keep one: turn this overlay off, or in Afterburner → Settings → Monitoring untick &quot;Show in On-Screen Display&quot; for framerate, temperatures and power."
+                                   Style="{StaticResource Wrap}" Margin="0,4,0,8" />
+                        <CheckBox Content="Use MSI Afterburner's sensor readings when it's running (no double sensor polling)" IsChecked="{Binding S.PreferAfterburnerSensors}" />
+                        <TextBlock Text="Designed not to conflict: the overlay line uses its own RTSS slot (Afterburner's lines stay as they are), only per-game RTSS profiles are touched (just the frame limit), and RTSS's global settings are never changed."
+                                   Style="{StaticResource Wrap}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Upscaler DLLs" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Keep upscaler DLLs up to date in all games (checked daily; backed up and revertible)" IsChecked="{Binding S.KeepUpscalersUpdated}" />
+                        <TextBlock Style="{StaticResource Wrap}" Margin="0,8,0,8"
+                                   Text="New official releases are downloaded from Intel (XeSS), AMD GPUOpen (FSR 3.1) and, on NVIDIA PCs, NVIDIA (DLSS), then swapped into every game that ships an older copy. Games with anti-cheat and running games are skipped; XeSS only updates within the same major version automatically." />
+                        <Button Content="Update now" HorizontalAlignment="Left" Command="{Binding DataContext.UpdateUpscalersCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="DLSS / XeSS / FSR DLL updates" Style="{StaticResource H2}" />
+                <TextBlock Text="The newest copy of each upscaler DLL from your other games is offered as an update for older ones (backed up, revertible). Optionally add a folder of newer DLLs you've downloaded (e.g. from TechPowerUp)."
+                           Style="{StaticResource Wrap}" Margin="0,0,0,8" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Choose DLL folder…" Command="{Binding PickDllFolderCommand}" />
+                    <TextBlock Text="{Binding S.UpscalerDllFolder}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </StackPanel>
+                <TextBlock Text="Mods" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Nexus Mods needs your free account's personal API key (Nexus → Site preferences → API keys). It's stored encrypted for your Windows user only. Free accounts install through the site's Mod Manager Download button; Premium accounts can install straight from the launcher. Thunderstore needs nothing."
+                                   Style="{StaticResource Wrap}" Margin="0,0,0,8" />
+                        <DockPanel Margin="0,0,0,8">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Save" Margin="8,0,0,0" Command="{Binding SaveNexusKeyCommand}" />
+                                <Button Content="Get key" Margin="8,0,0,0" Command="{Binding OpenNexusKeyPageCommand}" />
+                            </StackPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="Nexus API key" Width="110" VerticalAlignment="Center" />
+                            <TextBox Text="{Binding NexusKeyInput, UpdateSourceTrigger=PropertyChanged}" ToolTip="Paste the key and Save. Save with the box empty to remove it." />
+                        </DockPanel>
+                        <TextBlock Text="A Nexus key is saved." Style="{StaticResource MutedText}" Margin="112,0,0,8" Visibility="{Binding HasNexusKey, Converter={StaticResource Vis}}" />
+                        <CheckBox Content="Open Nexus &quot;Mod Manager Download&quot; links in Fitz Launcher (your previous mod manager gets them back if you turn this off)" IsChecked="{Binding NxmHandler}" Margin="0,0,0,4" />
+                        <CheckBox Content="Track mods on my Nexus account when Fitz installs them (their updates show on Nexus too)" IsChecked="{Binding S.NexusTrackOnInstall}" Margin="0,0,0,4" />
+                        <CheckBox Content="Check mods before each launch: put back missing mod files and turn required mods back on automatically; warn about anything else" IsChecked="{Binding S.ModLaunchCheck}" Margin="0,0,0,12" />
+                        <DockPanel Margin="0,0,0,8">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Save" Margin="8,0,0,0" Command="{Binding SaveModIoKeyCommand}" />
+                                <Button Content="Get key" Margin="8,0,0,0" Command="{Binding OpenModIoKeyPageCommand}" />
+                            </StackPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="mod.io API key" Width="110" VerticalAlignment="Center" />
+                            <TextBox Text="{Binding ModIoKeyInput, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+                        <TextBlock Text="A mod.io key is saved." Style="{StaticResource MutedText}" Margin="112,0,0,8" Visibility="{Binding HasModIoKey, Converter={StaticResource Vis}}" />
+                        <TextBlock Text="{Binding ModsStatus}" Style="{StaticResource Wrap}" Foreground="{StaticResource Text}" Visibility="{Binding ModsStatus, Converter={StaticResource HasValue}}" />
+                    </StackPanel>
+                </Border>
+                </StackPanel>
+            </Expander>
+
+            <Expander Style="{StaticResource SettingsCategory}" Header="Power, heat and sleep" Tag="Power limit, Auto TDP, cooling, undervolt, temperature alerts, sleep and resume">
+                <StackPanel>
+                <TextBlock Text="Power limit (Ryzen APUs)" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Set a power limit per game and learn the lowest one that still holds the FPS target" IsChecked="{Binding S.PowerControl}" />
+                        <CheckBox Content="Tune it live while playing (+3 W when the target is missed, −2 W while it holds easily)" IsChecked="{Binding S.LivePowerTuning}" IsEnabled="{Binding S.PowerControl}" Margin="24,4,0,0" />
+                        <TextBlock Text="Uses RyzenAdj, the free tool handheld utilities use. Download it once from github.com/FlyGoat/RyzenAdj. If your device's own app (OneXConsole) also sets the power limit, turn that off while the launcher manages it, or the two will fight."
+                                   Style="{StaticResource Wrap}" Margin="0,8,0,8" />
+                        <DockPanel Margin="0,0,0,8">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Browse…" Command="{Binding PickRyzenAdjCommand}" Margin="8,0,0,0" />
+                                <Button Content="Test" Command="{Binding TestPowerCommand}" Margin="8,0,0,0" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding RyzenAdjText}" Style="{StaticResource Figure}" FontSize="12" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" IsEnabled="{Binding S.PowerControl}">
+                            <TextBlock Text="Start at" VerticalAlignment="Center" Width="64" />
+                            <TextBox Text="{Binding S.PowerDefaultWatts}" Width="56" />
+                            <TextBlock Text="W, between" VerticalAlignment="Center" Margin="8,0" />
+                            <TextBox Text="{Binding S.PowerMinWatts}" Width="56" />
+                            <TextBlock Text="and" VerticalAlignment="Center" Margin="8,0" />
+                            <TextBox Text="{Binding S.PowerMaxWatts}" Width="56" />
+                            <TextBlock Text="W" VerticalAlignment="Center" Margin="8,0" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding PowerStatus}" Style="{StaticResource Wrap}" Margin="0,8,0,0" Visibility="{Binding PowerStatus, Converter={StaticResource HasValue}}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Auto TDP (handhelds)" Style="{StaticResource H2}" Visibility="{Binding ShowAutoTdp, Converter={StaticResource Vis}}" />
+                <Border Style="{StaticResource Card}" Visibility="{Binding ShowAutoTdp, Converter={StaticResource Vis}}">
+                    <StackPanel>
+                        <TextBlock Text="Holds your FPS target with the least power that stays smooth, and works in the background from the moment a game starts. Power goes up fast when frames dip while the chip is at its limit, and creeps down slowly while the target is held with room to spare. It remembers the power range that worked for each game, so the next session starts in the right place. Your previous limits are put back when the game closes."
+                                   Style="{StaticResource Wrap}" Margin="0,0,0,8" />
+                        <WrapPanel>
+                            <RadioButton Style="{StaticResource ChipToggle}" GroupName="autotdp" Content="Off" IsChecked="{Binding S.AutoTdp, Converter={StaticResource Eq}, ConverterParameter=Off}" />
+                            <RadioButton Style="{StaticResource ChipToggle}" GroupName="autotdp" Content="Watch only" IsChecked="{Binding S.AutoTdp, Converter={StaticResource Eq}, ConverterParameter=Observe}"
+                                         ToolTip="Changes nothing: logs the power it would have used, to check it against how the game felt" />
+                            <RadioButton Style="{StaticResource ChipToggle}" GroupName="autotdp" Content="On" IsChecked="{Binding S.AutoTdp, Converter={StaticResource Eq}, ConverterParameter=On}" />
+                        </WrapPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="Start at" VerticalAlignment="Center" />
+                            <TextBox Text="{Binding S.AutoTdpStartWatts}" Width="56" Margin="8,0,16,0" AutomationProperties.Name="Starting watts" ToolTip="Where a game it hasn't learned yet starts; it then goes up or down from here" />
+                            <TextBlock Text="Stay between" VerticalAlignment="Center" Width="100" />
+                            <TextBox Text="{Binding S.AutoTdpMinWatts}" Width="56" AutomationProperties.Name="Lowest watts" />
+                            <TextBlock Text="and" VerticalAlignment="Center" Margin="8,0" />
+                            <TextBox Text="{Binding S.AutoTdpMaxWatts}" Width="56" AutomationProperties.Name="Highest watts" />
+                            <TextBlock Text="W" VerticalAlignment="Center" Margin="8,0" />
+                        </StackPanel>
+                        <TextBlock Text="Smooth means the 1% low stays above 90% of your FPS target. When the chip reaches the thermal guard temperature (90°C unless your cooling mode lowers it), Auto TDP lowers power first and keeps the FPS target; the FPS cap only comes down if power is already at its minimum. Each game can choose its own mode on its page. Needs RyzenAdj (above) and an FPS target. Watch mode is the safe way to start: after a session, the launcher log and the auto-tdp folder in Fitz's data folder hold a line per two seconds (limit, FPS, 1% low, watts, temperature, decision)."
+                                   Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
+                        <TextBlock Text="The in-game overlay shows what it's doing as &quot;TDP 45 W&quot; (the limit it holds; &quot;watching&quot; means nothing is changed in Watch only mode). If the game doesn't use all its power limit, for example because it is CPU-limited, the limit is trimmed to just above what it draws."
+                                   Style="{StaticResource Wrap}" FontSize="12" Margin="0,4,0,0" />
+                        <TextBlock Style="{StaticResource Wrap}" Margin="0,8,0,0" Visibility="{Binding S.AutoTdpLastNote, Converter={StaticResource HasValue}}">
+                            <Run Text="Last game: " Foreground="{StaticResource Muted}" /><Run Text="{Binding S.AutoTdpLastNote, Mode=OneWay}" />
+                        </TextBlock>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Check Auto TDP works on this device" Command="{Binding CheckAutoTdpCommand}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding AutoTdpCheck}" Style="{StaticResource Wrap}" FontSize="12" Margin="0,4,0,0" Visibility="{Binding AutoTdpCheck, Converter={StaticResource HasValue}}" />
+                        <TextBlock Text="What it works with: Auto TDP uses RyzenAdj to set the limit, so RyzenAdj must be set up (it doesn't conflict, it's required). While Auto TDP is on for a game it replaces the older 'tune live' power learning for that game, and a manual change with PS + power up/down pauses it for the session. OneXConsole's per-game TDP is the one thing that can fight it; Fitz tells you if the limit keeps being changed back. Without an FPS target on the game it holds your default target. The thermal guard still protects temperatures: Auto TDP lowers power first."
+                                   Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
+                        <Button Content="Open the log folder" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding OpenAutoTdpFolderCommand}" />
+                        <TextBlock Text="OneXConsole also sets power per game. Turn its per-game TDP off for games Fitz manages, or the two will fight; Fitz checks every few seconds and tells you if something keeps changing the limit."
+                                   Style="{StaticResource Wrap}" FontSize="12" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Cooling" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Default cooling mode for games (each game can choose its own on its page)" Margin="0,0,0,8" />
+                        <WrapPanel>
+                            <RadioButton Style="{StaticResource ChipToggle}" GroupName="defcool" Content="Off" IsChecked="{Binding S.DefaultCooling, Converter={StaticResource Eq}, ConverterParameter=Off}" />
+                            <RadioButton Style="{StaticResource ChipToggle}" GroupName="defcool" Content="Balanced" IsChecked="{Binding S.DefaultCooling, Converter={StaticResource Eq}, ConverterParameter=Balanced}" />
+                            <RadioButton Style="{StaticResource ChipToggle}" GroupName="defcool" Content="Cool" IsChecked="{Binding S.DefaultCooling, Converter={StaticResource Eq}, ConverterParameter=Cool}" />
+                            <RadioButton Style="{StaticResource ChipToggle}" GroupName="defcool" Content="Coolest" IsChecked="{Binding S.DefaultCooling, Converter={StaticResource Eq}, ConverterParameter=Coolest}" />
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource Wrap}" Margin="0,8,0,0"
+                                   Text="Balanced: CPU boost set to efficient (cooler, almost no FPS change). Cool: CPU boost off and power −10%, and the thermal guard acts earlier and trims power. Coolest: also power −20% and the FPS cap one step lower. Settings are restored when the game closes." />
+                        <TextBlock Text="Other ways to keep it cool" FontWeight="SemiBold" Foreground="{StaticResource Text}" Margin="0,12,0,4" />
+                        <TextBlock Style="{StaticResource Wrap}"
+                                   Text="• Lower FPS cap or power limit: the biggest single difference to heat and fan noise.&#x0a;• Keep vents clear: not on a bed, sofa or lap; a stand or the case kickstand helps airflow a lot.&#x0a;• A clip-on cooler or a small desk fan behind a handheld can take 5–10°C off.&#x0a;• Clean dust from vents every few months; heat at low load is the sign it's needed.&#x0a;• Set a more aggressive fan curve in the device's own app (OneXConsole on OneXPlayer) for long sessions.&#x0a;• A cooler room helps: every degree of room temperature shows up in the chip.&#x0a;• Charging while playing adds heat; play on battery or let it charge first for long sessions." />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Heat and efficiency" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Heat cap: the chip eases off at a set temperature instead of hard-throttling near 95 °C (RyzenAdj, Ryzen only)" IsChecked="{Binding S.TctlCapEnabled}" />
+                        <TextBlock Text="The chip's own limit is saved first and put back after the game, and at the next start if the PC crashed. Lower values run cooler but cut speed sooner. On by default at 88 °C, after a log showed 20 to 40 second stalls starting at 92 to 94 °C. The game log says whether the chip confirmed the new limit." Style="{StaticResource Wrap}" Margin="0,8,0,8" />
+                        <StackPanel Orientation="Horizontal" IsEnabled="{Binding S.TctlCapEnabled}">
+                            <TextBlock Text="Back off at (°C)" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox SelectedItem="{Binding S.TctlCapC}" Width="72">
+                                <ComboBox.ItemsSource>
+                                    <x:Array Type="sys:Int32">
+                                        <sys:Int32>85</sys:Int32>
+                                        <sys:Int32>88</sys:Int32>
+                                        <sys:Int32>90</sys:Int32>
+                                        <sys:Int32>92</sys:Int32>
+                                        <sys:Int32>94</sys:Int32>
+                                    </x:Array>
+                                </ComboBox.ItemsSource>
+                            </ComboBox>
+                        </StackPanel>
+                        <CheckBox Content="Check the controller less often while nothing is pressed (cooler; 4 ms instead of 1 ms)" IsChecked="{Binding S.CalmControllerPolling}" Margin="0,12,0,0" />
+                        <CheckBox Content="Check background apps every 8 s instead of 4 s while the game runs smoothly and cool" IsChecked="{Binding S.CalmGuardSampling}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Thermal guard" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Only when it gets hot: ease the frame cap down a step (117 → 110 → 100…) while the chip stays at the trigger temperature, hold while it levels out, and step back up as it cools" IsChecked="{Binding T.Enabled}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0" IsEnabled="{Binding T.Enabled}">
+                            <TextBlock Text="Start at" VerticalAlignment="Center" Width="80" />
+                            <TextBox Text="{Binding T.TriggerC}" Width="50" AutomationProperties.Name="Trigger temperature" />
+                            <TextBlock Text="°C, after" VerticalAlignment="Center" Margin="8,0" />
+                            <TextBox Text="{Binding T.StepDownAfterSeconds}" Width="50" />
+                            <TextBlock Text="s.  Never below" VerticalAlignment="Center" Margin="8,0" />
+                            <TextBox Text="{Binding T.MinimumCap}" Width="50" />
+                            <TextBlock Text="FPS" VerticalAlignment="Center" Margin="8,0" />
+                        </StackPanel>
+                        <TextBlock Text="Uses RTSS to change the cap live without restarting the game; it's put back to your target when the session ends." Style="{StaticResource Wrap}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Temperature alerts" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="CPU alert at" VerticalAlignment="Center" Width="110" />
+                            <TextBox Text="{Binding S.CpuTempAlertC}" Width="70" />
+                            <TextBlock Text="°C" VerticalAlignment="Center" Margin="8,0,32,0" />
+                            <TextBlock Text="GPU alert at" VerticalAlignment="Center" Width="100" />
+                            <TextBox Text="{Binding S.GpuTempAlertC}" Width="70" />
+                            <TextBlock Text="°C" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="Only alert after" VerticalAlignment="Center" Width="110" />
+                            <TextBox Text="{Binding S.TempAlertSustainSeconds}" Width="70" />
+                            <TextBlock Text="seconds above the limit" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        </StackPanel>
+                        <CheckBox Content="Show an on-screen alert over the game (borderless / windowed games)" IsChecked="{Binding S.TempAlertOverlay}" />
+                        <CheckBox Content="Play a warning sound (works in exclusive fullscreen too)" IsChecked="{Binding S.TempAlertSound}" />
+                        <TextBlock Text="Typical safe limits: CPU 90-95 °C (many laptops and Ryzen 7000 run at 95 °C by design); GPU core 83-87 °C." Style="{StaticResource Wrap}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Undervolt (advanced)" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Undervolt the CPU while playing (Curve Optimizer, through RyzenAdj)" IsChecked="{Binding S.UndervoltEnabled}" />
+                        <TextBlock Text="Lower voltage means less heat, so the chip boosts higher in the same power limit. It can't damage hardware: too far only causes crashes. The launcher starts gently (-5), goes one step further after each clean session, and backs off a step and stays there after any crash or freeze. It's only active while a game runs, and resets on reboot. Ryzen APUs only."
+                                   Style="{StaticResource Wrap}" Margin="0,8,0,8" />
+                        <StackPanel Orientation="Horizontal" IsEnabled="{Binding S.UndervoltEnabled}">
+                            <TextBlock Text="Go as far as" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox SelectedItem="{Binding S.UndervoltTarget}" Width="72">
+                                <ComboBox.ItemsSource>
+                                    <x:Array Type="sys:Int32">
+                                        <sys:Int32>-10</sys:Int32>
+                                        <sys:Int32>-15</sys:Int32>
+                                        <sys:Int32>-20</sys:Int32>
+                                        <sys:Int32>-25</sys:Int32>
+                                        <sys:Int32>-30</sys:Int32>
+                                    </x:Array>
+                                </ComboBox.ItemsSource>
+                            </ComboBox>
+                            <Button Content="Reset" Margin="8,0,0,0" Command="{Binding ResetUndervoltCommand}" ToolTip="Start the ladder again from 0" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding UndervoltText}" Style="{StaticResource MutedText}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Sleep and resume" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Pause the game when the screen turns off or the device sleeps, and carry on where you left off when it wakes" IsChecked="{Binding S.PauseOnSleep}" />
+                        <CheckBox Content="Let the device sleep when idle during a game (controller input counts as activity)" IsChecked="{Binding S.IdleSleepInGame}" />
+                        <CheckBox Content="Low-power sleep: best power efficiency mode, a low APU power limit and no launcher polling while asleep (quieter fans)" IsChecked="{Binding S.LowPowerSleep}" />
+                        <DockPanel Margin="24,4,0,0" Visibility="{Binding S.LowPowerSleep, Converter={StaticResource Vis}}">
+                            <TextBlock DockPanel.Dock="Left" Text="Power while asleep" Width="140" VerticalAlignment="Center" />
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding S.SleepWatts, StringFormat={}{0} W}" Width="48" TextAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Figure}" FontSize="12" />
+                            <Slider Minimum="4" Maximum="15" Value="{Binding S.SleepWatts}" ToolTip="APU power limit while the screen is off (needs RyzenAdj)" />
+                        </DockPanel>
+                        <DockPanel Margin="0,8,0,0">
+                            <Button DockPanel.Dock="Right" Content="Apply" Margin="8,0,0,0" Command="{Binding ApplyHibernateCommand}" />
+                            <TextBlock DockPanel.Dock="Left" Text="Hibernate after asleep for" Width="180" VerticalAlignment="Center" />
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding HibernateLabel}" Width="64" TextAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Figure}" FontSize="12" />
+                            <Slider Minimum="0" Maximum="240" TickFrequency="15" SmallChange="15" LargeChange="15" Value="{Binding HibernateMinutes}" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding HibernateText}" Style="{StaticResource MutedText}" Visibility="{Binding HibernateText, Converter={StaticResource HasValue}}" />
+                        <TextBlock Text="Press the power button (or leave it idle) and the game is frozen: no CPU, no sound, no heat in your bag. Wake it, sign in, and the game unfreezes after a second with your FPS cap, power limit and undervolt put back. Sleep time isn't counted as play time. Turn pausing off per game on the game page for online games that drop the connection anyway."
+                                   Style="{StaticResource Wrap}" Margin="0,8,0,8" />
+                        <TextBlock Text="{Binding IdleTimeoutsText}" Style="{StaticResource MutedText}" />
+                        <TextBlock Text="To skip the PIN on wake: Sign-in options → 'If you've been away, when should Windows require you to sign in again?' → Never. For long breaks, Windows can hibernate after a while asleep; the game survives that too."
+                                   Style="{StaticResource Wrap}" Margin="0,8,0,8" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Windows sleep timers" Command="{Binding OpenSleepSettingsCommand}" />
+                            <Button Content="Sign-in options" Command="{Binding OpenSignInSettingsCommand}" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                </StackPanel>
+            </Expander>
+
+            <Expander Style="{StaticResource SettingsCategory}" Header="Controllers and game help" Tag="Check for double inputs, button shortcuts, AI Game Companion">
+                <StackPanel>
+                <TextBlock Text="Controllers" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}" DataContext="{Binding Controllers}">
+                    <StackPanel>
+                        <CheckBox Content="Open straight into Big Picture (good for handhelds)" IsChecked="{Binding DataContext.S.StartInBigPicture, RelativeSource={RelativeSource AncestorType=UserControl}}" Margin="0,0,0,8" />
+                        <CheckBox Content="Open the launcher full screen with no title bar (Alt+Enter or the button at the top right switches any time)" IsChecked="{Binding DataContext.S.FullScreen, RelativeSource={RelativeSource AncestorType=UserControl}}" Margin="0,0,0,8" />
+                        <CheckBox Content="Use a controller in the launcher's menus (D-pad or stick to move, A select, B back, LB/RB pages, Start play, X mods, Y search)" IsChecked="{Binding GamepadNavigation}" />
+                        <DockPanel Margin="0,12,0,4">
+                            <Button DockPanel.Dock="Right" Content="Refresh" Command="{Binding RefreshCommand}" />
+                            <TextBlock Text="Connected" FontWeight="SemiBold" Foreground="{StaticResource Text}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Connected}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding}" Margin="0,0,0,4" /></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <DockPanel Margin="0,12,0,4">
+                            <Button DockPanel.Dock="Right" Content="Check for double inputs" Command="{Binding CheckDoubleInputsCommand}" />
+                            <TextBlock Text="{Binding InputCheckSummary}" Style="{StaticResource Wrap}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding InputFindings}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <DockPanel Margin="0,0,16,8">
-                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" Width="150" VerticalAlignment="Center" />
-                                        <ComboBox ItemsSource="{x:Static vm:PadComboRow.Choices}" DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Action}" AutomationProperties.Name="{Binding Name}" />
-                                    </DockPanel>
+                                    <StackPanel Margin="0,4,0,4">
+                                        <TextBlock FontWeight="SemiBold" Foreground="{StaticResource Text}"><Run Text="{Binding SeverityLabel, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding Title, Mode=OneWay}" /></TextBlock>
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Wrap}" FontSize="12" />
+                                        <Button Content="{Binding FixLabel}" Command="{Binding FixCommand}" HorizontalAlignment="Left" Margin="0,4,0,0" Visibility="{Binding HasFix, Converter={StaticResource Vis}}" />
+                                    </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Text="PS + Left sleeps; PS + Right hides/shows all FPS counters for the game that is running (FPS is still recorded; the next game starts with them showing). Volume and brightness repeat while held. While PS is held, buttons you were already holding stay held for the game; new presses belong to the shortcut. These are the only controller shortcuts: the older View-button ones are off unless you turn them on under Quick switch. Brightness works on the built-in screen only." Style="{StaticResource Wrap}" FontSize="12" />
+                        <TextBlock Text="{Binding DriverText}" Style="{StaticResource Wrap}" Margin="0,12,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding DriversReady, Converter={StaticResource NotVis}}">
+                            <Button Content="Get ViGEmBus" Command="{Binding GetViGEmCommand}" />
+                            <Button Content="Get HidHide" Margin="8,0,0,0" Command="{Binding GetHidHideCommand}" />
+                        </StackPanel>
+                        <TextBlock Text="Xbox-style (XInput) pads, handheld built-in controls, DualShock 4 and DualSense (USB or Bluetooth) all work in the menus and can be tuned per game. Switch pads work through Steam Input."
+                                   Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
 
-                        <TextBlock Text="Actions wheel" FontWeight="SemiBold" Foreground="{StaticResource Text}" Margin="0,16,0,4" />
-                        <CheckBox Content="Show the actions wheel (experimental) when PS is held on its own: flick the right stick to a slot and release PS to run it. It also lists every PS + button shortcut as a guide" IsChecked="{Binding WheelEnabled}" />
-                        <StackPanel Visibility="{Binding WheelEnabled, Converter={StaticResource Vis}}" Margin="0,8,0,0">
-                            <ItemsControl ItemsSource="{Binding WheelRows}">
+                        <TextBlock Text="PS button" FontWeight="SemiBold" Foreground="{StaticResource Text}" Margin="0,16,0,4" />
+                        <CheckBox Content="PS button shortcuts: hold PS and press a button for a Windows action (a quick PS tap on its own still opens OneXConsole)" IsChecked="{Binding CombosEnabled}" />
+                        <StackPanel Margin="24,8,0,8" Visibility="{Binding CombosEnabled, Converter={StaticResource Vis}}">
+                            <ItemsControl ItemsSource="{Binding ComboRows}">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <DockPanel Margin="0,0,16,8">
-                                            <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" Width="110" VerticalAlignment="Center" />
+                                            <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" Width="150" VerticalAlignment="Center" />
                                             <ComboBox ItemsSource="{x:Static vm:PadComboRow.Choices}" DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Action}" AutomationProperties.Name="{Binding Name}" />
                                         </DockPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <Button Content="Preview the wheel" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Command="{Binding PreviewWheelCommand}" />
-                            <TextBlock Text="The wheel shows over borderless games (not exclusive fullscreen), without taking focus from the game. A quick tap of PS still opens OneXConsole." Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
+                            <TextBlock Text="PS + Left sleeps; PS + Right hides/shows all FPS counters for the game that is running (FPS is still recorded; the next game starts with them showing). Volume and brightness repeat while held. While PS is held, buttons you were already holding stay held for the game; new presses belong to the shortcut. These are the only controller shortcuts: the older View-button ones are off unless you turn them on under Quick switch. Brightness works on the built-in screen only." Style="{StaticResource Wrap}" FontSize="12" />
+
+                            <TextBlock Text="Actions wheel" FontWeight="SemiBold" Foreground="{StaticResource Text}" Margin="0,16,0,4" />
+                            <CheckBox Content="Show the actions wheel (experimental) when PS is held on its own: flick the right stick to a slot and release PS to run it. It also lists every PS + button shortcut as a guide" IsChecked="{Binding WheelEnabled}" />
+                            <StackPanel Visibility="{Binding WheelEnabled, Converter={StaticResource Vis}}" Margin="0,8,0,0">
+                                <ItemsControl ItemsSource="{Binding WheelRows}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,0,16,8">
+                                                <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" Width="110" VerticalAlignment="Center" />
+                                                <ComboBox ItemsSource="{x:Static vm:PadComboRow.Choices}" DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Action}" AutomationProperties.Name="{Binding Name}" />
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Content="Preview the wheel" HorizontalAlignment="Left" Command="{Binding PreviewWheelCommand}" />
+                                <TextBlock Text="The wheel shows over borderless games (not exclusive fullscreen), without taking focus from the game. A quick tap of PS still opens OneXConsole." Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
+                            </StackPanel>
+                            <Button Content="Reset to defaults" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ResetCombosCommand}" />
                         </StackPanel>
-                        <Button Content="Reset to defaults" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ResetCombosCommand}" />
+                        <CheckBox Content="PS button opens OneXConsole (press again to go back to the game), in games too" IsChecked="{Binding PsButtonOpensConsole}" />
+                        <StackPanel Margin="24,4,0,0" Visibility="{Binding PsButtonOpensConsole, Converter={StaticResource Vis}}">
+                            <CheckBox Content="Drive OneXConsole with the DualShock while it's open (acts as an Xbox controller; uses ViGEmBus, otherwise arrow keys, Enter and Esc)" IsChecked="{Binding ConsolePadMirror}" />
+                            <DockPanel Margin="0,8,0,0">
+                                <Button DockPanel.Dock="Right" Content="Try it" Margin="8,0,0,0" Command="{Binding TestConsoleCommand}" />
+                                <Button DockPanel.Dock="Right" Content="Choose…" Command="{Binding ChooseConsoleCommand}" />
+                                <TextBlock Text="{Binding ConsoleText}" Style="{StaticResource Wrap}" FontSize="12" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </StackPanel>
+                        <CheckBox Content="Default controller settings for games without their own" IsChecked="{Binding Default.Enabled}" Margin="0,12,0,0" />
+                        <views:ControllerProfileEditor DataContext="{Binding Default}" Margin="0,8,0,0" Visibility="{Binding Enabled, Converter={StaticResource Vis}, FallbackValue=Collapsed}" />
                     </StackPanel>
-                    <CheckBox Content="PS button opens OneXConsole (press again to go back to the game), in games too" IsChecked="{Binding PsButtonOpensConsole}" />
-                    <StackPanel Margin="24,4,0,0" Visibility="{Binding PsButtonOpensConsole, Converter={StaticResource Vis}}">
-                        <CheckBox Content="Drive OneXConsole with the DualShock while it's open (acts as an Xbox controller; uses ViGEmBus, otherwise arrow keys, Enter and Esc)" IsChecked="{Binding ConsolePadMirror}" />
-                        <DockPanel Margin="0,8,0,0">
-                            <Button DockPanel.Dock="Right" Content="Try it" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding TestConsoleCommand}" />
-                            <Button DockPanel.Dock="Right" Content="Choose…" Style="{StaticResource GhostButton}" Command="{Binding ChooseConsoleCommand}" />
-                            <TextBlock Text="{Binding ConsoleText}" Style="{StaticResource Wrap}" FontSize="12" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="Game help" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Open AI Game Companion with every game: ask about a quest or puzzle, with a screenshot, without leaving the game" IsChecked="{Binding GameHelpWithGames}" />
+                        <TextBlock Text="{Binding GameHelpText}" Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Get it" Command="{Binding GetGameHelpCommand}" />
+                            <Button Content="Choose…" Margin="8,0,0,0" Command="{Binding ChooseGameHelpCommand}" />
+                        </StackPanel>
+                        <TextBlock Text="Its panel sits over borderless games (not exclusive fullscreen) and doesn't inject anything into the game. It uses Gemini (free key), or your Claude / ChatGPT subscription through their command-line tools."
+                                   Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+                </StackPanel>
+            </Expander>
+
+            <Expander Style="{StaticResource SettingsCategory}" Header="Backups and sync" Tag="Save backups, library snapshots, sync folder">
+                <StackPanel>
+                <TextBlock Text="Save backups" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Back up saves before and after each session (only when they changed)" IsChecked="{Binding B.Enabled}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="Keep the last" VerticalAlignment="Center" Width="90" />
+                            <TextBox Text="{Binding B.KeepPerGame}" Width="50" />
+                            <TextBlock Text="backups per game (locally and on each destination)" VerticalAlignment="Center" Margin="8,0" />
+                        </StackPanel>
+                        <TextBlock Text="Extra copies" Style="{StaticResource MutedText}" Margin="0,12,0,4" />
+                        <ItemsControl ItemsSource="{Binding Destinations}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,4">
+                                        <Button DockPanel.Dock="Right" Content="Remove"
+                                                Command="{Binding DataContext.RemoveDestinationCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                        <TextBlock VerticalAlignment="Center">
+                                            <Run Text="{Binding Kind, Mode=OneWay}" FontWeight="Medium" /><Run Text="  " /><Run Text="{Binding Label, Mode=OneWay}" />
+                                            <Run Text="  ·  " Foreground="{StaticResource Muted}" /><Run Text="{Binding State, Mode=OneWay}" Foreground="{StaticResource Muted}" />
+                                        </TextBlock>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button Style="{StaticResource ChipButton}" Content="+ Google Drive" Command="{Binding AddGoogleDriveCommand}" ToolTip="Uses the Google Drive for desktop folder (My Drive), which syncs to the cloud" />
+                            <Button Style="{StaticResource ChipButton}" Content="+ USB drive" Command="{Binding AddUsbCommand}" />
+                            <Button Style="{StaticResource ChipButton}" Content="+ Other folder" Command="{Binding AddBackupFolderCommand}" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding BackupStatus}" Style="{StaticResource Wrap}" Visibility="{Binding BackupStatus, Converter={StaticResource HasValue}}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Library snapshots" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Take snapshot now" Command="{Binding TakeSnapshotCommand}" />
+                            <TextBlock Text="A copy of your library, settings, mods list, trainer and controller setups and play history is saved every day (last 14 kept). Restore any day if something goes wrong."
+                                       Style="{StaticResource Wrap}" VerticalAlignment="Center" Margin="0,0,12,0" />
                         </DockPanel>
+                        <TextBlock Text="{Binding SnapshotStatus}" Style="{StaticResource MutedText}" Margin="0,8,0,0" Visibility="{Binding SnapshotStatus, Converter={StaticResource HasValue}}" />
+                        <ItemsControl ItemsSource="{Binding Snapshots}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,0,0,4">
+                                        <Button DockPanel.Dock="Right" Content="Restore" Command="{Binding RestoreCommand}" />
+                                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
-                    <CheckBox Content="Default controller settings for games without their own" IsChecked="{Binding Default.Enabled}" Margin="0,12,0,0" />
-                    <views:ControllerProfileEditor DataContext="{Binding Default}" Margin="0,8,0,0" Visibility="{Binding Enabled, Converter={StaticResource Vis}, FallbackValue=Collapsed}" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Game help" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Open AI Game Companion with every game: ask about a quest or puzzle, with a screenshot, without leaving the game" IsChecked="{Binding GameHelpWithGames}" />
-                    <TextBlock Text="{Binding GameHelpText}" Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <Button Content="Get it" Command="{Binding GetGameHelpCommand}" />
-                        <Button Content="Choose…" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding ChooseGameHelpCommand}" />
+                </Border>
+                <TextBlock Text="Sync library and settings" Style="{StaticResource H2}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Keep my library, settings, FPS history and artwork in a sync folder" IsChecked="{Binding S.SyncEnabled}" />
+                        <TextBlock Text="Uses the Google Drive for desktop folder, so a Windows reinstall or another PC can pick up where you left off. Synced after each session; on start-up the launcher offers newer data from another PC."
+                                   Style="{StaticResource Wrap}" Margin="0,8,0,8" />
+                        <DockPanel Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Content="Change…" Command="{Binding PickSyncFolderCommand}" Margin="8,0,0,0" />
+                            <TextBlock Text="{Binding SyncFolderText}" Style="{StaticResource Figure}" FontSize="12" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Sync now" Command="{Binding SyncNowCommand}" Margin="0,0,8,0" />
+                            <Button Content="Restore from sync…" Command="{Binding RestoreFromSyncCommand}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding SyncStatus}" Style="{StaticResource Wrap}" Margin="0,8,0,0" Visibility="{Binding SyncStatus, Converter={StaticResource HasValue}}" />
                     </StackPanel>
-                    <TextBlock Text="Its panel sits over borderless games (not exclusive fullscreen) and doesn't inject anything into the game. It uses Gemini (free key), or your Claude / ChatGPT subscription through their command-line tools."
-                               Style="{StaticResource Wrap}" FontSize="12" Margin="0,8,0,0" />
+                </Border>
                 </StackPanel>
-            </Border>
+            </Expander>
 
-            <TextBlock Text="Sleep and resume" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
+            <Expander Style="{StaticResource SettingsCategory}" Header="Logs and troubleshooting" Tag="Export diagnostic package, overlay hooks, ZeroHook, background app scan">
                 <StackPanel>
-                    <CheckBox Content="Pause the game when the screen turns off or the device sleeps, and carry on where you left off when it wakes" IsChecked="{Binding S.PauseOnSleep}" />
-                    <CheckBox Content="Let the device sleep when idle during a game (controller input counts as activity)" IsChecked="{Binding S.IdleSleepInGame}" />
-                    <CheckBox Content="Low-power sleep: best power efficiency mode, a low APU power limit and no launcher polling while asleep (quieter fans)" IsChecked="{Binding S.LowPowerSleep}" />
-                    <DockPanel Margin="24,4,0,0" Visibility="{Binding S.LowPowerSleep, Converter={StaticResource Vis}}">
-                        <TextBlock DockPanel.Dock="Left" Text="Power while asleep" Width="140" VerticalAlignment="Center" />
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding S.SleepWatts, StringFormat={}{0} W}" Width="48" TextAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Figure}" FontSize="12" />
-                        <Slider Minimum="4" Maximum="15" Value="{Binding S.SleepWatts}" ToolTip="APU power limit while the screen is off (needs RyzenAdj)" />
-                    </DockPanel>
-                    <DockPanel Margin="0,8,0,0">
-                        <Button DockPanel.Dock="Right" Content="Apply" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding ApplyHibernateCommand}" />
-                        <TextBlock DockPanel.Dock="Left" Text="Hibernate after asleep for" Width="180" VerticalAlignment="Center" />
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding HibernateLabel}" Width="64" TextAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Figure}" FontSize="12" />
-                        <Slider Minimum="0" Maximum="240" TickFrequency="15" SmallChange="15" LargeChange="15" Value="{Binding HibernateMinutes}" />
-                    </DockPanel>
-                    <TextBlock Text="{Binding HibernateText}" Style="{StaticResource MutedText}" Visibility="{Binding HibernateText, Converter={StaticResource HasValue}}" />
-                    <TextBlock Text="Press the power button (or leave it idle) and the game is frozen: no CPU, no sound, no heat in your bag. Wake it, sign in, and the game unfreezes after a second with your FPS cap, power limit and undervolt put back. Sleep time isn't counted as play time. Turn pausing off per game on the game page for online games that drop the connection anyway."
-                               Style="{StaticResource Wrap}" Margin="0,8,0,8" />
-                    <TextBlock Text="{Binding IdleTimeoutsText}" Style="{StaticResource MutedText}" />
-                    <TextBlock Text="To skip the PIN on wake: Sign-in options → 'If you've been away, when should Windows require you to sign in again?' → Never. For long breaks, Windows can hibernate after a while asleep; the game survives that too."
-                               Style="{StaticResource Wrap}" Margin="0,8,0,8" />
-                    <StackPanel Orientation="Horizontal">
-                        <Button Content="Windows sleep timers" Command="{Binding OpenSleepSettingsCommand}" />
-                        <Button Content="Sign-in options" Command="{Binding OpenSignInSettingsCommand}" Margin="8,0,0,0" />
+                <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Diagnostics" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <CheckBox Content="Write extra detail to launcher.log while I play (off by default; passwords, keys and cookies are always removed)" IsChecked="{Binding DiagnosticLogging}" />
+                        <Button Content="Export diagnostic package" Command="{Binding ExportDiagnosticCommand}" HorizontalAlignment="Left" MinHeight="44" Padding="16,4" Margin="0,8,0,0" AutomationProperties.Name="Export diagnostic package" />
+                        <TextBlock Text="{Binding DiagnosticExportText}" Style="{StaticResource Wrap}" />
+                        <TextBlock Text="Overlay hooks" FontWeight="SemiBold" Margin="0,16,0,4" />
+                        <TextBlock Text="After you start a game, Fitz looks (from outside, without touching the game) at which overlay hooks it loaded. Games with anti-cheat are not checked. Fitz needs RivaTuner (RTSS) for the frame counter and frame caps, so never block it." Style="{StaticResource Wrap}" />
+                        <TextBlock Text="{Binding OverlayCheckText}" Style="{StaticResource Wrap}" Margin="0,8,0,0" />
+                        <Button Content="Check again" Command="{Binding RefreshOverlaysCommand}" HorizontalAlignment="Left" MinHeight="44" Padding="16,4" Margin="0,8,0,0" AutomationProperties.Name="Check overlay hooks again" />
+                        <TextBlock Text="ZeroHook (optional, separate free app)" FontWeight="SemiBold" Margin="0,16,0,4" />
+                        <TextBlock Text="ZeroHook blocks overlays and background apps for the whole PC, and keeps them blocked until you restore them in ZeroHook. It can also block RivaTuner and the Steam overlay, so use its Exclusions List. Fitz only downloads it from its official GitHub page and starts it; it never changes ZeroHook's settings." Style="{StaticResource Wrap}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Download ZeroHook" Command="{Binding GetZeroHookCommand}" MinHeight="44" Padding="16,4" Margin="0,0,8,0" AutomationProperties.Name="Download ZeroHook" />
+                            <Button Content="Open ZeroHook" Command="{Binding OpenZeroHookCommand}" MinHeight="44" Padding="16,4" AutomationProperties.Name="Open ZeroHook" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding ZeroHookText}" Style="{StaticResource Wrap}" />
+                        <TextBlock Text="Scan for heavy background apps" FontWeight="SemiBold" Margin="0,16,0,4" />
+                        <TextBlock Text="A one-second look at what is using the most CPU, GPU and memory right now. It changes nothing; during a game the resource guard (under Game Mode) does the holding back." Style="{StaticResource Wrap}" />
+                        <Button Content="Scan now" Command="{Binding ScanNowCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" MinHeight="44" Padding="12,4" AutomationProperties.Name="Scan for heavy background apps" />
+                        <TextBlock Text="{Binding ScanText}" Style="{StaticResource Wrap}" />
+                        <ItemsControl ItemsSource="{Binding ScanRows}" Margin="0,4,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,4">
+                                        <Button DockPanel.Dock="Right" Content="Never touch" Command="{Binding NeverTouchCommand}" Visibility="{Binding CanProtect, Converter={StaticResource Vis}}" MinHeight="44" Padding="12,4" AutomationProperties.Name="Never touch this app" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name, Mode=OneWay}" FontWeight="Medium" />
+                                            <TextBlock Text="{Binding Usage, Mode=OneWay}" Style="{StaticResource Wrap}" />
+                                            <TextBlock Text="{Binding StatusText, Mode=OneWay}" Style="{StaticResource Wrap}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="What the resource guard has learned" FontWeight="SemiBold" Margin="0,16,0,4" />
+                        <TextBlock Text="Apps it always handles or never touches, and what helped or didn't. It never touches Windows, security software, game launchers, anti-cheat or overlay tools." Style="{StaticResource Wrap}" />
+                        <ItemsControl ItemsSource="{Binding ResourceRules}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,4">
+                                        <Button DockPanel.Dock="Right" Content="Forget" Command="{Binding ForgetCommand}" MinHeight="44" Padding="12,4" AutomationProperties.Name="Forget this choice" />
+                                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="Medium" /><Run Text=" · " /><Run Text="{Binding Text, Mode=OneWay}" /></TextBlock>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding ResourceHistory}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource Wrap}" Margin="0,4"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="Medium" /><Run Text=" · " /><Run Text="{Binding Text, Mode=OneWay}" /></TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="Forget everything it has learned" HorizontalAlignment="Left" Margin="0,8,0,0" MinHeight="44" Padding="12,4" Command="{Binding ResetResourceGuardCommand}" />
                     </StackPanel>
+                </Border>
                 </StackPanel>
-            </Border>
-
-            <TextBlock Text="Heat and efficiency" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Heat cap: the chip eases off at a set temperature instead of hard-throttling near 95 °C (RyzenAdj, Ryzen only)" IsChecked="{Binding S.TctlCapEnabled}" />
-                    <TextBlock Text="The chip's own limit is saved first and put back after the game, and at the next start if the PC crashed. Lower values run cooler but cut speed sooner. On by default at 88 °C, after a log showed 20 to 40 second stalls starting at 92 to 94 °C. The game log says whether the chip confirmed the new limit." Style="{StaticResource Wrap}" Margin="0,8,0,8" />
-                    <StackPanel Orientation="Horizontal" IsEnabled="{Binding S.TctlCapEnabled}">
-                        <TextBlock Text="Back off at (°C)" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <ComboBox SelectedItem="{Binding S.TctlCapC}" Width="72">
-                            <ComboBox.ItemsSource>
-                                <x:Array Type="sys:Int32">
-                                    <sys:Int32>85</sys:Int32>
-                                    <sys:Int32>88</sys:Int32>
-                                    <sys:Int32>90</sys:Int32>
-                                    <sys:Int32>92</sys:Int32>
-                                    <sys:Int32>94</sys:Int32>
-                                </x:Array>
-                            </ComboBox.ItemsSource>
-                        </ComboBox>
-                    </StackPanel>
-                    <CheckBox Content="Check the controller less often while nothing is pressed (cooler; 4 ms instead of 1 ms)" IsChecked="{Binding S.CalmControllerPolling}" Margin="0,12,0,0" />
-                    <CheckBox Content="Check background apps every 8 s instead of 4 s while the game runs smoothly and cool" IsChecked="{Binding S.CalmGuardSampling}" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Undervolt (advanced)" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Undervolt the CPU while playing (Curve Optimizer, through RyzenAdj)" IsChecked="{Binding S.UndervoltEnabled}" />
-                    <TextBlock Text="Lower voltage means less heat, so the chip boosts higher in the same power limit. It can't damage hardware: too far only causes crashes. The launcher starts gently (-5), goes one step further after each clean session, and backs off a step and stays there after any crash or freeze. It's only active while a game runs, and resets on reboot. Ryzen APUs only."
-                               Style="{StaticResource Wrap}" Margin="0,8,0,8" />
-                    <StackPanel Orientation="Horizontal" IsEnabled="{Binding S.UndervoltEnabled}">
-                        <TextBlock Text="Go as far as" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <ComboBox SelectedItem="{Binding S.UndervoltTarget}" Width="72">
-                            <ComboBox.ItemsSource>
-                                <x:Array Type="sys:Int32">
-                                    <sys:Int32>-10</sys:Int32>
-                                    <sys:Int32>-15</sys:Int32>
-                                    <sys:Int32>-20</sys:Int32>
-                                    <sys:Int32>-25</sys:Int32>
-                                    <sys:Int32>-30</sys:Int32>
-                                </x:Array>
-                            </ComboBox.ItemsSource>
-                        </ComboBox>
-                        <Button Content="Reset" Margin="8,0,0,0" Command="{Binding ResetUndervoltCommand}" ToolTip="Start the ladder again from 0" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding UndervoltText}" Style="{StaticResource MutedText}" Margin="0,8,0,0" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="In-game" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Quick FPS target switch from the keyboard: Ctrl+Alt+Up/Down" IsChecked="{Binding S.QuickSwitch}" />
-                    <CheckBox Content="Also use the older handheld View-button shortcuts: View + D-pad up/down (FPS target), View + LB quick menu. Off by default: PS + a button and the PS actions wheel are the controller shortcuts" IsChecked="{Binding S.LegacyPadShortcuts}" />
-                    <CheckBox Content="Quick menu: View + LB shows target and power in the overlay; D-pad left/right changes power by 5 W (needs the older shortcuts above)" IsChecked="{Binding S.QuickMenu}" IsEnabled="{Binding S.LegacyPadShortcuts}" />
-                    <StackPanel Orientation="Horizontal">
-                        <CheckBox Content="Adaptive cap: after" IsChecked="{Binding S.AdaptiveCap}" VerticalAlignment="Center" />
-                        <TextBox Text="{Binding S.AdaptiveIdleSeconds}" Width="44" Margin="8,0" IsEnabled="{Binding S.AdaptiveCap}" />
-                        <TextBlock Text="s with no input (menus, maps, cutscenes) cap at" VerticalAlignment="Center" />
-                        <TextBox Text="{Binding S.AdaptiveIdleCap}" Width="44" Margin="8,0" IsEnabled="{Binding S.AdaptiveCap}" />
-                        <TextBlock Text="FPS; any input restores it" VerticalAlignment="Center" />
-                    </StackPanel>
-                    <CheckBox Content="Compare RTSS limiter modes per game (async vs front-edge sync) and keep the smoother one" IsChecked="{Binding S.AutoLimiterMode}" />
-                    <TextBlock Text="The new target shows briefly in the overlay and is kept for that game. The limiter comparison needs an RTSS version that stores the mode in its profiles; otherwise it stays off."
-                               Style="{StaticResource Wrap}" Margin="0,8,0,0" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Cooling" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="Default cooling mode for games (each game can choose its own on its page)" Margin="0,0,0,8" />
-                    <WrapPanel>
-                        <RadioButton Style="{StaticResource ChipToggle}" GroupName="defcool" Content="Off" IsChecked="{Binding S.DefaultCooling, Converter={StaticResource Eq}, ConverterParameter=Off}" />
-                        <RadioButton Style="{StaticResource ChipToggle}" GroupName="defcool" Content="Balanced" IsChecked="{Binding S.DefaultCooling, Converter={StaticResource Eq}, ConverterParameter=Balanced}" />
-                        <RadioButton Style="{StaticResource ChipToggle}" GroupName="defcool" Content="Cool" IsChecked="{Binding S.DefaultCooling, Converter={StaticResource Eq}, ConverterParameter=Cool}" />
-                        <RadioButton Style="{StaticResource ChipToggle}" GroupName="defcool" Content="Coolest" IsChecked="{Binding S.DefaultCooling, Converter={StaticResource Eq}, ConverterParameter=Coolest}" />
-                    </WrapPanel>
-                    <TextBlock Style="{StaticResource Wrap}" Margin="0,8,0,0"
-                               Text="Balanced: CPU boost set to efficient (cooler, almost no FPS change). Cool: CPU boost off and power −10%, and the thermal guard acts earlier and trims power. Coolest: also power −20% and the FPS cap one step lower. Settings are restored when the game closes." />
-                    <TextBlock Text="Other ways to keep it cool" FontWeight="SemiBold" Foreground="{StaticResource Text}" Margin="0,12,0,4" />
-                    <TextBlock Style="{StaticResource Wrap}"
-                               Text="• Lower FPS cap or power limit: the biggest single difference to heat and fan noise.&#x0a;• Keep vents clear: not on a bed, sofa or lap; a stand or the case kickstand helps airflow a lot.&#x0a;• A clip-on cooler or a small desk fan behind a handheld can take 5–10°C off.&#x0a;• Clean dust from vents every few months; heat at low load is the sign it's needed.&#x0a;• Set a more aggressive fan curve in the device's own app (OneXConsole on OneXPlayer) for long sessions.&#x0a;• A cooler room helps: every degree of room temperature shows up in the chip.&#x0a;• Charging while playing adds heat; play on battery or let it charge first for long sessions." />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Thermal guard" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Only when it gets hot: ease the frame cap down a step (117 → 110 → 100…) while the chip stays at the trigger temperature, hold while it levels out, and step back up as it cools" IsChecked="{Binding T.Enabled}" />
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0" IsEnabled="{Binding T.Enabled}">
-                        <TextBlock Text="Start at" VerticalAlignment="Center" Width="80" />
-                        <TextBox Text="{Binding T.TriggerC}" Width="50" AutomationProperties.Name="Trigger temperature" />
-                        <TextBlock Text="°C, after" VerticalAlignment="Center" Margin="8,0" />
-                        <TextBox Text="{Binding T.StepDownAfterSeconds}" Width="50" />
-                        <TextBlock Text="s.  Never below" VerticalAlignment="Center" Margin="8,0" />
-                        <TextBox Text="{Binding T.MinimumCap}" Width="50" />
-                        <TextBlock Text="FPS" VerticalAlignment="Center" Margin="8,0" />
-                    </StackPanel>
-                    <TextBlock Text="Uses RTSS to change the cap live without restarting the game; it's put back to your target when the session ends." Style="{StaticResource Wrap}" Margin="0,8,0,0" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="RTSS &amp; MSI Afterburner" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Show the launcher's in-game overlay (through RTSS; each game can have its own layout or turn it off on its page)" IsChecked="{Binding OverlayEditor.Enabled}" Margin="0,0,0,8" />
-                    <views:OverlayEditor DataContext="{Binding OverlayEditor}" Margin="24,0,0,8" Visibility="{Binding Enabled, Converter={StaticResource Vis}}" />
-                    <TextBlock Text="Seeing two FPS counters? MSI Afterburner draws its own block too. Keep one: turn this overlay off, or in Afterburner → Settings → Monitoring untick &quot;Show in On-Screen Display&quot; for framerate, temperatures and power."
-                               Style="{StaticResource Wrap}" Margin="0,4,0,8" />
-                    <CheckBox Content="Use MSI Afterburner's sensor readings when it's running (no double sensor polling)" IsChecked="{Binding S.PreferAfterburnerSensors}" />
-                    <TextBlock Text="Designed not to conflict: the overlay line uses its own RTSS slot (Afterburner's lines stay as they are), only per-game RTSS profiles are touched (just the frame limit), and RTSS's global settings are never changed."
-                               Style="{StaticResource Wrap}" Margin="0,8,0,0" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Auto-tune &amp; benchmarks" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Turn on auto-tune for newly added games" IsChecked="{Binding S.AutoTuneNewGames}" />
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Benchmark length" VerticalAlignment="Center" Width="120" />
-                        <TextBox Text="{Binding S.BenchmarkSeconds}" Width="60" />
-                        <TextBlock Text="seconds. Start one in-game with Ctrl+Alt+B." VerticalAlignment="Center" Margin="8,0" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Save backups" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Back up saves before and after each session (only when they changed)" IsChecked="{Binding B.Enabled}" />
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Keep the last" VerticalAlignment="Center" Width="90" />
-                        <TextBox Text="{Binding B.KeepPerGame}" Width="50" />
-                        <TextBlock Text="backups per game (locally and on each destination)" VerticalAlignment="Center" Margin="8,0" />
-                    </StackPanel>
-                    <TextBlock Text="Extra copies" Style="{StaticResource MutedText}" Margin="0,12,0,4" />
-                    <ItemsControl ItemsSource="{Binding Destinations}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="0,4">
-                                    <Button DockPanel.Dock="Right" Content="Remove" Style="{StaticResource GhostButton}"
-                                            Command="{Binding DataContext.RemoveDestinationCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
-                                    <TextBlock VerticalAlignment="Center">
-                                        <Run Text="{Binding Kind, Mode=OneWay}" FontWeight="Medium" /><Run Text="  " /><Run Text="{Binding Label, Mode=OneWay}" />
-                                        <Run Text="  ·  " Foreground="{StaticResource Muted}" /><Run Text="{Binding State, Mode=OneWay}" Foreground="{StaticResource Muted}" />
-                                    </TextBlock>
-                                </DockPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <WrapPanel Margin="0,8,0,0">
-                        <Button Style="{StaticResource ChipButton}" Content="+ Google Drive" Command="{Binding AddGoogleDriveCommand}" ToolTip="Uses the Google Drive for desktop folder (My Drive), which syncs to the cloud" />
-                        <Button Style="{StaticResource ChipButton}" Content="+ USB drive" Command="{Binding AddUsbCommand}" />
-                        <Button Style="{StaticResource ChipButton}" Content="+ Other folder" Command="{Binding AddBackupFolderCommand}" />
-                    </WrapPanel>
-                    <TextBlock Text="{Binding BackupStatus}" Style="{StaticResource Wrap}" Visibility="{Binding BackupStatus, Converter={StaticResource HasValue}}" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Startup" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Desktop shortcut that opens Fitz Launcher without the admin (UAC) prompt" IsChecked="{Binding NoUacShortcut}" />
-                    <CheckBox Content="Start with Windows (minimised, no prompt)" IsChecked="{Binding StartWithWindows}" />
-                    <TextBlock Text="Both use a Windows Task Scheduler task that runs with highest privileges, the standard way to skip the prompt. Turn them off to remove the tasks."
-                               Style="{StaticResource Wrap}" Margin="0,8,0,0" />
-                    <TextBlock Text="{Binding StartupStatus}" Style="{StaticResource Wrap}" Foreground="{StaticResource Text}" Visibility="{Binding StartupStatus, Converter={StaticResource HasValue}}" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Upscaler DLLs" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Keep upscaler DLLs up to date in all games (checked daily; backed up and revertible)" IsChecked="{Binding S.KeepUpscalersUpdated}" />
-                    <TextBlock Style="{StaticResource Wrap}" Margin="0,8,0,8"
-                               Text="New official releases are downloaded from Intel (XeSS), AMD GPUOpen (FSR 3.1) and, on NVIDIA PCs, NVIDIA (DLSS), then swapped into every game that ships an older copy. Games with anti-cheat and running games are skipped; XeSS only updates within the same major version automatically." />
-                    <Button Content="Update now" HorizontalAlignment="Left" Command="{Binding DataContext.UpdateUpscalersCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="DLSS / XeSS / FSR DLL updates" Style="{StaticResource H2}" />
-            <TextBlock Text="The newest copy of each upscaler DLL from your other games is offered as an update for older ones (backed up, revertible). Optionally add a folder of newer DLLs you've downloaded (e.g. from TechPowerUp)."
-                       Style="{StaticResource Wrap}" Margin="0,0,0,8" />
-            <StackPanel Orientation="Horizontal">
-                <Button Content="Choose DLL folder…" Command="{Binding PickDllFolderCommand}" />
-                <TextBlock Text="{Binding S.UpscalerDllFolder}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="8,0,0,0" />
-            </StackPanel>
-
-            <TextBlock Text="Launcher" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Record FPS during play (ETW, no overlay or injection: anti-cheat safe)" IsChecked="{Binding S.TrackFps}" />
-                    <CheckBox Content="Minimise the launcher while a game is running" IsChecked="{Binding S.MinimizeWhilePlaying}" />
-                    <CheckBox Content="Launch games as administrator (only for old games that need it; breaks some Steam games)" IsChecked="{Binding S.LaunchGamesAsAdmin}" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Artwork" Style="{StaticResource H2}" />
-            <TextBlock Text="Covers come from Steam automatically. For games not on Steam, add a free SteamGridDB API key (steamgriddb.com → Preferences → API)." Style="{StaticResource Wrap}" Margin="0,0,0,8" />
-            <TextBox Text="{Binding S.SteamGridDbApiKey}" Width="420" HorizontalAlignment="Left" />
-
-            <TextBlock Text="Sync library and settings" Style="{StaticResource H2}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <CheckBox Content="Keep my library, settings, FPS history and artwork in a sync folder" IsChecked="{Binding S.SyncEnabled}" />
-                    <TextBlock Text="Uses the Google Drive for desktop folder, so a Windows reinstall or another PC can pick up where you left off. Synced after each session; on start-up the launcher offers newer data from another PC."
-                               Style="{StaticResource Wrap}" Margin="0,8,0,8" />
-                    <DockPanel Margin="0,0,0,8">
-                        <Button DockPanel.Dock="Right" Content="Change…" Command="{Binding PickSyncFolderCommand}" Margin="8,0,0,0" />
-                        <TextBlock Text="{Binding SyncFolderText}" Style="{StaticResource Figure}" FontSize="12" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <Button Content="Sync now" Command="{Binding SyncNowCommand}" Margin="0,0,8,0" />
-                        <Button Content="Restore from sync…" Style="{StaticResource GhostButton}" Command="{Binding RestoreFromSyncCommand}" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding SyncStatus}" Style="{StaticResource Wrap}" Margin="0,8,0,0" Visibility="{Binding SyncStatus, Converter={StaticResource HasValue}}" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="Data" Style="{StaticResource H2}" />
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{Binding DataFolder}" Style="{StaticResource MutedText}" VerticalAlignment="Center" FontSize="13" />
-                <Button Content="Open" Margin="8,0,0,0" Command="{Binding OpenDataFolderCommand}" />
-            </StackPanel>
-            <TextBlock Text="Library, sessions, settings, artwork and backups of every config file the launcher edited live here." Style="{StaticResource Wrap}" Margin="0,8,0,0" />
+            </Expander>
 
             <Button Content="Save settings" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,24,0,0" Command="{Binding SaveCommand}" />
         </StackPanel>

@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -35,6 +36,18 @@ public static class PagePictures
                 vm.Page = page;
                 await SaveAsync(window, Path.Combine(folder, $"{page}.png"));
             }
+            // Settings categories start closed, so open some to check their contents draw.
+            vm.Page = Page.Settings;
+            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            foreach (var name in new[] { "Controllers and game help", "Logs and troubleshooting" })
+            {
+                if (Find<Expander>(window, e => Equals(e.Header, name)) is not { } category) continue;
+                category.IsExpanded = true;
+                await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+                category.BringIntoView();
+                await SaveAsync(window, Path.Combine(folder, $"Settings-{name.Split(' ')[0]}.png"));
+                category.IsExpanded = false;
+            }
             if (vm.Games.FirstOrDefault() is { } game)
             {
                 vm.Page = Page.Library;
@@ -70,13 +83,13 @@ public static class PagePictures
         png.Save(stream);
     }
 
-    private static T? Find<T>(DependencyObject from) where T : UIElement
+    private static T? Find<T>(DependencyObject from, Func<T, bool>? match = null) where T : UIElement
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(from); i++)
         {
             var child = VisualTreeHelper.GetChild(from, i);
-            if (child is T { IsVisible: true } hit) return hit;
-            if (Find<T>(child) is { } deeper) return deeper;
+            if (child is T { IsVisible: true } hit && (match is null || match(hit))) return hit;
+            if (Find(child, match) is { } deeper) return deeper;
         }
         return null;
     }

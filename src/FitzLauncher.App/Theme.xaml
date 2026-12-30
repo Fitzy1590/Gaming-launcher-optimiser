@@ -182,6 +182,62 @@
         <Setter Property="Padding" Value="8,4" />
     </Style>
 
+    <!-- Outlined in the accent, for pages where actions sit among a lot of text -->
+    <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+        <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Settings category: a full-width heading card that opens to show its settings. Tag holds the one-line summary. -->
+    <Style x:Key="SettingsCategory" TargetType="Expander">
+        <Setter Property="Margin" Value="0,12,0,0" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Expander">
+                    <StackPanel>
+                        <ToggleButton IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                      Cursor="Hand" FocusVisualStyle="{x:Null}" AutomationProperties.Name="{TemplateBinding Header}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="b" Background="{StaticResource Surface2}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="2" CornerRadius="8" Padding="16,12" MinHeight="64">
+                                        <DockPanel>
+                                            <TextBlock x:Name="chevron" DockPanel.Dock="Right" Style="{StaticResource Icon}" Text="&#xE70D;" Foreground="{DynamicResource Accent}" FontSize="16" VerticalAlignment="Center" Margin="16,0,0,0" />
+                                            <ContentPresenter />
+                                        </DockPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource StrongBorder}" />
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                        </Trigger>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="chevron" Property="Text" Value="&#xE70E;" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource Text}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=Expander}}" Style="{StaticResource Wrap}" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <ContentPresenter x:Name="body" Visibility="Collapsed" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="body" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- FPS targets: selected = cyan outline, soft cyan fill and a thin cap line. -->
     <Style x:Key="TargetToggle" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource Secondary}" />
