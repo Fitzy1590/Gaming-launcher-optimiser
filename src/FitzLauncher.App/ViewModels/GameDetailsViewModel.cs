@@ -91,6 +91,9 @@ public sealed partial class GameDetailsViewModel : ObservableObject
         else RebuildPlan();
         if (Game.SaveDirs.Count == 0) DetectSaves(quiet: true);
         LoadBackups();
+        // Don't ask the website about games you're just scrolling past.
+        try { await Task.Delay(1000, _alive.Token); } catch (TaskCanceledException) { return; }
+        if (await _s.RefreshGuideAsync(Game)) RebuildPlan();
     }
 
     /// <summary>After a session: history, benchmarks, auto-tune and plan may all have changed.</summary>
