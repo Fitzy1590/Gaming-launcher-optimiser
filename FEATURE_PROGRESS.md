@@ -62,3 +62,8 @@ Finished work, old decisions and the Auto TDP history are in `FEATURE_PROGRESS.a
 - [x] Session history is parsed again only when the file changes. Unused `using` lines removed.
 - [x] Margins and padding moved to the 4/8 grid; remaining 32 px buttons and drop-downs raised to 44.
 - [ ] Not seen on Windows: layout, store detection, shortcut launch.
+
+## 28. Online settings guides (2026-12-31; spec `SPEC.md` §26)
+
+- Done: SaveMyFrames guide shown as a suggestion on the game page. Core tests only; not tried on Windows.
+- Open: apply settings to game files with backup and undo.

@@ -132,7 +132,21 @@ public sealed class AppServices : IDisposable
     }
 
     public OptimizationPlan BuildPlan(Game game) =>
-        Planner.Build(game, game.LastScan!, Hardware, game.FpsTarget, game.LastSession, ExtraTweaks(game, game.LastScan!));
+        Planner.Build(game, game.LastScan!, Hardware, game.FpsTarget, game.LastSession, ExtraTweaks(game, game.LastScan!),
+            SettingsGuide.Cached(GuideDir, SettingsGuide.Slug(game.Name, game.ExeName)));
+
+    private string GuideDir => Path.Combine(Paths.Root, "guides");
+
+    /// <summary>Re-reads this game's online settings guide if the saved copy is over a week old. True when it changed.</summary>
+    public async Task<bool> RefreshGuideAsync(Game game)
+    {
+        try { return await SettingsGuide.RefreshAsync(Http, GuideDir, SettingsGuide.Slug(game.Name, game.ExeName)); }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
+        {
+            Log.Write($"[{game.Name}] Could not read the online settings guide: {e.Message}");
+            return false;
+        }
+    }
 
     /// <summary>Backup destinations that are reachable now (USB plugged in, Drive folder present).</summary>
     public List<string> BackupTargets() => BackupDestinations.Resolve(Settings.Backups.Destinations);

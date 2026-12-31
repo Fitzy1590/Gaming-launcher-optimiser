@@ -615,3 +615,10 @@ Findings 1, 2, 4, 5 and 7 are fixed in code. Finding 3 is fixed by waiting for t
 
 ### 25.4 Not planned
 A new project or second engine, a restyle, PresentMon, a hard heat cap (RyzenAdj crashes on the user's chip), or any claim about FPS or temperature gains before a device test.
+
+## 26. Online settings guides (requested 2026-12-30; first slice built)
+
+- `Core/Optimization/SettingsGuide` reads the Setting/Baseline/Optimized table on `savemyframes.com/guides/<game>`. No API exists; robots.txt allows all and the site's terms do not forbid automated reading (checked 2026-12-31).
+- One page per opened game, kept a week in the data folder's `guides`. Guide text is never committed to the repository. An unrecognised layout gives no suggestion.
+- Shown as one manual suggestion with the source link. Recommended only when the last session missed the FPS target or its 1% lows. Never part of one-click.
+- Not built: writing the settings into Cyberpunk 2077, RDR2 and The Witcher 3 files (needs the real files), and TargetFPS's modelled per-setting costs.

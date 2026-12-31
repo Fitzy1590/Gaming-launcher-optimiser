@@ -13,7 +13,7 @@ public sealed class OptimizationPlanner
     public const string FrameCapId = "framecap";
     private const string DxPrefsKey = @"Software\Microsoft\DirectX\UserGpuPreferences";
 
-    public OptimizationPlan Build(Game game, GameScanResult scan, HardwareProfile? hw, int? target, SessionSummary? last = null, IEnumerable<Tweak>? extra = null)
+    public OptimizationPlan Build(Game game, GameScanResult scan, HardwareProfile? hw, int? target, SessionSummary? last = null, IEnumerable<Tweak>? extra = null, GuideCopy? guide = null)
     {
         var plan = new OptimizationPlan { Target = target };
         var (suggested, why) = TargetAdvisor.Suggest(hw, last, target);
@@ -39,6 +39,7 @@ public sealed class OptimizationPlanner
         AddLatency(plan, scan, hw);
         AddLargeAddressAware(plan, game);
         KnownGameTweaks.Add(plan, game, scan, hw);
+        if (SettingsGuide.Suggestion(guide, belowTarget) is { } fromGuide) plan.Tweaks.Add(fromGuide);
         AddSessionInsights(plan, last, target, hw);
         if (extra is not null) plan.Tweaks.AddRange(extra);
 
